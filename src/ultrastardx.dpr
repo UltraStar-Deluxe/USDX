@@ -76,9 +76,6 @@ uses
   portaudio              in 'lib\portaudio\portaudio.pas',
   UAudioCore_Portaudio   in 'media\UAudioCore_Portaudio.pas',
   {$ENDIF}
-  {$IFDEF UsePortmixer}
-  portmixer              in 'lib\portmixer\portmixer.pas',
-  {$ENDIF}
   {$IFDEF UsePortMidi}
   portmidi               in 'lib\portmidi\portmidi.pp',
   {$ENDIF}

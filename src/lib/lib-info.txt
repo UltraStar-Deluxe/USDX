@@ -40,10 +40,6 @@ portaudio:
 translation of the (patched) audacity C headers by hennymcc.
 See http://audacity.cvs.sourceforge.net/viewvc/audacity/lib-src/portaudio-v19/include/?sortdir=down
 
-portmixer:
-translation of the (patched) audacity C headers by hennymcc.
-- Unlike portaudio portmixer is part of audacity and there is no linux package for it. If we want to use it for linux, we have to link it statically. Unfortunately it requires a patched version of portaudio (which is part of audacity and statically linked to) so we have to statically link portaudio too :(.
-
 projectM:
 translation of the original C++ headers and C-wrapper by hennymcc
 - license: GPL-2.0-or-later (USDX contributions); contains material translated from the projectM 4 C API headers, incl. doc comments (LGPL-2.1-or-later)

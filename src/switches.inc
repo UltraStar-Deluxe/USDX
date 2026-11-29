@@ -84,9 +84,6 @@
   {$DEFINE UseSDLPlayback}
   {.$DEFINE UsePortaudioPlayback}
   {$DEFINE UsePortaudioInput}
-  {$IFDEF HavePortmixer}
-    {$DEFINE UsePortmixer}
-  {$ENDIF}
 {$ELSE}
   {$DEFINE UseSDLPlayback}
   {$DEFINE UseSDLInput}

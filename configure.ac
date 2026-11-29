@@ -88,26 +88,17 @@ esac
 AC_ARG_WITH([cfg-dummy1], [
 External Libraries:])
 
-# add portmixer option
+# add portaudio option
 AC_ARG_WITH([portaudio],
     [AS_HELP_STRING([--with-portaudio],
       [enable audio capture with PortAudio (Mac/Linux only) @<:@default=check@:>@])],
     [with_portaudio=$withval], [with_portaudio="check"])
-
-AC_ARG_WITH([portmixer],
-    [AS_HELP_STRING([--with-portmixer],
-      [enable portmixer audio-mixer support (Mac/Linux only) @<:@default=check@:>@])],
-    [with_portmixer=$withval], [with_portmixer="check"])
 
 if [[ x$is_windows == xyes ]]; then
     if [[ x$with_portaudio != xcheck ]]; then
         AC_MSG_ERROR([PortAudio option not available on Windows])
     fi
     with_portaudio=no
-    if [[ x$with_portmixer != xcheck ]]; then
-        AC_MSG_ERROR([PortMixer option not available on Windows])
-    fi
-    with_portmixer=no
 fi
 
 # add projectM option
@@ -467,9 +458,6 @@ PKG_HAVE([portaudio], [portaudio-2.0], no)
 PKG_VERSION([portaudio], [portaudio-2.0])
 AC_SUBST_DEFINE(HAVE_PORTAUDIO, $portaudio_HAVE)
 
-# find portmixer
-PKG_HAVE([portmixer], [portmixer], no)
-AC_SUBST_DEFINE(HAVE_PORTMIXER, $portmixer_HAVE)
 
 AC_ARG_ENABLE(portmidi, [AS_HELP_STRING([--disable-portmidi], [Disable PortTime Midi loop (Mac/Linux only)])])
 AC_ARG_WITH(porttime, [AS_HELP_STRING([--with-porttime], [Use PortTime instead of SDL Midi loop (Mac/Linux only)])])
