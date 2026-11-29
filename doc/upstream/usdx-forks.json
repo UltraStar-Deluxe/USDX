@@ -20303,25 +20303,31 @@
     {
       "repository": "complexlogic/USDX",
       "branch": "mac-build",
-      "head": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+      "head": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
       "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "comparisonBase": "d552d7097cdada7d87dd6955a0b7a32e781f131e",
+      "comparisonBase": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
       "comparisonKind": "since-checkpoint",
-      "ahead": 2,
+      "ahead": 3,
       "behind": 1,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/d552d7097cdada7d87dd6955a0b7a32e781f131e...3e5db6dd99904a712229b75d1d8a30e6d14da401",
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/3e5db6dd99904a712229b75d1d8a30e6d14da401...e0b9428d7dc36d5c932587e136f3b6978a9004c4",
       "novelCommits": [
         {
-          "sha": "7e981e4fd2b86ec3dbba07d8236192b219385e08",
+          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T03:39:57Z"
+          "authoredAt": "2026-11-28T19:57:56Z"
         },
         {
-          "sha": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T04:42:26Z"
+          "authoredAt": "2026-11-28T20:22:47Z"
+        },
+        {
+          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-11-28T20:38:43Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
@@ -20329,33 +20335,51 @@
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "7e981e4fd2b86ec3dbba07d8236192b219385e08",
+          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T03:39:57Z"
+          "authoredAt": "2026-11-28T19:57:56Z"
         },
         {
-          "sha": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T04:42:26Z"
+          "authoredAt": "2026-11-28T20:22:47Z"
+        },
+        {
+          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-11-28T20:38:43Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "7e981e4fd2b86ec3dbba07d8236192b219385e08",
+          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T03:39:57Z"
+          "authoredAt": "2026-11-28T19:57:56Z"
         },
         {
-          "sha": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
           "title": "update",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T04:42:26Z"
+          "authoredAt": "2026-11-28T20:22:47Z"
+        },
+        {
+          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-11-28T20:38:43Z"
         }
       ],
       "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      },
+      "previousHead": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+      "previousAssessment": {
         "decision": "not-adopted",
         "usceReferences": [
           "https://github.com/UltraStar-CE/USCE/pull/483"
@@ -20364,20 +20388,6 @@
         "evidence": [
           "https://github.com/complexlogic/USDX/actions/runs/46108808414",
           "https://github.com/complexlogic/USDX/actions/runs/46187495479"
-        ]
-      },
-      "previousHead": "d552d7097cdada7d87dd6955a0b7a32e781f131e",
-      "previousAssessment": {
-        "decision": "not-adopted",
-        "usceReferences": [
-          "https://github.com/UltraStar-CE/USCE/blob/4af2539300482f84e4ffb82cd1a59aec14148c74/.github/workflows/platform-builds.yml"
-        ],
-        "reason": "This fork tests an ARM-hosted Intel cross-build and a custom macOS dependency and compiler prefix. USCE has passing native Intel and Apple Silicon builds with runner retries. The intake revision and the rewritten follow-up both failed at Build Dependencies on both macOS targets. The follow-up matrix, deployment target and FFmpeg edits did not yield a tested package or runtime fix for USCE.",
-        "assessedSourceHead": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
-        "sourceCompare": "https://github.com/complexlogic/USDX/compare/d552d7097cdada7d87dd6955a0b7a32e781f131e...3e5db6dd99904a712229b75d1d8a30e6d14da401",
-        "evidence": [
-          "https://github.com/complexlogic/USDX/actions/runs/46013561763",
-          "https://github.com/complexlogic/USDX/actions/runs/46108808414"
         ]
       },
       "assessmentHistory": [
@@ -20410,8 +20420,374 @@
               "https://github.com/complexlogic/USDX/actions/runs/46108808414"
             ]
           }
+        },
+        {
+          "head": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+          "commits": [
+            {
+              "sha": "7e981e4fd2b86ec3dbba07d8236192b219385e08",
+              "title": "update",
+              "author": "complexlogic",
+              "authoredAt": "2026-11-28T03:39:57Z"
+            },
+            {
+              "sha": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+              "title": "update",
+              "author": "complexlogic",
+              "authoredAt": "2026-11-28T04:42:26Z"
+            }
+          ],
+          "assessment": {
+            "decision": "not-adopted",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/pull/483"
+            ],
+            "reason": "This intake repeats the exact mac-build fork head assessed in USCE #483. Both macOS dependency builds failed at the intake head. The later e0b9428 revision produced both DMGs and is distinct from this intake. The passing build does not establish older macOS compatibility or a CI benefit for USCE.",
+            "evidence": [
+              "https://github.com/complexlogic/USDX/actions/runs/46108808414",
+              "https://github.com/complexlogic/USDX/actions/runs/46187495479"
+            ]
+          }
         }
       ]
+    },
+    {
+      "repository": "Bypus/USVC",
+      "branch": "master",
+      "head": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+      "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
+      "comparisonBase": "0d94cd4ea616b75b926dad2d2fe4630540712a07",
+      "comparisonKind": "outside-usce",
+      "ahead": 14,
+      "behind": 953,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/0d94cd4ea616b75b926dad2d2fe4630540712a07...d5989f4aacc0ecfb134f514a6435b97002b35674",
+      "novelCommits": [
+        {
+          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
+          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T09:53:36Z"
+        },
+        {
+          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
+          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:00:54Z"
+        },
+        {
+          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
+          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:49:35Z"
+        },
+        {
+          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
+          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:09:50Z"
+        },
+        {
+          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
+          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:47:16Z"
+        },
+        {
+          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
+          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:11:51Z"
+        },
+        {
+          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
+          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:19:37Z"
+        },
+        {
+          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
+          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:42:12Z"
+        },
+        {
+          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
+          "title": "feat(search): browse the library's languages, genres... in the song search",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:59:05Z"
+        },
+        {
+          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
+          "title": "feat(search): pick language, genre... from a list with song counts",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:07:35Z"
+        },
+        {
+          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
+          "title": "feat(search): artist list, and typing narrows the value list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:13:41Z"
+        },
+        {
+          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
+          "title": "feat(search): list matching artists only after 2 typed letters",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:22:28Z"
+        },
+        {
+          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
+          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:34:16Z"
+        },
+        {
+          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T15:21:55Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 0,
+      "ignoredUpstreamCommitCount": 0,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
+          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T09:53:36Z"
+        },
+        {
+          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
+          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:00:54Z"
+        },
+        {
+          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
+          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:49:35Z"
+        },
+        {
+          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
+          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:09:50Z"
+        },
+        {
+          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
+          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:47:16Z"
+        },
+        {
+          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
+          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:11:51Z"
+        },
+        {
+          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
+          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:19:37Z"
+        },
+        {
+          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
+          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:42:12Z"
+        },
+        {
+          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
+          "title": "feat(search): browse the library's languages, genres... in the song search",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:59:05Z"
+        },
+        {
+          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
+          "title": "feat(search): pick language, genre... from a list with song counts",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:07:35Z"
+        },
+        {
+          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
+          "title": "feat(search): artist list, and typing narrows the value list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:13:41Z"
+        },
+        {
+          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
+          "title": "feat(search): list matching artists only after 2 typed letters",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:22:28Z"
+        },
+        {
+          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
+          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:34:16Z"
+        },
+        {
+          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T15:21:55Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
+          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T09:53:36Z"
+        },
+        {
+          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
+          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:00:54Z"
+        },
+        {
+          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
+          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T10:49:35Z"
+        },
+        {
+          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
+          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:09:50Z"
+        },
+        {
+          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
+          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T11:47:16Z"
+        },
+        {
+          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
+          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:11:51Z"
+        },
+        {
+          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
+          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:19:37Z"
+        },
+        {
+          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
+          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:42:12Z"
+        },
+        {
+          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
+          "title": "feat(search): browse the library's languages, genres... in the song search",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T12:59:05Z"
+        },
+        {
+          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
+          "title": "feat(search): pick language, genre... from a list with song counts",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:07:35Z"
+        },
+        {
+          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
+          "title": "feat(search): artist list, and typing narrows the value list",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:13:41Z"
+        },
+        {
+          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
+          "title": "feat(search): list matching artists only after 2 typed letters",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:22:28Z"
+        },
+        {
+          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
+          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T13:34:16Z"
+        },
+        {
+          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
+          "author": "Bypus",
+          "authoredAt": "2026-11-29T15:21:55Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
+    },
+    {
+      "repository": "jolan451-cloud/USDX",
+      "branch": "master",
+      "head": "77ed400918509a6289c46822387664fe90729b44",
+      "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
+      "comparisonBase": "0d94cd4ea616b75b926dad2d2fe4630540712a07",
+      "comparisonKind": "outside-usce",
+      "ahead": 2,
+      "behind": 953,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/0d94cd4ea616b75b926dad2d2fe4630540712a07...77ed400918509a6289c46822387664fe90729b44",
+      "novelCommits": [
+        {
+          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
+          "title": "feat(jukebox): show both parts of duet songs",
+          "author": "claude",
+          "authoredAt": "2026-11-29T09:49:04Z"
+        },
+        {
+          "sha": "77ed400918509a6289c46822387664fe90729b44",
+          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T09:52:11Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 0,
+      "ignoredUpstreamCommitCount": 0,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
+          "title": "feat(jukebox): show both parts of duet songs",
+          "author": "claude",
+          "authoredAt": "2026-11-29T09:49:04Z"
+        },
+        {
+          "sha": "77ed400918509a6289c46822387664fe90729b44",
+          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T09:52:11Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
+          "title": "feat(jukebox): show both parts of duet songs",
+          "author": "claude",
+          "authoredAt": "2026-11-29T09:49:04Z"
+        },
+        {
+          "sha": "77ed400918509a6289c46822387664fe90729b44",
+          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T09:52:11Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
     }
   ],
   "unavailableForks": []
