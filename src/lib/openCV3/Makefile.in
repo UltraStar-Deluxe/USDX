@@ -38,8 +38,10 @@ $(LIBRARY): $(OBJECTS)
 	$(RANLIB) $(LIBRARY)
 endif
 
+# -fno-lto: FPC links with ld directly, which can't read LTO-only objects
+# (e.g. Arch's makepkg adds -flto=auto to CXXFLAGS by default)
 %.o: %.cpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(<) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fno-lto -c $(<) -o $@
 
 ifeq (@enable_camera_portal@,yes)
 ApiWrapper.o CameraPortal.o: CameraPortal.hpp
