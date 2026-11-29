@@ -20374,9 +20374,12 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "routed",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/issues/485",
+          "https://github.com/complexlogic/USDX/actions/runs/46187495479"
+        ],
+        "reason": "The passing fork packages and the deployment-target mismatch in the sampled USCE Apple Silicon package were already inspected and routed to USCE #485. This checkpoint adds no implementation."
       },
       "previousHead": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
       "previousAssessment": {
@@ -20723,9 +20726,12 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-adopted",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenSongJumpto.pas",
+          "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/base/UThemes.pas"
+        ],
+        "reason": "The Clean theme and its four variants drive most of the work. The package relies on theme-engine changes, including @Wide sections, a reflection override, 9-slice drawing and viewport changes. Song selection also adds sorting, a scrollbar and a Tools tile. Metadata browsing overlaps USCE's existing filter value suggestions and counts. The remaining commits change fork branding, the installer, and publication. Keep the fork separate for now."
       }
     },
     {
@@ -20784,9 +20790,12 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "already-covered",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenContinuousPlayback.pas",
+          "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/controllers/UScreenSingController.pas"
+        ],
+        "reason": "The fork adds a second lyric engine to the old Jukebox screen. USCE replaced that screen with Continuous Playback, which uses the singing view and creates a lyric engine for each song voice. Neither source commit provides a separate fix for the USCE implementation."
       }
     }
   ],
