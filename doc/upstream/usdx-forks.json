@@ -20726,12 +20726,13 @@
         }
       ],
       "assessment": {
-        "decision": "not-adopted",
+        "decision": "routed",
         "usceReferences": [
+          "https://github.com/UltraStar-CE/Themes/issues/53",
           "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenSongJumpto.pas",
           "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/base/UThemes.pas"
         ],
-        "reason": "The Clean theme and its four variants drive most of the work. The package relies on theme-engine changes, including @Wide sections, a reflection override, 9-slice drawing and viewport changes. Song selection also adds sorting, a scrollbar and a Tools tile. Metadata browsing overlaps USCE's existing filter value suggestions and counts. The remaining commits change fork branding, the installer, and publication. Keep the fork separate for now."
+        "reason": "Clean and its four skins are candidates for a theme-only adaptation tracked in UltraStar-CE/Themes#53. USCE supports a theme-specified canvas, so convert Clean's widescreen positions to ordinary theme sections and use supported textures and reflection settings. The fork's loader, renderer, viewport, song-selection and distribution changes remain outside this port. USCE already offers metadata suggestions with counts."
       }
     },
     {
