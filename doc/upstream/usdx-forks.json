@@ -20356,9 +20356,15 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-adopted",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/pull/483"
+        ],
+        "reason": "This intake repeats the exact mac-build fork head assessed in USCE #483. Both macOS dependency builds failed at the intake head. The later e0b9428 revision produced both DMGs and is distinct from this intake. The passing build does not establish older macOS compatibility or a CI benefit for USCE.",
+        "evidence": [
+          "https://github.com/complexlogic/USDX/actions/runs/46108808414",
+          "https://github.com/complexlogic/USDX/actions/runs/46187495479"
+        ]
       },
       "previousHead": "d552d7097cdada7d87dd6955a0b7a32e781f131e",
       "previousAssessment": {
