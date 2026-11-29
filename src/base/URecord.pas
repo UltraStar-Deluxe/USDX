@@ -643,7 +643,7 @@ begin
   if (Ini.VoicePassthrough = 1) then
   begin
     // TODO: map odd players to the left and even players to the right speaker
-    fVoiceStream := AudioPlayback.CreateVoiceStream(CHANNELMAP_FRONT, fAudioFormat);
+    fVoiceStream := AudioPlayback.CreateVoiceStream(fAudioFormat);
   end;
 end;
 
