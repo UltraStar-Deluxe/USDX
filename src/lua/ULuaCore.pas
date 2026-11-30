@@ -146,7 +146,6 @@ type
       procedure BrowseDir(Dir: IPath);               //< searches for files with extension .usdx in the specified dir and tries to load them with lua
       procedure LoadPlugin(Filename: IPath);         //< tries to load filename with lua and creates the default usdx lua environment for the plugins state
 
-      function GetPluginByName(Name: string): TLuaPlugin;
       function GetPluginById(Id: integer): TLuaPlugin;
 
       { this function adds a module loader for your functions
@@ -159,7 +158,6 @@ type
       procedure UnRegisterEvent(hEvent: integer);             //< removes the event from eventlist by handle
 
       function GetEventbyName(Name: string): THookableEvent;       //< tries to find the event with the given name in the list
-      function GetEventbyHandle(hEvent: integer): THookableEvent;  //< tries to find the event with the given handle
 
       procedure UnHookByParent(Parent: integer); //< remove all hooks by given parent id from all events
 
@@ -310,7 +308,7 @@ end;
   usdx lua environment for the plugins state }
 procedure TLuaCore.LoadPlugin(Filename: IPath);
 var
-  I, Len: integer;
+  Len: integer;
 begin
   if (PluginExists(Filename.GetName().ToUTF8())) then
     Exit;
@@ -318,22 +316,6 @@ begin
   SetLength(Plugins, Len + 1);
   Plugins[Len] := TLuaPlugin.Create(Filename, Len);
   Plugins[Len].Load;
-end;
-
-{ returns Plugin on success nil on failure }
-function TLuaCore.GetPluginByName(Name: string): TLuaPlugin;
-  var
-    I: integer;
-begin
-  Result := nil;
-  Name := lowercase(Name);
-
-  for I := 0 to High(Plugins) do
-    if (lowercase(Plugins[I].Name) = Name) then
-    begin
-      Result := GetPluginById(I);
-      Exit;
-    end;
 end;
 
 { returns Plugin on success nil on failure }
@@ -460,17 +442,6 @@ begin
       Result := Cur.Event;
     end;
   end;
-end;
-
-{ tries to find the event with the given handle }
-function TLuaCore.GetEventbyHandle(hEvent: integer): THookableEvent;
-begin
-  if (hEvent >= 0) and (hEvent <= High(EventHandles)) and (Length(EventHandles[hEvent]) > 0) then
-  begin // hEvent in bounds and not already deleted
-    Result := GetEventByName(EventHandles[hEvent]);
-  end
-  else
-    Result := nil;
 end;
 
 { remove all hooks by given parent id from all events }

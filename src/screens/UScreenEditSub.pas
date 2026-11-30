@@ -6156,10 +6156,6 @@ var
   Ext:         string;
   TimingErrors: UTF8String;
 
-  function IsBeatMatchingNote(beat: Integer; Note: TLineFragment): boolean;
-  begin
-    Result := InRange(beat, Note.StartBeat, Note.StartBeat + Note.Duration);
-  end;
 begin
   inherited;
   SoundLib.PauseBgMusic;

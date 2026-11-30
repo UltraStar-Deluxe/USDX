@@ -310,10 +310,6 @@ type
     function Draw: boolean; override;
 end;
 
-var
-  //ISelections: array of string;
-  SelectValue: integer;
-
 implementation
 
 uses

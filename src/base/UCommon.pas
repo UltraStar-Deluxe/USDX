@@ -69,7 +69,6 @@ const
  *}
 function SplitString(const Str: string; MaxCount: integer = 0; Separators: TSysCharSet = SepWhitespace; RemoveEmpty: boolean = true): TStringDynArray;
 
-function StringInArray(const Value: string; Strings: array of string): Boolean;
 function SplitStringToIntArray(const S: string): TArray<Cardinal>;
 function MergeIntArrayToString(const A: TArray<Cardinal>): string;
 
@@ -107,7 +106,6 @@ function RandomRange(aMin: integer; aMax: integer): integer;
 
 procedure DisableFloatingPointExceptions();
 procedure SetDefaultNumericLocale();
-procedure RestoreNumericLocale();
 
 {$IFNDEF MSWINDOWS}
 procedure ZeroMemory(Destination: pointer; Length: dword);
@@ -116,9 +114,6 @@ function MakeLong(a, b: word): longint;
 
 // A stable alternative to TList.Sort() (use TList.Sort() if applicable, see below)
 procedure MergeSort(List: TList; CompareFunc: TListSortCompare);
-
-function GetAlignedMem(Size: cardinal; Alignment: integer): pointer;
-procedure FreeAlignedMem(P: pointer);
 
 function Equals(A, B: string; CaseSensitive: boolean = false): Boolean; overload;
 
@@ -177,15 +172,6 @@ begin
   finally
     StrList.Free;
   end;
-end;
-
-function StringInArray(const Value: string; Strings: array of string): Boolean;
-var I: Integer;
-begin
-  Result := True;
-  for I := Low(Strings) to High(Strings) do
-    if Strings[i] = Value then Exit;
-  Result := False;
 end;
 
 function StringDeleteFromArray(var InArray: TIntegerDynArray; const InIndex: integer): Boolean;
@@ -287,9 +273,6 @@ end;
 // data used by the ...Locale() functions
 {$IF Defined(Linux) or Defined(FreeBSD) or (Defined(Darwin) and Defined(UseMpvVideo))}
 
-var
-  PrevNumLocale: string;
-
 const
   // glibc numbers LC_NUMERIC 1; FreeBSD and macOS number it 4 (1 is LC_COLLATE there).
   {$IF Defined(Linux)}
@@ -322,15 +305,7 @@ function setlocale(category: integer; locale: pchar): pchar; cdecl; external 'c'
 procedure SetDefaultNumericLocale();
 begin
   {$IF Defined(LINUX) or Defined(FreeBSD) or (Defined(Darwin) and Defined(UseMpvVideo))}
-  PrevNumLocale := setlocale(LC_NUMERIC, nil);
   setlocale(LC_NUMERIC, 'C');
-  {$IFEND}
-end;
-
-procedure RestoreNumericLocale();
-begin
-  {$IF Defined(LINUX) or Defined(FreeBSD) or (Defined(Darwin) and Defined(UseMpvVideo))}
-  setlocale(LC_NUMERIC, PChar(PrevNumLocale));
   {$IFEND}
 end;
 
@@ -734,65 +709,6 @@ begin
   // verify if resolution has proper values
   Result := (x > 0) and (y > 0);
 end;
-
-type
-  // stores the unaligned pointer of data allocated by GetAlignedMem()
-  PMemAlignHeader = ^TMemAlignHeader;
-  TMemAlignHeader = pointer;
-
-(**
- * Use this function to assure that allocated memory is aligned on a specific
- * byte boundary.
- * Alignment must be a power of 2.
- *
- * Important: Memory allocated with GetAlignedMem() MUST be freed with
- * FreeAlignedMem(), FreeMem() will cause a segmentation fault.
- *
- * Hint: If you do not need dynamic memory, consider to allocate memory
- * statically and use the {$ALIGN x} compiler directive. Note that delphi
- * supports an alignment "x" of up to 8 bytes only whereas FPC supports
- * alignments on 16 and 32 byte boundaries too.
- *)
-{$WARNINGS OFF}
-function GetAlignedMem(Size: cardinal; Alignment: integer): pointer;
-var
-  OrigPtr: pointer;
-const
-  MIN_ALIGNMENT = 16;
-begin
-  // Delphi and FPC (tested with 2.2.0) align memory blocks allocated with
-  // GetMem() at least on 8 byte boundaries. Delphi uses a minimal alignment
-  // of either 8 or 16 bytes depending on the size of the requested block
-  // (see System.GetMinimumBlockAlignment). As we do not want to change the
-  // boundary for the worse, we align at least on MIN_ALIGN.
-  if (Alignment < MIN_ALIGNMENT) then
-    Alignment := MIN_ALIGNMENT;
-
-  // allocate unaligned memory
-  GetMem(OrigPtr, SizeOf(TMemAlignHeader) + Size + Alignment);
-  if (OrigPtr = nil) then
-  begin
-    Result := nil;
-    Exit;
-  end;
-
-  // reserve space for the header
-  Result := pointer(PtrUInt(OrigPtr) + SizeOf(TMemAlignHeader));
-  // align memory
-  Result := pointer(PtrUInt(Result) + Alignment - PtrUInt(Result) mod Alignment);
-
-  // set header with info on old pointer for FreeMem
-  PMemAlignHeader(PtrUInt(Result) - SizeOf(TMemAlignHeader))^ := OrigPtr;
-end;
-{$WARNINGS ON}
-
-{$WARNINGS OFF}
-procedure FreeAlignedMem(P: pointer);
-begin
-  if (P <> nil) then
-    FreeMem(PMemAlignHeader(PtrUInt(P) - SizeOf(TMemAlignHeader))^);
-end;
-{$WARNINGS ON}
 
 function RandomPermute(Num: integer): CardinalArray;
 var

@@ -310,13 +310,6 @@ type
     ButtonCollection: AThemeButtonCollection;
   end;
 
-  TThemeBox = record
-    X: integer;
-    Y: integer;
-    W: integer;
-    H: integer;
-  end;
-
   TThemeSingPlayer = record
     Name: TThemeText;
     NameEnabled: boolean;

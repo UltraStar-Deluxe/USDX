@@ -75,7 +75,6 @@ type
       function GetSize(): integer;
       procedure Flush();
       procedure Abort();
-      function IsAborted(): boolean;
   end;
 
 const
@@ -546,13 +545,6 @@ begin
   AbortRequest := true;
 
   SDL_CondBroadcast(Condition);
-  SDL_UnlockMutex(Mutex);
-end;
-
-function TPacketQueue.IsAborted(): boolean;
-begin
-  SDL_LockMutex(Mutex);
-  Result := AbortRequest;
   SDL_UnlockMutex(Mutex);
 end;
 

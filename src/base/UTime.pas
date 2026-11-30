@@ -73,7 +73,6 @@ type
 function MonotonicMicroseconds: int64;
 procedure CountSkipTimeSet;
 procedure CountSkipTime;
-procedure CountMidTime;
 
 var
   USTime:       TTime;
@@ -82,8 +81,6 @@ var
   TimeNew:     int64;
   TimeOld:     int64;
   TimeSkip:    real;
-  TimeMid:     real;
-  TimeMidTemp: int64;
 
 implementation
 
@@ -153,12 +150,6 @@ begin
   TimeOld  := TimeNew;
   TimeNew  := SDL_GetTicks();
   TimeSkip := (TimeNew-TimeOld) / cSDLCorrectionRatio;
-end;
-
-procedure CountMidTime;
-begin
-  TimeMidTemp := SDL_GetTicks();
-  TimeMid     := (TimeMidTemp - TimeNew) / cSDLCorrectionRatio;
 end;
 
 {**

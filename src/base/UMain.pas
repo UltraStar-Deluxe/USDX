@@ -112,7 +112,6 @@ uses
   ULuaCore,
   ULuaRenderer,
   ULuaLog,
-  ULuaTexture,
   ULuaText,
   ULuaParty,
   ULuaScreenSing,

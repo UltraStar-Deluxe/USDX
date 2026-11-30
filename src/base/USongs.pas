@@ -103,7 +103,6 @@ type
     function RequestRefreshPaths(const Roots: TPathDynArray): boolean;
     function CollectSongFiles: TPathDynArray;
     procedure int_LoadSongList;
-    procedure DoDirChanged(Sender: TObject);
     procedure LoadSongFromFile(const FilePath: IPath);
     procedure UpdateDiscoveryProgress(SongsFound: integer; Force: boolean = false);
     procedure UpdateSongLoadingProgress(Force: boolean = false);
@@ -131,7 +130,6 @@ type
 
   TCatSongs = class
     Song:       array of TSong; // array of categories with songs
-    SongSort:   array of TSong;
 
     Selected:   integer; // selected song index
     Order:      integer; // order type (0=title)
@@ -143,8 +141,7 @@ type
     procedure SortSongs();
     procedure Refresh;                                      // refreshes arrays by recreating them from Songs array
     procedure ShowCategory(Index: integer);                 // expands all songs in category
-    procedure HideCategory(Index: integer);                 // hides all songs in category
-    procedure ClickCategoryButton(Index: integer);          // uses ShowCategory and HideCategory when needed
+    procedure ClickCategoryButton(Index: integer);          // uses ShowCategory or ShowCategoryList
     procedure ShowCategoryList;                             // Hides all Songs And Show the List of all Categorys
     procedure ResetVisibleIndexCache;
     function FindNextVisible(SearchFrom: integer): integer; // Find Next visible Song
@@ -160,20 +157,6 @@ type
 var
   Songs:    TSongs;    // all songs
   CatSongs: TCatSongs; // categorized songs
-
-const
-  IN_ACCESS        = $00000001; //* File was accessed */
-  IN_MODIFY        = $00000002; //* File was modified */
-  IN_ATTRIB        = $00000004; //* Metadata changed */
-  IN_CLOSE_WRITE   = $00000008; //* Writtable file was closed */
-  IN_CLOSE_NOWRITE = $00000010; //* Unwrittable file closed */
-  IN_OPEN          = $00000020; //* File was opened */
-  IN_MOVED_FROM    = $00000040; //* File was moved from X */
-  IN_MOVED_TO      = $00000080; //* File was moved to Y */
-  IN_CREATE        = $00000100; //* Subfile was created */
-  IN_DELETE        = $00000200; //* Subfile was deleted */
-  IN_DELETE_SELF   = $00000400; //* Self was deleted */
-
 
 implementation
 
@@ -281,11 +264,6 @@ end;
 function TSongs.GetFailedSongCount: integer;
 begin
   Result := fFailedSongFiles.Count;
-end;
-
-procedure TSongs.DoDirChanged(Sender: TObject);
-begin
-  LoadSongList();
 end;
 
 procedure TSongs.int_LoadSongList;
@@ -909,18 +887,6 @@ begin
       ScreenSongJumpto.SetFolderFilter(Song[I].FolderPath);
       Exit;
     end;
-end;
-
-procedure TCatSongs.HideCategory(Index: integer); // hides all songs in category
-var
-  S: integer; // song
-begin
-  for S := 0 to high(CatSongs.Song) do
-  begin
-    if not CatSongs.Song[S].Main then
-      CatSongs.Song[S].Visible := false // hides all at now
-  end;
-  ResetVisibleIndexCache;
 end;
 
 procedure TCatSongs.ClickCategoryButton(Index: integer);

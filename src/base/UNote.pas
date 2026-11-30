@@ -52,7 +52,6 @@ type
   TPlayerNote = record
     Start:    integer;
     Duration: integer;
-    Detect:   real;    // accurate place, detected in the note
     Tone:     real;
     IsGap:    boolean; // display-only pitch between chart notes
     Perfect:  boolean; // true if the note matches the original one, light the star
@@ -412,11 +411,6 @@ begin
   if (LineScore <= 0) or (MaxLineScore <= 0) then Exit(0);
   // Keep the two-point grace for normal lines without letting it dominate low-weight lines.
   Result := Min(1, LineScore / (MaxLineScore - Min(2, MaxLineScore * 0.05)));
-end;
-
-function GetTimeForBeats(BPM, Beats: real): real;
-begin
-  Result := 60 / BPM * Beats;
 end;
 
 function GetBeats(BPM, msTime: real): real;
@@ -1526,7 +1520,6 @@ begin
                   Start    := ActualBeat;
                   Duration := 1;
                   Tone     := ActualTone; // Tone || ToneAbs
-                  //Detect := LyricsState.MidBeat; // Not used!
                   Hit      := NoteHit; // half note patch
                   NoteType := CurrentNoteType;
                 end;

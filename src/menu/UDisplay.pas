@@ -160,7 +160,6 @@ type
 
 var
   Display: TDisplay;
-  SupportsNPOT: Boolean;
   LastFPS:       cardinal;
 
 const

@@ -44,8 +44,6 @@ TPseudoThread = class(TObject)
     Terminated,
     FreeOnTerminate: boolean;
     procedure Execute; virtual; abstract;
-    procedure Resume;
-    procedure Suspend;
   public
    constructor Create(const suspended : boolean);
 end;
@@ -60,15 +58,6 @@ begin
   begin
     Execute;
   end;
-end;
-
-procedure TPseudoThread.Resume;
-begin
-  Execute;
-end;
-
-procedure TPseudoThread.Suspend;
-begin
 end;
 
 end.

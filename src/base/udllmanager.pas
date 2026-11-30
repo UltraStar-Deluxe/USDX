@@ -66,7 +66,6 @@ type
       function  LoadWebsiteInfo(const Filename: IPath; No: cardinal): boolean;
 
       function  LoadWebsite(No: cardinal): boolean;
-      procedure UnLoadWebsite;
 
       function  WebsiteSendScore (var SendInfo: TSendInfo): byte;
       function  WebsiteEncryptScore (var SendInfo: TSendInfo): string;
@@ -224,20 +223,6 @@ begin
   end
   else
     Log.LogError('Could not load website "' + DLLPaths[No].GetName().ToNative + '": Library not loaded');
-end;
-
-procedure TDLLMan.UnLoadWebsite;
-begin
-  if (hLibW <> 0) then
-    FreeLibrary (hLibW);
-
-  SelectedW := nil;
-  @P_SendScore       := nil;
-  @P_Login           := nil;
-  @P_EncryptScore    := nil;
-  @P_EncryptPassword := nil;
-  @P_DownloadScore   := nil;
-  @P_VerifySong      := nil;
 end;
 
 function TDLLMan.WebsiteSendScore (var SendInfo: TSendInfo): byte;

@@ -41,7 +41,6 @@ const
   {$ELSE}
   DEFAULT_RENDERRER = 'gl';
   {$ENDIF}
-  REFLECTION_HEIGHT = 0.5; // Height of the reflection relative to the texture height
   REFLECTION_ALPHA_DIFF = 0.3; // Starting alpha of the top of reflection (subtracted from texture's alpha)
 
 type
@@ -59,7 +58,6 @@ type
     TEXTURE_TYPE_TRANSPARENT,  // Alpha is used
     TEXTURE_TYPE_COLORIZED     // Alpha is used; Hue of the HSV color-model will be replaced by a new value
   );
-  TextureID = cardinal;
 
   TQuad = record
     X: single;

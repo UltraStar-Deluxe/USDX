@@ -63,8 +63,6 @@ type
       NextPlayersMark: array [0..15] of cardinal;
       TextWinner: cardinal;
 
-      ButtonPlayer1: cardinal;
-      ButtonPlayer2: cardinal;
 
       TextColorPlayerR: array[0..1, 0..7] of real;
       TextColorPlayerG: array[0..1, 0..7] of real;

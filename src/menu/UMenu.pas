@@ -163,7 +163,6 @@ type
       function AddButton(X, Y, W, H: real; const TexName: IPath): integer; overload;
       function AddButton(X, Y, W, H: real; const TexName: IPath; Typ: TTextureType; Reflection: boolean): integer; overload;
       function AddButton(X, Y, W, H, ColR, ColG, ColB, Int, DColR, DColG, DColB, DInt: real; const TexName: IPath; Typ: TTextureType; Reflection: boolean; ReflectionSpacing, DeSelectReflectionSpacing: real): integer; overload;
-      procedure ClearButtons;
       procedure AddButtonText(AddX, AddY: real; const AddText: UTF8String); overload;
       procedure AddButtonText(AddX, AddY: real; ColR, ColG, ColB: real; const AddText: UTF8String); overload;
       procedure AddButtonText(AddX, AddY: real; ColR, ColG, ColB: real; Font, Style: integer; Size: integer; Align: integer; const AddText: UTF8String); overload;
@@ -196,7 +195,6 @@ type
       function ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean; virtual;
       function InRegion(X, Y: real; A: TMouseOverRect): boolean;
       function InRegionX(X: real; A: TMouseOverRect): boolean;
-      function InRegionY(Y: real; A: TMouseOverRect): boolean;
       function InteractionContainsPoint(Index: integer; X, Y: real): boolean;
       function GetInteractionZ(Index: integer): real;
       function GetInteractionDrawOrder(Index: integer): integer;
@@ -212,13 +210,11 @@ type
       function IsSelectable(Int: cardinal): boolean;
 
       procedure InteractNext; virtual;
-      procedure InteractCustom(CustomSwitch: integer); virtual;
       procedure InteractPrev; virtual;
       procedure InteractInc; virtual;
       procedure InteractDec; virtual;
       procedure InteractNextRow; virtual; // this is for the options screen, so button down makes sense
       procedure InteractPrevRow; virtual; // this is for the options screen, so button up makes sense
-      procedure AddBox(X, Y, W, H: real);
       procedure UpdateScrollPosition();
       procedure ScrollMenu(Offset: real);
       procedure ScrollMenuInc(ScrollAmount: real);
@@ -1231,11 +1227,6 @@ begin
   Interaction := 0;
 end;
 
-procedure TMenu.ClearButtons;
-begin
-  Setlength(Button, 0);
-end;
-
 // method to draw our tmenu and all his child buttons
 function TMenu.DrawBG: boolean;
 begin
@@ -1531,65 +1522,6 @@ begin
   WidgetScrollAmount := -1 * ScrollAmount * ScrollRatio;
   for J := Low(Widgets) to High(Widgets) do
     Widgets[J].Y := Widgets[J].Y + WidgetScrollAmount;
-end;
-
-procedure TMenu.InteractCustom(CustomSwitch: integer);
-{ needed only for below
-var
-  Num:   integer;
-  Typ:   integer;
-  Again: boolean;
-}
-begin
-  //Code Commented atm, because it needs to be Rewritten
-  //it doesn't work with Button Collections
-  {then
-  begin
-    CustomSwitch:= CustomSwitch*(-1);
-    Again := true;
-  // change interaction as long as it's needed
-  while (Again = true) do
-  begin
-    Num := SelInteraction - CustomSwitch;
-    if Num = -1 then
-      Num := High(Interactions);
-    Interaction := Num;
-    Again := false; // reset, default to accept changing interaction
-
-    // checking newly interacted element
-    Num := Interactions[Interaction].Num;
-    Typ := Interactions[Interaction].Typ;
-    case Typ of
-    iButton:
-      begin
-        if Button[Num].Selectable = false then
-	  Again := true;
-      end;
-    end; // case
-  end; // while
-  end
-  else if num>0 then
-  begin
-    Again := true;
-    // change interaction as long as it's needed
-  while (Again = true) do
-  begin
-    Num := (Interaction + CustomSwitch) Mod Length(Interactions);
-    Interaction := Num;
-    Again := false; // reset, default to accept changing interaction
-
-    // checking newly interacted element
-    Num := Interactions[Interaction].Num;
-    Typ := Interactions[Interaction].Typ;
-    case Typ of
-    iButton:
-      begin
-        if Button[Num].Selectable = false then
-	  Again := true;
-      end;
-    end; // case
-  end; // while
-    end     }
 end;
 
 procedure TMenu.FadeTo(Screen: PMenu);
@@ -1917,12 +1849,6 @@ begin
   end;
 end;
 
-procedure TMenu.AddBox(X, Y, W, H: real);
-begin
-  AddStatic(X,   Y,   W,   H,   0, 0, 0, Skin.GetTextureFileName('MainBar'), TEXTURE_TYPE_COLORIZED);
-  AddStatic(X+2, Y+2, W-4, H-4, 1, 1, 1, Skin.GetTextureFileName('MainBar'), TEXTURE_TYPE_COLORIZED);
-end;
-
 procedure TMenu.OnShow;
 begin
   if (Background = nil) then
@@ -2095,12 +2021,6 @@ function TMenu.InRegionX(X: real; A: TMouseOverRect): boolean;
 begin
   // check whether A contains X
   Result := (X >= A.X) and (X <= A.X + A.W);
-end;
-
-function TMenu.InRegionY(Y: real; A: TMouseOverRect): boolean;
-begin
-  // check whether A contains Y
-  Result := (Y >= A.Y) and (Y <= A.Y + A.H);
 end;
 
 function TMenu.InteractionContainsPoint(Index: integer; X, Y: real): boolean;

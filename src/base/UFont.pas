@@ -156,8 +156,6 @@ type
       function GetReflectionSpacing(): single; virtual;
       procedure SetStyle(Style: TFontStyle); virtual;
       function GetStyle(): TFontStyle; virtual;
-      procedure SetUseKerning(Enable: boolean); virtual;
-      function GetUseKerning(): boolean; virtual;
 
     public
       constructor Create(const Filename: IPath);
@@ -211,8 +209,6 @@ type
       property ReflectionSpacing: single read GetReflectionSpacing write SetReflectionSpacing;
       {** Font style (italic/...) }
       property Style: TFontStyle read GetStyle write SetStyle;
-      {** If set to true (default) kerning will be used if available }
-      property UseKerning: boolean read GetUseKerning write SetUseKerning;
       {** Filename }
       property Filename: IPath read fFilename;
   end;
@@ -280,7 +276,6 @@ type
       function GetReflectionSpacing(): single; override;
       procedure SetStyle(Style: TFontStyle); override;
       function GetStyle(): TFontStyle; override;
-      procedure SetUseKerning(Enable: boolean); override;
 
     public
       {**
@@ -352,17 +347,7 @@ type
       {**
        * Removes the glyph with char-code ch from the cache.
        *}
-      procedure DeleteGlyph(ch: UCS4Char);
-
-      {**
-       * Removes the glyph with char-code ch from the cache.
-       *}
       function GetGlyph(ch: UCS4Char): TGlyph;
-
-      {**
-       * Checks if a glyph with char-code ch is cached.
-       *}
-      function HasGlyph(ch: UCS4Char): boolean;
 
       {**
        * Remove and free all cached glyphs. If KeepBaseSet is set to
@@ -655,7 +640,6 @@ type
       procedure SetReflectionSpacing(Spacing: single); override;
       procedure SetStyle(Style: TFontStyle); override;
       function GetStyle(): TFontStyle; override;
-      procedure SetUseKerning(Enable: boolean); override;
 
     public
       constructor Create(const Filename: IPath;
@@ -917,16 +901,6 @@ end;
 function TFont.GetReflectionSpacing(): single;
 begin
   Result := fReflectionSpacing;
-end;
-
-procedure TFont.SetUseKerning(Enable: boolean);
-begin
-  fUseKerning := Enable;
-end;
-
-function TFont.GetUseKerning(): boolean;
-begin
-  Result := fUseKerning;
 end;
 
 
@@ -1221,15 +1195,6 @@ end;
 function TScalableFont.GetStyle(): TFontStyle;
 begin
   Result := fBaseFont.GetStyle();
-end;
-
-procedure TScalableFont.SetUseKerning(Enable: boolean);
-var
-  Level: integer;
-begin
-  for Level := 0 to High(fMipmapFonts) do
-    if (fMipmapFonts[Level] <> nil) then
-      fMipmapFonts[Level].SetUseKerning(Enable);
 end;
 
 
@@ -1838,13 +1803,6 @@ begin
   Result := inherited GetStyle();
 end;
 
-procedure TFTOutlineFont.SetUseKerning(Enable: boolean);
-begin
-  inherited SetUseKerning(Enable);
-  fInnerFont.fUseKerning := Enable;
-  fOutlineFont.fUseKerning := Enable;
-end;
-
 {**
  * TScalableOutlineFont
  *}
@@ -2369,43 +2327,6 @@ begin
   end;
 end;
 
-procedure TGlyphCache.DeleteGlyph(ch: UCS4Char);
-var
-  Table: PGlyphTable;
-  TableIndex, GlyphIndex: integer;
-  TableEmpty: boolean;
-begin
-  // find table
-  Table := FindGlyphTable(Ord(ch) shr 8, TableIndex);
-  if (Table = nil) then
-    Exit;
-
-  // find glyph    
-  GlyphIndex := Ord(ch) and $FF;
-  if (Table[GlyphIndex] <> nil) then
-  begin
-    // destroy glyph
-    FreeAndNil(Table[GlyphIndex]);
-
-    // check if table is empty
-    TableEmpty := true;
-    for GlyphIndex := 0 to High(Table^) do
-    begin
-      if (Table[GlyphIndex] <> nil) then
-      begin
-        TableEmpty := false;
-        Break;
-      end;
-    end;
-
-    // free empty table
-    if (TableEmpty) then
-    begin
-      fHash.Delete(TableIndex);
-    end;
-  end;
-end;
-
 function TGlyphCache.GetGlyph(ch: UCS4Char): TGlyph;
 var
   InsertPos: integer;
@@ -2416,11 +2337,6 @@ begin
     Result := nil
   else
     Result := Table[Ord(ch) and $FF];
-end;
-
-function TGlyphCache.HasGlyph(ch: UCS4Char): boolean;
-begin
-  Result := (GetGlyph(ch) <> nil);
 end;
 
 procedure TGlyphCache.FlushCache(KeepBaseSet: boolean);

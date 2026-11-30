@@ -90,7 +90,6 @@ type
       procedure ChangeLanguage(Language: String);
       //procedure LoadKeys;
       function SetHelpID(ID: String):boolean;
-      function GetHelpID(): string;
       function GetHelpStr(): TTextResult;
       procedure SetScrollPos(pos: double);
       function GetScrollPos(): double;
@@ -432,11 +431,6 @@ begin
     end;
   end;
   //Standard Language END
-end;
-
-function THelp.GetHelpID(): string;
-begin
-  Result := actualID;
 end;
 
 function THelp.GetHelpStr(): TTextResult;

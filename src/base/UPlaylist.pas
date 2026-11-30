@@ -76,7 +76,6 @@ type
     public
       Mode:         TSongMode;     //Current Playlist Mode for SongScreen
       CurPlayList:  Integer;
-      CurItem:      Cardinal;
 
       Playlists:    APlaylist;
 

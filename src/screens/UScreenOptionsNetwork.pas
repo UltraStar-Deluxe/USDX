@@ -140,24 +140,11 @@ type
     iInsertUserButton
   );
 
-var
-  Receive_String: widestring;
-
 function SingleOption(const Value: UTF8String): TUTF8StringArray;
 begin
   Result := nil;
   SetLength(Result, 1);
   Result[0] := Value;
-end;
-
-// My   *silly*   write function just counts the number of "<" characters.
-// Your *serious* write function will probably want to do something else...
-function MyWriteFunction (IncomingData: pChar; ItemSize, ItemCount:LongWord; UserData:pointer):LongWord; cdecl;
-var I:LongInt;
-begin
-  Result:= ( ItemSize * ItemCount );
-  for I:=0 to Result-1 do
-    Receive_String := Receive_String + widechar(IncomingData[I]);
 end;
 
 procedure OnDeleteUser(Value: boolean; Data: Pointer);

@@ -72,7 +72,6 @@ type
     Width:  real;
     WMid:   real;
     Height: real;
-    HMid:   real;
     Mid:    real;
   end;
 
@@ -82,14 +81,7 @@ P1_INVERTED = 99;
 var
   NotesW:   array [0..UIni.IMaxPlayerCount-1] of real;
   NotesH:   array [0..UIni.IMaxPlayerCount-1] of real;
-  Starfr:   integer;
-  StarfrG:  integer;
 
-  //SingBar
-  TickOld:  cardinal;
-  TickOld2: cardinal;
-
-  FrameThread:  PSDL_Thread;
   Mutex:        PSDL_Mutex;
 
 implementation
