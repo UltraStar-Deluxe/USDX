@@ -1,17 +1,38 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-  "sha": "588b833e422f4095306f7e18df3c0435886c06b1",
+  "from": "588b833e422f4095306f7e18df3c0435886c06b1",
+  "sha": "65a4861cc90e671e9d9f7a3c7b82d7c992717650",
   "meaning": "Assessed upstream tip. Records ancestry and keeps the USCE implementation.",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/0cdb09d663b88497f4248721384b7c0ce86089c7...588b833e422f4095306f7e18df3c0435886c06b1",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/588b833e422f4095306f7e18df3c0435886c06b1...65a4861cc90e671e9d9f7a3c7b82d7c992717650",
   "commits": [
     {
-      "sha": "588b833e422f4095306f7e18df3c0435886c06b1",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/588b833e422f4095306f7e18df3c0435886c06b1",
-      "authoredAt": "2026-11-29T20:15:53Z",
-      "subject": "Create Esperanto.ini (#1446)",
-      "disposition": "Already adapted in USCE #27 and #455. The merged upstream file matches the original translation branch tip ported in #455. Retain USCE branding, compatibility keys and local edits."
+      "sha": "60e68ecef21d483b2bec4b136ac1963a6ce1a937",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/60e68ecef21d483b2bec4b136ac1963a6ce1a937",
+      "authoredAt": "2026-11-30T01:59:54Z",
+      "subject": "fix: force UTF-8 filesystem codepage on startup",
+      "disposition": "Already implemented in USCE #42. Both startup file-system codepage setters run under the same FPC guard."
+    },
+    {
+      "sha": "dba8546323745f7007f206c9e7fbc9e4212b5822",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/dba8546323745f7007f206c9e7fbc9e4212b5822",
+      "authoredAt": "2026-11-30T11:07:05Z",
+      "subject": "fix(#1332): build OpenCV wrapper with -fno-lto (#1495)",
+      "disposition": "Adopted in USCE #490 with the upstream compiler rule and USCE Camera Portal support preserved."
+    },
+    {
+      "sha": "87a8ad237225d24ded4225bc35ed3f92f45801d6",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/87a8ad237225d24ded4225bc35ed3f92f45801d6",
+      "authoredAt": "2026-11-30T11:31:20Z",
+      "subject": "feat(#1348): keep line endings when saving in the editor (#1497)",
+      "disposition": "Adopted in USCE #492 with the upstream stream detector and read-before-create save sequence. Tested eight save cases in USCE."
+    },
+    {
+      "sha": "65a4861cc90e671e9d9f7a3c7b82d7c992717650",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/65a4861cc90e671e9d9f7a3c7b82d7c992717650",
+      "authoredAt": "2026-11-30T13:04:19Z",
+      "subject": "Merge pull request #1496 from UltraStar-Deluxe/fix/1021-utf8-filesystem-codepage",
+      "disposition": "Upstream merge adds only the UTF-8 startup changes already present in USCE #42."
     }
   ]
 }
