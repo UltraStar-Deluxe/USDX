@@ -92,6 +92,8 @@ var
   RelativeSubTime: integer;
   NoteState: AnsiString;
   SongFile: TTextFileStream;
+  OldFile: TMemTextFileStream;
+  LineBreak: RawByteString;
 
   function EncodeToken(const Str: UTF8String): RawByteString;
   var
@@ -123,8 +125,27 @@ begin
   Result := ssrOK;
 
   try
+    // keep the line endings of the file we overwrite
+    // (detected only here, so loading songs is not slowed down)
+    LineBreak := '';
+    if Name.IsFile then
+    begin
+      try
+        OldFile := TMemTextFileStream.Create(Name, fmOpenRead);
+        try
+          LineBreak := OldFile.DetectLineBreak();
+        finally
+          OldFile.Free;
+        end;
+      except
+        LineBreak := '';
+      end;
+    end;
+
     SongFile := TMemTextFileStream.Create(Name, fmCreate);
     try
+      if (LineBreak <> '') then
+        SongFile.LineBreak := LineBreak;
       if Song.FormatVersion.MinVersion(1,0,0,true) then
       begin
         // Only save version if it is at least 1.0.0
