@@ -125,7 +125,7 @@ begin
   Result := ssrOK;
 
   try
-    // keep the line endings of the file we overwrite 
+    // keep the line endings of the file we overwrite
     // (detected only here, so loading songs is not slowed down)
     LineBreak := '';
     if Name.IsFile then
