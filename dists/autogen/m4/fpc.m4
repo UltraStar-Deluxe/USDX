@@ -73,6 +73,12 @@ AC_ARG_WITH(fpc,
     [Directory of the FPC executable @<:@PATH@:>@])],
   [PPC_PATH=$withval], [])
 
+# target CPU
+AC_ARG_WITH(fpc-cpu-target,
+  [AS_HELP_STRING([--with-fpc-cpu-target=TARGET],
+    [Target CPU for cross compiling])],
+  [PPC_CPU=$withval], [])
+
 # verbose
 AC_ARG_ENABLE(verbose,
   [AS_HELP_STRING([--disable-verbose],
@@ -109,6 +115,11 @@ AC_ARG_ENABLE(noexecstack,
     [Allow executable stacks @<:@default=no@:>@])],
   [], [enable_noexecstack="yes"])
 
+AC_ARG_WITH(macos-deployment-target,
+  [AS_HELP_STRING([--with-macos-deployment-target=VERSION],
+    [Set macOS deployment target (Mac only)])],
+  [MACOS_DEPLOYMENT_TARGET=$withval], [])
+
 ###
 # Find compiler executable
 ###
@@ -144,24 +155,32 @@ FPC_CPROCESSOR=`${PPC} -iSP`
 
 FPC_TARGET=${FPC_PROCESSOR}-${FPC_PLATFORM}
 
-# Check for x86_64 on darwin
-if test x$FPC_PLATFORM = xdarwin; then
-  if test x`uname -m` = xx86_64; then
-    PFLAGS_EXTRA+=" -Px86_64 "
+if test -z "$PPC_CPU"; then
+  # Check for x86_64 on darwin
+  if test x$FPC_PLATFORM = xdarwin; then
+    if test x`uname -m` = xx86_64; then
+      PFLAGS_CPU=" -Px86_64 "
+    fi
   fi
+
+  # The official Windows x86_64 FPC package uses the generic "fpc" driver
+  # as a 32-bit cross-compiler targeting x86_64.
+  case "$host_os" in
+    mingw*|msys*|cygwin*)
+      case "$host_cpu" in
+        x86_64|amd64)
+          PFLAGS_EXTRA+=" -Px86_64 "
+          ;;
+      esac
+      ;;
+  esac
+else
+  PFLAGS_CPU=-P$PPC_CPU
 fi
 
-# The official Windows x86_64 FPC package uses the generic "fpc" driver
-# as a 32-bit cross-compiler targeting x86_64.
-case "$host_os" in
-  mingw*|msys*|cygwin*)
-    case "$host_cpu" in
-      x86_64|amd64)
-        PFLAGS_EXTRA+=" -Px86_64 "
-        ;;
-    esac
-    ;;
-esac
+if test -n $MACOS_DEPLOYMENT_TARGET -a x$FPC_PLATFORM != xdarwin; then
+  AC_MSG_ERROR([--with-macos-deployment-target option is only available on Mac])
+fi
 
 AC_SUBST(FPC_PLATFORM)
 AC_SUBST(FPC_PROCESSOR)
@@ -269,6 +288,10 @@ AC_SUBST(PFLAGS_BASE)
 AC_SUBST(PFLAGS_EXTRA)
 AC_SUBST(PFLAGS_DEBUG)
 AC_SUBST(PFLAGS_RELEASE)
+AC_SUBST(PFLAGS_CPU)
+if test x$FPC_PLATFORM = xdarwin; then
+  AC_SUBST(PFLAGS_MACOS_DEPLOYMENT_TARGET, -WM$MACOS_DEPLOYMENT_TARGET)
+fi
 
 ])
 
