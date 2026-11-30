@@ -71,7 +71,6 @@ function LoadImage(const Filename: IPath): PSDL_Surface;
  *******************************************************)
 
 procedure ScaleImage(var ImgSurface: PSDL_Surface; Width, Height: cardinal);
-procedure FitImage(var ImgSurface: PSDL_Surface; Width, Height: cardinal);
 procedure ColorizeImage(ImgSurface: PSDL_Surface; NewColor: cardinal);
 
 implementation
@@ -621,26 +620,6 @@ begin
   end
   else
     SDL_FreeSurface(NewSurface);
-end;
-
-procedure FitImage(var ImgSurface: PSDL_Surface; Width, Height: cardinal);
-var
-  TempSurface: PSDL_Surface;
-  ImgFmt: PSDL_PixelFormat;
-begin
-  TempSurface := ImgSurface;
-
-  // create a new surface with given width and height
-  ImgFmt := TempSurface^.format;
-  ImgSurface := SDL_CreateRGBSurface(
-    SDL_SWSURFACE, Width, Height, ImgFmt^.BitsPerPixel,
-    ImgFmt^.RMask, ImgFmt^.GMask, ImgFmt^.BMask, ImgFmt^.AMask);
-
-  // copy image from temp- to new surface
-  SDL_SetSurfaceBlendMode(TempSurface, SDL_BLENDMODE_NONE);
-  SDL_BlitSurface(TempSurface, nil, ImgSurface, nil);
-
-  SDL_FreeSurface(TempSurface);
 end;
 
 procedure ColorizeImage(ImgSurface: PSDL_Surface; NewColor: longword);

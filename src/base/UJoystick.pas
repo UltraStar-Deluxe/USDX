@@ -249,7 +249,6 @@ type
       function GetControllerByDeviceId(Id: integer; out Controller: TJoyController): boolean;
       function GetControllerByInstanceId(Id: integer; out Controller: TJoyController): boolean;
       function HasControllerByDeviceId(Id: integer): boolean;
-      function HasControllerByInstanceId(Id: integer): boolean;
 
     public
 
@@ -597,12 +596,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-function TJoy.HasControllerByInstanceId(Id: integer): boolean;
-var Controller: TJoyController;
-begin
-  Result := GetControllerByInstanceId(Id, Controller);
 end;
 
 function TJoy.HasControllerByDeviceId(Id: integer): boolean;

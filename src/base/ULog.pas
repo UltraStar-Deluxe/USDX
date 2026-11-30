@@ -113,7 +113,6 @@ type
     procedure SetLogLevel(Level: integer);
     function GetLogLevel(): integer;
     procedure SetLogFileLevel(Level: integer);
-    function GetLogFileLevel(): integer;
 
     procedure LogMsg(const Text: string; Level: integer); overload;
     procedure LogMsg(const Msg, Context: string; Level: integer); overload;
@@ -449,11 +448,6 @@ begin
   LogFileLevel := Level;
 end;
 
-function TLog.GetLogFileLevel(): integer;
-begin
-  Result := LogFileLevel;
-end;
-
 procedure TLog.LogMsg(const Text: string; Level: integer);
 var
   LogMsg: string;
@@ -596,8 +590,6 @@ var
   UseWavFile: boolean;
   FileExt: string;
 const
-  Channels = 1;
-  SampleRate = 44100;
   RIFF_CHUNK_HDR: TRiffChunkID = (Ord('R'), Ord('I'), Ord('F'), Ord('F'));
   RIFF_CHUNK_FMT: TRiffChunkID = (Ord('f'), Ord('m'), Ord('t'), Ord(' '));
   RIFF_CHUNK_DATA: TRiffChunkID = (Ord('d'), Ord('a'), Ord('t'), Ord('a'));
