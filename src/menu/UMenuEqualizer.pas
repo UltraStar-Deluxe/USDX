@@ -78,7 +78,6 @@ type
       procedure SetBands(Value: byte);
       function  GetBands: byte;
       property  Bands: byte read GetBands write SetBands;
-      procedure SetSource(newSource: IAudioPlayback);
   end;
 
 implementation
@@ -197,7 +196,6 @@ var
   Diff:       single;
   QuadList:   TQuadList;
   NumQuads:   integer;
-  A:          single;
 
   function GetAlpha(Diff: single): single;
   begin
@@ -328,12 +326,6 @@ end;
 function  Tms_Equalizer.GetBands: byte;
 begin
   Result := Length(BandData);
-end;
-
-procedure Tms_Equalizer.SetSource(newSource: IAudioPlayback);
-begin
-  if (newSource <> nil) then
-    Source := newSource;
 end;
 
 end.
