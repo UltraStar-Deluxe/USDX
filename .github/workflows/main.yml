@@ -89,19 +89,23 @@ jobs:
           if-no-files-found: error
 
   build_mac:
-    name: Build for MacOS (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Build for MacOS (${{ matrix.cpu_name }})
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        include:
+          - arch: arm64
+            cpu_name: Apple Silicon
+            fpc_arch: aarch64
+            cpu_filename: ARM
+          - arch: x86_64
+            cpu_name: Intel
+            fpc_arch: x86_64
+            cpu_filename: x86
     env:
-      SDL2_VERSION: 2.32.10
-      SDL2_SHA: 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
-      SDL2_IMAGE_VERSION: 2.8.12
-      SDL2_IMAGE_SHA: 393f5efb50536ec13ca4f4affb69cc9966d3c3f969e6c5e701faddf9f9785381
-      PROJECTM_VERSION: 4.1.7
-      PROJECTM_SHA: 16e4610b4d58981f7a2351faa58d507d3f40163a7b26ba81e19aec928c66641f
+      DEPLOYMENT_TARGET_ARM64: "11.0"
+      DEPLOYMENT_TARGET_X86_64: 10.15
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -109,53 +113,67 @@ jobs:
         run: |
           VNAME=$(cat VERSION | sed "s/+dev$/+dev-$(git rev-parse --short HEAD)/")
           echo "versionName=$VNAME" >> $GITHUB_ENV
-      - name: Determine Arch
+      - name: Set Deployment Target
         run: |
-          if [ "${{ matrix.os }}" = "macos-15-intel" ]; then
-            echo "arch=x86" >> $GITHUB_ENV
+          if [[ ${{ matrix.arch }} == arm64 ]]; then
+            echo "DEPLOYMENT_TARGET=${{ env.DEPLOYMENT_TARGET_ARM64 }}" >> $GITHUB_ENV
           else
-            echo "arch=ARM" >> $GITHUB_ENV
+            echo "DEPLOYMENT_TARGET=${{ env.DEPLOYMENT_TARGET_X86_64 }}" >> $GITHUB_ENV
           fi
-      - name: Install Homebrew Dependencies
-        run: |
-          brew install fpc sdl2-compat sdl2_image automake portaudio lua ffmpeg opencv
-      - name: Cache ProjectM
-        id: cache-projectm
+      - name: Cache Dependencies
+        id: cache-dependencies
         uses: actions/cache@v6
         with:
-          path: ${{github.workspace}}/projectm
-          key: projectm-${{matrix.os}}-${{env.PROJECTM_VERSION}}
-      - name: Build ProjectM
-        if: steps.cache-projectm.outputs.cache-hit != 'true'
+          path: dists/macos/prefix/${{ matrix.arch }}
+          key: mac-deps-${{ matrix.arch }}-${{ env.DEPLOYMENT_TARGET }}-${{ hashFiles('dists/macos/tasks.sh') }}
+      - name: Build Dependencies
+        if: steps.cache-dependencies.outputs.cache-hit != 'true'
         run: |
-          curl -L -O https://github.com/projectM-visualizer/projectm/releases/download/v$PROJECTM_VERSION/libprojectM-$PROJECTM_VERSION.tar.gz
-          echo "$PROJECTM_SHA libprojectM-$PROJECTM_VERSION.tar.gz" | sha256sum -c -
-          tar -xf libprojectM-$PROJECTM_VERSION.tar.gz
-          cmake -S libprojectM-$PROJECTM_VERSION \
-            -B libprojectM-$PROJECTM_VERSION/build \
-            -DENABLE_PLAYLIST=OFF \
-            -DBUILD_SHARED_LIBS=ON \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=$GITHUB_WORKSPACE/projectm \
-            -DCMAKE_INSTALL_NAME_DIR=$GITHUB_WORKSPACE/projectm/lib \
-            -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-          cmake --build libprojectM-$PROJECTM_VERSION/build --target install --parallel
+          brew install meson nasm
+          make -C dists/macos ARCH=${{ matrix.arch }} MACOSX_DEPLOYMENT_TARGET=${{ env.DEPLOYMENT_TARGET }}
+          brew uninstall meson nasm
+      - name: Restore FPC
+        id: restore-fpc
+        uses: actions/cache/restore@v6
+        with:
+          path: fpc
+          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
+      - name: Build FPC
+        if: steps.restore-fpc.outputs.cache-hit != 'true'
+        run: |
+          brew install fpc
+          INSTALL_PREFIX=$GITHUB_WORKSPACE/fpc dists/macos/make_fpc.sh
+          brew uninstall fpc
+      - name: Cache FPC
+        if: steps.restore-fpc.outputs.cache-hit != 'true' && matrix.arch == 'arm64'
+        uses: actions/cache/save@v6
+        id: cache
+        with:
+          path: fpc
+          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
       - name: Generate Build Scripts
-        run: ./autogen.sh
+        run: |
+          brew install autoconf automake
+          ./autogen.sh
       - name: Configure Project
         run: |
-          libprojectM_VERSION=$PROJECTM_VERSION \
-          LIBS=-L$GITHUB_WORKSPACE/projectm/lib \
-          ./configure --with-opencv-cxx-api --with-libprojectM=nocheck
+          ./configure \
+            --with-fpc=$GITHUB_WORKSPACE/fpc/bin \
+            --with-fpc-cpu-target=${{ matrix.fpc_arch }} \
+            --with-macos-deployment-target=${{ env.DEPLOYMENT_TARGET }} \
+            --with-opencv \
+            --with-libprojectM \
+            PKG_CONFIG_LIBDIR=$(pwd)/dists/macos/prefix/${{ matrix.arch }}/lib/pkgconfig \
+            CMAKE_PREFIX=$(pwd)/dists/macos/prefix/${{ matrix.arch }}
       - name: Build
         run: make macos-dmg
       - name: Rename DMG
-        run: mv "UltraStar Deluxe.dmg" "UltraStarDeluxe-mac-${{ env.arch }}-${{ env.versionName }}.dmg"
+        run: mv "UltraStar Deluxe.dmg" "UltraStarDeluxe-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg"
       - name: Upload Image Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: UltraStarDeluxe-mac-${{ env.arch }}-${{ env.versionName }}
-          path: UltraStarDeluxe-mac-${{ env.arch }}-${{ env.versionName }}.dmg
+          name: UltraStarDeluxe-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}
+          path: UltraStarDeluxe-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg
           if-no-files-found: error
 
   build_linux:

@@ -244,7 +244,6 @@ fi
 # -----------------------------------------
 # check for libraries
 # -----------------------------------------
-CMAKE_PREFIX=
 if [[ x$is_windows == xyes ]]; then
     PKG_CONFIG_PATH=$PKG_CONFIG_PATH:dists/windows/prefix/$(uname -m)/lib/pkgconfig
     CMAKE_PREFIX=dists/windows/prefix/$(uname -m)
@@ -464,6 +463,20 @@ if [[ x$with_OpenCV != xno ]] ; then
         AC_MSG_NOTICE([C++ compiler is not available; webcam support disabled])
     fi
 fi
+
+# Make sure C++ binaries are built per FPC compiler configuration
+if [[ x$FPC_PLATFORM = xdarwin -a -n $PPC_CPU ]]; then
+    if [[ x$PPC_CPU = xaarch64 ]]; then
+        CXXFLAGS="$CXXFLAGS -arch arm64"
+    elif [[ x$PPC_CPU = xx86_64 ]]; then
+        CXXFLAGS="$CXXFLAGS -arch x86_64"
+    fi
+    if [[ -n $MACOS_DEPLOYMENT_TARGET ]]; then
+        CXXFLAGS="$CXXFLAGS -mmacos-version-min=$MACOS_DEPLOYMENT_TARGET"
+    fi
+    AC_SUBST(CXXFLAGS)
+fi
+
 AC_SUBST_DEFINE(USE_OPENCV_CWRAPPER, $opencv_USE_CWRAPPER)
 AC_SUBST(USE_OPENCV_CWRAPPER, $opencv_USE_CWRAPPER)
 AC_SUBST_DEFINE(OPENCV_CORE_STANDALONE, $opencv_core_standalone)
@@ -557,7 +570,7 @@ AC_SUBST(PFLAGS_EXTRA)
 
 # determine linker-flags
 if test x$FPC_PLATFORM = xdarwin; then
-    LDFLAGS="-macos_version_min 10.8 -headerpad_max_install_names"
+    LDFLAGS="-headerpad_max_install_names"
 fi
 #LIBS=
 AC_SUBST(LDFLAGS)

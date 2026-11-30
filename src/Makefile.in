@@ -89,6 +89,9 @@ PFLAGS_RELEASE ?= @PFLAGS_RELEASE@
 # Do not overwrite, just add extra flags
 PFLAGS_EXTRA   += @PFLAGS_EXTRA@
 
+PFLAGS_CPU := @PFLAGS_CPU@
+PFLAGS_MACOS_DEPLOYMENT_TARGET := @PFLAGS_MACOS_DEPLOYMENT_TARGET@
+
 # Default PFLAGS, used if PFLAGS/PFLAGS_* was not set by the user 
 # - Do not use -dDEBUG because it will enable unwanted features
 # - Do not strip executable (-Xs, set by fpc.cfg) to be GNU make conformant
@@ -136,7 +139,7 @@ ifneq ($(linkflags),)
 PLINKFLAGS := -k"$(linkflags)"
 endif
 
-PFLAGS_ALL = $(PFLAGS) $(PDEFINES) $(PLINKFLAGS) $(PLDFLAGS) $(PINC_FLAGS) $(PUNIT_FLAGS) $(PCUNIT_FLAGS) $(PFLAGS_WINDOWS_GUI)
+PFLAGS_ALL = $(PFLAGS) $(PDEFINES) $(PLINKFLAGS) $(PLDFLAGS) $(PINC_FLAGS) $(PUNIT_FLAGS) $(PCUNIT_FLAGS) $(PFLAGS_CPU) $(PFLAGS_WINDOWS_GUI) $(PFLAGS_MACOS_DEPLOYMENT_TARGET)
 
 #################################################
 # USDX project config
