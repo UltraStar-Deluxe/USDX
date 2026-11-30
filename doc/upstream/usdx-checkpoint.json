@@ -1,24 +1,17 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "a26ed91d72a0082e461bf323e631cf532639f121",
-  "sha": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-  "meaning": "Assessed upstream tip. Records ancestry and keeps the USCE implementations.",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/a26ed91d72a0082e461bf323e631cf532639f121...0cdb09d663b88497f4248721384b7c0ce86089c7",
+  "from": "0cdb09d663b88497f4248721384b7c0ce86089c7",
+  "sha": "588b833e422f4095306f7e18df3c0435886c06b1",
+  "meaning": "Assessed upstream tip. Records ancestry and keeps the USCE implementation.",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/0cdb09d663b88497f4248721384b7c0ce86089c7...588b833e422f4095306f7e18df3c0435886c06b1",
   "commits": [
     {
-      "sha": "ad369b13de286b53b7ca759a56155f4527323bac",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/ad369b13de286b53b7ca759a56155f4527323bac",
-      "authoredAt": "2026-11-26T21:05:59Z",
-      "subject": "feat(#330,#594): Add SDL audio option for Windows, native mic channels/rate and rate-independent pitch detection (#1488)",
-      "disposition": "Adapted in merged USCE #468. Same SDL audio options, device channel and rate negotiation, short auto chunks, and rate-independent pitch detection. USCE keeps BASS as Windows default and retains the PCM timestamps and phone microphone gates."
-    },
-    {
-      "sha": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "authoredAt": "2026-11-26T00:06:23Z",
-      "subject": "fix(party): fix tournament name editing after backspace or name template",
-      "disposition": "Adapted in merged USCE #480. Templates continue editing and Backspace already takes that path in USCE."
+      "sha": "588b833e422f4095306f7e18df3c0435886c06b1",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/588b833e422f4095306f7e18df3c0435886c06b1",
+      "authoredAt": "2026-11-29T20:15:53Z",
+      "subject": "Create Esperanto.ini (#1446)",
+      "disposition": "Already adapted in USCE #27 and #455. The merged upstream file matches the original translation branch tip ported in #455. Retain USCE branding, compatibility keys and local edits."
     }
   ]
 }
