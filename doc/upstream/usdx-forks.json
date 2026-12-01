@@ -10613,349 +10613,217 @@
     {
       "repository": "CactusQ/USDX",
       "branch": "longq",
-      "head": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
-      "upstreamHead": "7f49e685c7d7affcd0bd6501f46f6af801e4d880",
-      "comparisonBase": "7b4edd33961d1c3be497db089e11f3a98c448a58",
-      "comparisonKind": "outside-usce",
-      "ahead": 56,
-      "behind": 708,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/7b4edd33961d1c3be497db089e11f3a98c448a58...d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
+      "head": "103e8379e38b41b5f052382de18b80829f2c6b19",
+      "upstreamHead": "9760b658b16279f7016ab59bf40a85e9190a08b3",
+      "comparisonBase": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
+      "comparisonKind": "since-checkpoint",
+      "ahead": 34,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/d661cb6fc8b45319d2cad6f68edc9f2912e01cdf...103e8379e38b41b5f052382de18b80829f2c6b19",
       "novelCommits": [
         {
-          "sha": "755a4014dea67b73a02c31ab55cf86791f4ecc96",
-          "title": "longq: separate macOS data/log dir (UltraStar Deluxe longq)",
+          "sha": "a05c4456d0a21196ac850935bdac10cdd7259c8c",
+          "title": "longq: multi-value #TAGS (any chart format), tag-aware search + '#Tag_Chip' exact filter, tag list under the search box (Up/Down/Enter), tags on the song card, sorts Recently added / Most played / Popular (#ADDED, score DB TimesPlayed, #POPULARITY) (operator 11-15). WIP: GUI check pending (night)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:19:10Z"
+          "authoredAt": "2026-11-15T19:55:39Z"
         },
         {
-          "sha": "817d9c4a6a330cef476c82838d992c2b0afea83b",
-          "title": "longq: seek +/-5 s and skip-intro without counting skipped notes as misses",
+          "sha": "bc18f665649bf14f0ead92bdc47c9dc29511f3fe",
+          "title": "longq: LONGQ_TAGS_DRYRUN headless check for tags, tag list and the new sorts (longq/tags_check.sh)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:36Z"
+          "authoredAt": "2026-11-15T20:08:51Z"
         },
         {
-          "sha": "2bee3147944498099b4c271fd0ae519be74fc608",
-          "title": "longq: build tooling (arm64 kit from upstream release dmg, rebuild.sh)",
+          "sha": "ed6f49e7ab628ff4f9680aafffc002a8be10ccff",
+          "title": "longq autotest: LONGQ_AUTOTEST_TAGSHOT screenshots of the tag card, search tag list, picked row, chip filter",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:37Z"
+          "authoredAt": "2026-11-15T23:14:11Z"
         },
         {
-          "sha": "c3000750173e5d1899ac9a48b117fba0da482cac",
-          "title": "longq: reading line (romaji/kanji) from optional <chart>.reading file",
+          "sha": "60fdad9958ff96bcdaad5748c69dea2a9dfe82e4",
+          "title": "Song card tags: ASCII separator (middle dot rendered as mojibake)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:28:03Z"
+          "authoredAt": "2026-11-16T06:03:12Z"
         },
         {
-          "sha": "a00b78d055dccf71903c36652408247c7e4885fb",
-          "title": "longq: scripted self-test (LONGQ_AUTOTEST env), off by default",
+          "sha": "23e21e17d3ad4e73fb0efcc4fb7f858bc5fce9d4",
+          "title": "longq tags dry run: also checks 'top 1', classics, club, crowd (party tags 11-17)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:31:15Z"
+          "authoredAt": "2026-11-17T06:52:49Z"
         },
         {
-          "sha": "cfbb0baab1bdd1e82b1352ecf855d3fe541e1d4c",
-          "title": "longq: furigana/romanization annotations, reading size, S skip to next note",
+          "sha": "9d5ec1729a60622f0a22088a0986f3ca0b08e265",
+          "title": "longq: F11 toggles fullscreen everywhere, F12 shows/hides the Karaoke FX console (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:10Z"
+          "authoredAt": "2026-11-29T19:38:49Z"
         },
         {
-          "sha": "3d81251906c4f421e39acf2cd038391e3426e744",
-          "title": "longq: autotest checks for S skip, count-in, video sync, Shift+S; selftest RES",
+          "sha": "b10acfee51df5c8a1f54069451ebd79b9e78ab3d",
+          "title": "longq: Karaoke FX panel sets the game volume (karaokefx.gamevol, polled every 250 ms) (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:12Z"
+          "authoredAt": "2026-11-29T19:43:14Z"
         },
         {
-          "sha": "81f55ddd7fd3cae11fc39c4b93c0e2d42b379736",
-          "title": "longq: data dir override (USDX_DATA_NAME / longq_datadir) for the promoted install",
+          "sha": "e17804ef74ceb0605495f4767b8440de115b4ef6",
+          "title": "longq: browse genres and filter songs by popularity from search",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:46:26Z"
+          "authoredAt": "2026-11-29T19:44:59Z"
         },
         {
-          "sha": "2372f03ec4c86495a4a078194a2b9b6e02202c7e",
-          "title": "longq: ruby +10% for kana metrics; dictionary readings for kanji compounds",
+          "sha": "5ea5a59ef3600ee167bc4f03eb60225213c16a37",
+          "title": "longq: parse popularity chips with Delphi-compatible comparisons",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:45Z"
+          "authoredAt": "2026-11-29T19:45:45Z"
         },
         {
-          "sha": "ef269641929598ce504194b57bb04910efa31203",
-          "title": "longq: projectM 4 visualizer with blurred-cover blend and bass pulse",
+          "sha": "79963540212089d3f8947e943f3169ed92e4bc64",
+          "title": "longq: declare Karaoke FX volume poll before the main loop",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:46Z"
+          "authoredAt": "2026-11-29T19:46:33Z"
         },
         {
-          "sha": "364b861d04142875c12e3cfbc81273a4d48f4809",
-          "title": "longq: fix crash on backward seek with visualizer; flash-screened preset pack; autotest FPS",
+          "sha": "c97a97f035559b945cdb8d42accb613d25a80e3a",
+          "title": "longq: render legacy Top5 themes after the score screen",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T23:24:57Z"
+          "authoredAt": "2026-11-29T19:51:35Z"
         },
         {
-          "sha": "945d85b491664e397646fa00025af00d245cfe2c",
-          "title": "longq: annotations above the line at stock bar geometry; seek soak + borderless selftest",
+          "sha": "ee728d1a3a840e48925fb65e8560a660e8371cb4",
+          "title": "longq: record genre filter rollout and approved song sync",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:20:46Z"
+          "authoredAt": "2026-11-29T19:54:21Z"
         },
         {
-          "sha": "6655f058940d2cb2ff7b78721c4523d58f071d1b",
-          "title": "longq: lyric-version picker, one song-list entry per song",
+          "sha": "1bfb78812a311f6fa377c80834bd1311d4cc8372",
+          "title": "longq: translate legacy high-score labels with current language files",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:19:07Z"
+          "authoredAt": "2026-11-29T19:54:44Z"
         },
         {
-          "sha": "9fa53789931b3efed98c33f308527ba3d345d001",
-          "title": "longq: lyric versions in the song menu (Enter -> Lyrics row -> Enter sings), options toggle, remembered pick",
+          "sha": "1ea006c5ded13d89c9389378f3a1b368bccebbc3",
+          "title": "Add weekly UltraStar hot karaoke feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:23:41Z"
+          "authoredAt": "2026-11-29T19:57:03Z"
         },
         {
-          "sha": "10fee37c350353bdab20b55fb4cad0c88937fcef",
-          "title": "longq: seek keys 1/2/3/4 (-15/-5/+5/+15 s), S-skip floor 6 s, invisible test runs",
+          "sha": "82244281cbfcace6eedcf22368165b20285c32ee",
+          "title": "longq: record verified post-score white screen fix",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:31:49Z"
+          "authoredAt": "2026-11-29T19:59:23Z"
         },
         {
-          "sha": "2951944db148d035b220481a541e62ba2d1d4aee",
-          "title": "longq: cover-art visualizer for songs without video, audio health counters",
+          "sha": "ab736843cbd48a1a7590cdb4d6fe5f259e58a150",
+          "title": "Prefer native media runtime for the hot feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T19:58:20Z"
+          "authoredAt": "2026-11-29T19:59:55Z"
         },
         {
-          "sha": "58e1dc1b599f4d0e0a4fb3166f99b2d2f344b30e",
-          "title": "longq: test runs never show a window, daytime guard",
+          "sha": "b5f39b32e01c1afc2f0e0a90dccbae44d1716aa6",
+          "title": "longq: never block singing with the no-mic popup (players 1-4 sing with or without a mic)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T20:19:27Z"
+          "authoredAt": "2026-11-29T20:20:06Z"
         },
         {
-          "sha": "f21184e9910fc2e90b2bc4a0f68d728830ab5316",
-          "title": "longq: Y2K + Aero visualizer colours follow the cover palette, darker lyric zone",
+          "sha": "20084dbfba4af7417a305d8a58a2525cda8fe2db",
+          "title": "longq: open karaoke controls with H and show the FX console",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T21:31:07Z"
+          "authoredAt": "2026-11-29T20:22:12Z"
         },
         {
-          "sha": "86c4608a75e83d4f150e067f9ca64fc0f277dab2",
-          "title": "longq: Aurora visualizer colours follow the cover palette",
+          "sha": "ac6a2c84f29ac22bf7511d67f87b51aa2eb38406",
+          "title": "longq: record H help verification and pending install",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T22:02:18Z"
+          "authoredAt": "2026-11-29T20:23:58Z"
         },
         {
-          "sha": "cc8488e7f1582ba99e4931d270c4c050ce7f4ec2",
-          "title": "longq: versions_check falls back to staged_songs for fixture charts",
+          "sha": "c9099955c40f4a2dcc6c19f9417e4de12cfbde84",
+          "title": "longq: hide popularity chips in song search (operator: they break search)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T23:50:40Z"
+          "authoredAt": "2026-11-29T20:52:35Z"
         },
         {
-          "sha": "613e70a0e1ef916916be2fd949ec15474cddfb76",
-          "title": "longq: hidden test runs stay windowed and unblocked",
+          "sha": "6ec414c714ccdca5c71a26ef97332be5e7b415c0",
+          "title": "longq: song card shows year + one primary genre only; other tags stay hidden but searchable",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:28Z"
+          "authoredAt": "2026-11-29T21:28:33Z"
         },
         {
-          "sha": "5d900e4e7f443a76cb3688c56f9ad4f4ebe589e2",
-          "title": "longq: reading annotations greyed + semi-transparent, 85% size, double line (ruby above + romaji below), Reading space Grow/Overlay; reading_gen --refresh",
+          "sha": "afecd28efb6771ca81e489ced154c8798508d6f7",
+          "title": "longq: song card shows the year only (operator: genre unnecessary, ran under icons)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:09:33Z"
+          "authoredAt": "2026-11-29T21:40:05Z"
         },
         {
-          "sha": "681dc7a081eece261a4d6c17671c0f88de4e0cc2",
-          "title": "longq: reading_frames.sh renders hidden self-test screenshots of one chart with config overrides (night only)",
+          "sha": "81198f21367137d202738e51bdf64260b1f5193b",
+          "title": "longq: on-demand songs (search miss -> download list -> live add, no restart)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:51Z"
+          "authoredAt": "2026-11-29T21:43:27Z"
         },
         {
-          "sha": "16d6caf33373d920a414e2325212a680d4472437",
-          "title": "longq: reading_frames.sh kill -9 after timeout, NICE env",
+          "sha": "c7529f03e9ece66604184544f8b705c6969f74f6",
+          "title": "longq: on-demand scored-chart backfill (in-place replace of the quick chart, night LaunchAgent)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:47:47Z"
+          "authoredAt": "2026-11-29T21:47:59Z"
         },
         {
-          "sha": "4dc6a50598c54c82bacfcdc923502020e6229816",
-          "title": "longq: grown reading slot keeps the stock lyric size; lyric sits below/above the extra room",
+          "sha": "3d56adbed70b36b8e85eba26b30150af0a145073",
+          "title": "longq: on-demand worker: smooth progress while resolving, macOS notifications on ready/failed, keep symbols in titles",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:49:58Z"
+          "authoredAt": "2026-11-29T21:50:28Z"
         },
         {
-          "sha": "aac1d38f1f7087f3336b4d8c8b12c42e1a9cd754",
-          "title": "longq: Star Tunnel visualizer darkens the lyric zone",
+          "sha": "8eed86101a6605c979b4a3caffd90a2caa5dd90b",
+          "title": "on-demand: unseen events queue, notify gating, transport-aware usdx_state reader, pausable backfill",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:55:05Z"
+          "authoredAt": "2026-11-29T21:57:28Z"
         },
         {
-          "sha": "5cb5026f2cf06c95b9e624066603eb84c422029c",
-          "title": "longq: reading_frames.sh copies the JPG screenshots (paths with spaces)",
+          "sha": "d3af5213b6dbb86c83737454019daff6f2cac643",
+          "title": "on-demand UI: one panel, progress rows, toasts/pill never while singing, popularity first, slider master + loudness gain, transport state file",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:05:53Z"
+          "authoredAt": "2026-11-29T22:00:02Z"
         },
         {
-          "sha": "2ff1ab3ae3d1abe0320ba501312f25808648df71",
-          "title": "longq: hidden test runs never open a native message box",
+          "sha": "bef782281f1f1b3a15f09e27dbb37c629a2297ec",
+          "title": "on-demand: loudness_scan.py (ebur128 table for the in-game normaliser), worker measures each new song",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:11:49Z"
+          "authoredAt": "2026-11-29T22:00:09Z"
         },
         {
-          "sha": "9159e2726645c54e79019411323b59cf4cb7191b",
-          "title": "longq: visualizer keeps its template on seeks, analyses the whole song, half-time mood BPM",
+          "sha": "d1ec81da78c0686496963027533bd8c634215592",
+          "title": "Merge branch 'longq-ondemand' into longq",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:30:23Z"
+          "authoredAt": "2026-11-29T22:00:10Z"
         },
         {
-          "sha": "c28debbe2fc5732af6201e9ea7b915ce728414f4",
-          "title": "longq: version picker fixes from the first visual check, menu screenshot autotest",
+          "sha": "4ca1954920a2698f6df92ee7ec30023f689f45cb",
+          "title": "loudness_scan: --jobs N --fast parallel night mode (still freezes while singing), todo() dedupe + test",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:57:19Z"
+          "authoredAt": "2026-11-29T23:21:03Z"
         },
         {
-          "sha": "edfc86f949c0ce7d3106c8a2f734cefacd720595",
-          "title": "longq: merge furigana-display (reading line above/below, kanji+furigana) for the all-features build",
+          "sha": "af0277fe703b198aaedb70cdd59f135a8a654001",
+          "title": "backfill: skip songs already scored in the library, reuse the quick folder's audio, retry usdb_no_audio_source rows (+tests)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:21:54Z"
+          "authoredAt": "2026-11-29T23:25:13Z"
         },
         {
-          "sha": "dcf1243fb2fa4642a1de643811aa9c4709bca4bd",
-          "title": "longq: song menu Lyrics row gets its own row (Up/Down no longer skip 2 items), H = help, help lists seek 1-4 + L",
+          "sha": "fb599cbad820a741faf240768e880f9717e8450f",
+          "title": "on-demand card badge: NEW until first sung (played.tsv), 'scored soon' while the scored chart builds, 'lyrics only' when backfill gave up; pure LqOdBadge + 8 odtest cases",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:44:00Z"
+          "authoredAt": "2026-11-29T23:34:44Z"
         },
         {
-          "sha": "8569e1779790ed046be7f85df1aea1110c6a8651",
-          "title": "longq: rewind keeps the points sung before the line it lands on (score snapshot per line start), was a reset to 0",
+          "sha": "b16f407d61d4938741ea2cebe3ef3d40f3076e98",
+          "title": "backfill: seed the quick folder's cover so a failed cover lookup no longer discards a built scored chart; retry skipped:error",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:45:54Z"
+          "authoredAt": "2026-11-30T00:04:39Z"
         },
         {
-          "sha": "5642b8c854c9d18d62e6dbd8ef24be6178a247e7",
-          "title": "longq: layout reading stack: romaji under the current line, compact lines, lyric box never reaches the notes; CJK picker = + ROMAJI / original",
+          "sha": "103e8379e38b41b5f052382de18b80829f2c6b19",
+          "title": "watched playlists: build what the nightly fetch queues; Blonded = Frank Ocean official channel (ask #6859, ASK6765_113008)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T16:47:24Z"
-        },
-        {
-          "sha": "86f90dda1c0dcf6b8eeb1738c4fab82f9d89021e",
-          "title": "longq: viz vivid neon palette, drum-reactive (kick/808, snare, hats), energy-adaptive drive, neon_ring template, low EQ bars",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:00:27Z"
-        },
-        {
-          "sha": "ed1a8a8ad0e28399845c08317850e98832524734",
-          "title": "longq: transpose [ / ] (-6..+6 semitones, tempo kept, notes follow, per-song memory); no song preview stream when Preview volume is Off",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:19:30Z"
-        },
-        {
-          "sha": "1dcd8308f993506fc74cebbffd5bc1561dc8ad23",
-          "title": "longq: viz star_tunnel strips out of phase (was 8 flashes/s on drops), kick glow eases off on bright pixels, calmer sparkle + single-hue haze",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:50:53Z"
-        },
-        {
-          "sha": "79686624aba70d33b5d12027d9e21866d08f6cec",
-          "title": "longq: vocals volume applies in song-select preview (#INSTRUMENTAL opened with the mix, crossfaded by Vocals Volume)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:04:34Z"
-        },
-        {
-          "sha": "fe478a6c184f59be214336c4f9ab7cdd290cd8a0",
-          "title": "longq: fixed golden bonus pool (normal 8000 + golden 1000 + lines 1000 when a track has bonus notes), +N pop on a hit bonus note, Bonus h/t spots on the score screen",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:22:12Z"
-        },
-        {
-          "sha": "fc960567e1f6235fd507f4c0d7a0234cfec79e90",
-          "title": "longq: bonus INSIDE 10000 final, pool normal 8500 + bonus 500 + lines 1000; total shows 10000 only when flawless (9999 cap on rounding, 9990 after a seek skip)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:19:32Z"
-        },
-        {
-          "sha": "9569b9c17fa0853b9b1c4d52041a6c1a7d2b5f59",
-          "title": "longq: GUI test gate also refuses 00:00-00:59 (operator no-GUI window is 09:00-01:00)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T19:14:18Z"
-        },
-        {
-          "sha": "cf788533d66ad24ead468b24a4caf30317df901c",
-          "title": "longq: hidden_test.sh sets [Game] Players from LONGQ_AUTOTEST_PLAYERS (4p autotest crashed with ERangeError on a Players=3 config)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T06:43:08Z"
-        },
-        {
-          "sha": "1afdacc63113640f1ce930725467b0844e175298",
-          "title": "longq: transpose shifter without range/overflow checks ({$R-}{$Q-}), was 5x slower under the game's -Ciro: late audio callbacks at +3 dropped from 49-171 to 9-23 per song (key 0: 3-6, machine load 22-28); autotest logs shifter time/calls/resets",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T07:49:29Z"
-        },
-        {
-          "sha": "db19918193c3d402066482b8290c18ae5e8dd195",
-          "title": "longq: rewind lands on the target's line (finding 8293), R needs a 2nd press, Shift+Left/Right = 10 songs, sung bars follow a key change",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:41:08Z"
-        },
-        {
-          "sha": "b6e194fb53bc86068320ab09b93af9cb034b8083",
-          "title": "longq: help lists Shift+Left/Right (10 songs) and the double-R restart",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:46:35Z"
-        },
-        {
-          "sha": "3b0c58713afd00b511f9d3a01eb88c0105692744",
-          "title": "longq: cover visualizer cycles through the song's mood-set looks every 20 s (1.5 s crossfade) by default; Ctrl+Tab still pins a look (operator 11-12)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:51:28Z"
-        },
-        {
-          "sha": "1d52ccd5798187c3e8f225b537a3ab0235f13feb",
-          "title": "longq: romaji under the next lyric line too (88 % of the current-line romaji, next-line colour)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T15:17:51Z"
-        },
-        {
-          "sha": "ffaa66476ad584c7d4a014b1df4b806158c96fd7",
-          "title": "longq: never probe/list/auto-assign iPhone/iPad/Continuity microphones (operator 11-08 'disable iphone mic as an audio interface or options'); LONGQ_ALLOW_IPHONE_MIC=1 restores",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:12:14Z"
-        },
-        {
-          "sha": "2799f5759fb37a515468ce20ac633dfce3a6d421",
-          "title": "longq: decode-ahead thread for song audio (music + karaoke/vocals stems): callback only copies, same output buffer (no added latency), position minus ring fill keeps sync; empty ring falls back to stock synchronous decode; LONGQ_NO_PREFETCH=1 disables; autotest logs 'prefetch empty' (operator 11-10 'still underruns', 'crackling')",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:29:02Z"
-        },
-        {
-          "sha": "997b7be35c1148ce8e0de078361921742757190f",
-          "title": "longq: prefetch ring uses plain pointer offsets (PByteArray caps at 32 KB, 1.5 s ring = 264 KB -> ERangeError at song start in night autotest 11-14)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:22:10Z"
-        },
-        {
-          "sha": "cc41d2e000bcebecea44fa01014f69ea7c52da5e",
-          "title": "longq autotest: clamp seek-key expectation at 0 when line 0 starts before the audio (false FAIL want -3.40 on Violent Crimes)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:30:50Z"
-        },
-        {
-          "sha": "e27572bddc4d4051777e1541bada8f9df669ff13",
-          "title": "longq: prefetch worker masks FPU exceptions like the SoftMixer callback (swresample fcvtzs trapped -> EAccessViolation at song start, 11-14 night)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T07:28:00Z"
-        },
-        {
-          "sha": "1605dbca9cfb9f1122705f7ae1e9aaadb35abcd6",
-          "title": "longq: version labels never show ORIGINAL/AI/Native/tag text (operator 11-15): picker = KR/JP/CN + Romaji, Duet/Solo, Adlibs only, Studio/MV audio, else 'Version N'; single-version songs and score/highscore/jukebox/medley titles drop version tags ([VIDEO], (fixed), [한글]); CJK language falls back to the chart's script. Live dump: 0 tag labels in 1285 entries",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T18:54:41Z"
-        },
-        {
-          "sha": "db96a42a385ca91abcb0e78101298281ec35ef90",
-          "title": "longq: Studio / MV / Live picker labels exactly (operator 11-15), Studio version is the group default; (Live) is a version tag. Live dump: 0 tag labels in 1287 entries, dry run fails 0",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:26:48Z"
-        },
-        {
-          "sha": "6c0a0fdb3d329ad0c463a6eba551215b43f376e4",
-          "title": "longq: visualizer punch + tempo-locked look cycle (operator 11-15)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:57:35Z"
-        },
-        {
-          "sha": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
-          "title": "longq: viz beat grid scores tempo on its harmonics (16/16 songs vs librosa, was 13/16: 3:2 errors on Fergie, Pink, Jackboys); half-time bars over 150 bpm on non-hype songs; plan owns the look once ready",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T20:21:01Z"
+          "authoredAt": "2026-11-30T08:37:22Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
@@ -10963,681 +10831,426 @@
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "755a4014dea67b73a02c31ab55cf86791f4ecc96",
-          "title": "longq: separate macOS data/log dir (UltraStar Deluxe longq)",
+          "sha": "a05c4456d0a21196ac850935bdac10cdd7259c8c",
+          "title": "longq: multi-value #TAGS (any chart format), tag-aware search + '#Tag_Chip' exact filter, tag list under the search box (Up/Down/Enter), tags on the song card, sorts Recently added / Most played / Popular (#ADDED, score DB TimesPlayed, #POPULARITY) (operator 11-15). WIP: GUI check pending (night)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:19:10Z"
+          "authoredAt": "2026-11-15T19:55:39Z"
         },
         {
-          "sha": "817d9c4a6a330cef476c82838d992c2b0afea83b",
-          "title": "longq: seek +/-5 s and skip-intro without counting skipped notes as misses",
+          "sha": "bc18f665649bf14f0ead92bdc47c9dc29511f3fe",
+          "title": "longq: LONGQ_TAGS_DRYRUN headless check for tags, tag list and the new sorts (longq/tags_check.sh)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:36Z"
+          "authoredAt": "2026-11-15T20:08:51Z"
         },
         {
-          "sha": "2bee3147944498099b4c271fd0ae519be74fc608",
-          "title": "longq: build tooling (arm64 kit from upstream release dmg, rebuild.sh)",
+          "sha": "ed6f49e7ab628ff4f9680aafffc002a8be10ccff",
+          "title": "longq autotest: LONGQ_AUTOTEST_TAGSHOT screenshots of the tag card, search tag list, picked row, chip filter",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:37Z"
+          "authoredAt": "2026-11-15T23:14:11Z"
         },
         {
-          "sha": "c3000750173e5d1899ac9a48b117fba0da482cac",
-          "title": "longq: reading line (romaji/kanji) from optional <chart>.reading file",
+          "sha": "60fdad9958ff96bcdaad5748c69dea2a9dfe82e4",
+          "title": "Song card tags: ASCII separator (middle dot rendered as mojibake)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:28:03Z"
+          "authoredAt": "2026-11-16T06:03:12Z"
         },
         {
-          "sha": "a00b78d055dccf71903c36652408247c7e4885fb",
-          "title": "longq: scripted self-test (LONGQ_AUTOTEST env), off by default",
+          "sha": "23e21e17d3ad4e73fb0efcc4fb7f858bc5fce9d4",
+          "title": "longq tags dry run: also checks 'top 1', classics, club, crowd (party tags 11-17)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:31:15Z"
+          "authoredAt": "2026-11-17T06:52:49Z"
         },
         {
-          "sha": "cfbb0baab1bdd1e82b1352ecf855d3fe541e1d4c",
-          "title": "longq: furigana/romanization annotations, reading size, S skip to next note",
+          "sha": "9d5ec1729a60622f0a22088a0986f3ca0b08e265",
+          "title": "longq: F11 toggles fullscreen everywhere, F12 shows/hides the Karaoke FX console (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:10Z"
+          "authoredAt": "2026-11-29T19:38:49Z"
         },
         {
-          "sha": "3d81251906c4f421e39acf2cd038391e3426e744",
-          "title": "longq: autotest checks for S skip, count-in, video sync, Shift+S; selftest RES",
+          "sha": "b10acfee51df5c8a1f54069451ebd79b9e78ab3d",
+          "title": "longq: Karaoke FX panel sets the game volume (karaokefx.gamevol, polled every 250 ms) (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:12Z"
+          "authoredAt": "2026-11-29T19:43:14Z"
         },
         {
-          "sha": "81f55ddd7fd3cae11fc39c4b93c0e2d42b379736",
-          "title": "longq: data dir override (USDX_DATA_NAME / longq_datadir) for the promoted install",
+          "sha": "e17804ef74ceb0605495f4767b8440de115b4ef6",
+          "title": "longq: browse genres and filter songs by popularity from search",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:46:26Z"
+          "authoredAt": "2026-11-29T19:44:59Z"
         },
         {
-          "sha": "2372f03ec4c86495a4a078194a2b9b6e02202c7e",
-          "title": "longq: ruby +10% for kana metrics; dictionary readings for kanji compounds",
+          "sha": "5ea5a59ef3600ee167bc4f03eb60225213c16a37",
+          "title": "longq: parse popularity chips with Delphi-compatible comparisons",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:45Z"
+          "authoredAt": "2026-11-29T19:45:45Z"
         },
         {
-          "sha": "ef269641929598ce504194b57bb04910efa31203",
-          "title": "longq: projectM 4 visualizer with blurred-cover blend and bass pulse",
+          "sha": "79963540212089d3f8947e943f3169ed92e4bc64",
+          "title": "longq: declare Karaoke FX volume poll before the main loop",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:46Z"
+          "authoredAt": "2026-11-29T19:46:33Z"
         },
         {
-          "sha": "364b861d04142875c12e3cfbc81273a4d48f4809",
-          "title": "longq: fix crash on backward seek with visualizer; flash-screened preset pack; autotest FPS",
+          "sha": "c97a97f035559b945cdb8d42accb613d25a80e3a",
+          "title": "longq: render legacy Top5 themes after the score screen",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T23:24:57Z"
+          "authoredAt": "2026-11-29T19:51:35Z"
         },
         {
-          "sha": "945d85b491664e397646fa00025af00d245cfe2c",
-          "title": "longq: annotations above the line at stock bar geometry; seek soak + borderless selftest",
+          "sha": "ee728d1a3a840e48925fb65e8560a660e8371cb4",
+          "title": "longq: record genre filter rollout and approved song sync",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:20:46Z"
+          "authoredAt": "2026-11-29T19:54:21Z"
         },
         {
-          "sha": "6655f058940d2cb2ff7b78721c4523d58f071d1b",
-          "title": "longq: lyric-version picker, one song-list entry per song",
+          "sha": "1bfb78812a311f6fa377c80834bd1311d4cc8372",
+          "title": "longq: translate legacy high-score labels with current language files",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:19:07Z"
+          "authoredAt": "2026-11-29T19:54:44Z"
         },
         {
-          "sha": "9fa53789931b3efed98c33f308527ba3d345d001",
-          "title": "longq: lyric versions in the song menu (Enter -> Lyrics row -> Enter sings), options toggle, remembered pick",
+          "sha": "1ea006c5ded13d89c9389378f3a1b368bccebbc3",
+          "title": "Add weekly UltraStar hot karaoke feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:23:41Z"
+          "authoredAt": "2026-11-29T19:57:03Z"
         },
         {
-          "sha": "10fee37c350353bdab20b55fb4cad0c88937fcef",
-          "title": "longq: seek keys 1/2/3/4 (-15/-5/+5/+15 s), S-skip floor 6 s, invisible test runs",
+          "sha": "82244281cbfcace6eedcf22368165b20285c32ee",
+          "title": "longq: record verified post-score white screen fix",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:31:49Z"
+          "authoredAt": "2026-11-29T19:59:23Z"
         },
         {
-          "sha": "2951944db148d035b220481a541e62ba2d1d4aee",
-          "title": "longq: cover-art visualizer for songs without video, audio health counters",
+          "sha": "ab736843cbd48a1a7590cdb4d6fe5f259e58a150",
+          "title": "Prefer native media runtime for the hot feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T19:58:20Z"
+          "authoredAt": "2026-11-29T19:59:55Z"
         },
         {
-          "sha": "58e1dc1b599f4d0e0a4fb3166f99b2d2f344b30e",
-          "title": "longq: test runs never show a window, daytime guard",
+          "sha": "b5f39b32e01c1afc2f0e0a90dccbae44d1716aa6",
+          "title": "longq: never block singing with the no-mic popup (players 1-4 sing with or without a mic)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T20:19:27Z"
+          "authoredAt": "2026-11-29T20:20:06Z"
         },
         {
-          "sha": "f21184e9910fc2e90b2bc4a0f68d728830ab5316",
-          "title": "longq: Y2K + Aero visualizer colours follow the cover palette, darker lyric zone",
+          "sha": "20084dbfba4af7417a305d8a58a2525cda8fe2db",
+          "title": "longq: open karaoke controls with H and show the FX console",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T21:31:07Z"
+          "authoredAt": "2026-11-29T20:22:12Z"
         },
         {
-          "sha": "86c4608a75e83d4f150e067f9ca64fc0f277dab2",
-          "title": "longq: Aurora visualizer colours follow the cover palette",
+          "sha": "ac6a2c84f29ac22bf7511d67f87b51aa2eb38406",
+          "title": "longq: record H help verification and pending install",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T22:02:18Z"
+          "authoredAt": "2026-11-29T20:23:58Z"
         },
         {
-          "sha": "cc8488e7f1582ba99e4931d270c4c050ce7f4ec2",
-          "title": "longq: versions_check falls back to staged_songs for fixture charts",
+          "sha": "c9099955c40f4a2dcc6c19f9417e4de12cfbde84",
+          "title": "longq: hide popularity chips in song search (operator: they break search)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T23:50:40Z"
+          "authoredAt": "2026-11-29T20:52:35Z"
         },
         {
-          "sha": "613e70a0e1ef916916be2fd949ec15474cddfb76",
-          "title": "longq: hidden test runs stay windowed and unblocked",
+          "sha": "6ec414c714ccdca5c71a26ef97332be5e7b415c0",
+          "title": "longq: song card shows year + one primary genre only; other tags stay hidden but searchable",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:28Z"
+          "authoredAt": "2026-11-29T21:28:33Z"
         },
         {
-          "sha": "5d900e4e7f443a76cb3688c56f9ad4f4ebe589e2",
-          "title": "longq: reading annotations greyed + semi-transparent, 85% size, double line (ruby above + romaji below), Reading space Grow/Overlay; reading_gen --refresh",
+          "sha": "afecd28efb6771ca81e489ced154c8798508d6f7",
+          "title": "longq: song card shows the year only (operator: genre unnecessary, ran under icons)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:09:33Z"
+          "authoredAt": "2026-11-29T21:40:05Z"
         },
         {
-          "sha": "681dc7a081eece261a4d6c17671c0f88de4e0cc2",
-          "title": "longq: reading_frames.sh renders hidden self-test screenshots of one chart with config overrides (night only)",
+          "sha": "81198f21367137d202738e51bdf64260b1f5193b",
+          "title": "longq: on-demand songs (search miss -> download list -> live add, no restart)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:51Z"
+          "authoredAt": "2026-11-29T21:43:27Z"
         },
         {
-          "sha": "16d6caf33373d920a414e2325212a680d4472437",
-          "title": "longq: reading_frames.sh kill -9 after timeout, NICE env",
+          "sha": "c7529f03e9ece66604184544f8b705c6969f74f6",
+          "title": "longq: on-demand scored-chart backfill (in-place replace of the quick chart, night LaunchAgent)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:47:47Z"
+          "authoredAt": "2026-11-29T21:47:59Z"
         },
         {
-          "sha": "4dc6a50598c54c82bacfcdc923502020e6229816",
-          "title": "longq: grown reading slot keeps the stock lyric size; lyric sits below/above the extra room",
+          "sha": "3d56adbed70b36b8e85eba26b30150af0a145073",
+          "title": "longq: on-demand worker: smooth progress while resolving, macOS notifications on ready/failed, keep symbols in titles",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:49:58Z"
+          "authoredAt": "2026-11-29T21:50:28Z"
         },
         {
-          "sha": "aac1d38f1f7087f3336b4d8c8b12c42e1a9cd754",
-          "title": "longq: Star Tunnel visualizer darkens the lyric zone",
+          "sha": "8eed86101a6605c979b4a3caffd90a2caa5dd90b",
+          "title": "on-demand: unseen events queue, notify gating, transport-aware usdx_state reader, pausable backfill",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:55:05Z"
+          "authoredAt": "2026-11-29T21:57:28Z"
         },
         {
-          "sha": "5cb5026f2cf06c95b9e624066603eb84c422029c",
-          "title": "longq: reading_frames.sh copies the JPG screenshots (paths with spaces)",
+          "sha": "d3af5213b6dbb86c83737454019daff6f2cac643",
+          "title": "on-demand UI: one panel, progress rows, toasts/pill never while singing, popularity first, slider master + loudness gain, transport state file",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:05:53Z"
+          "authoredAt": "2026-11-29T22:00:02Z"
         },
         {
-          "sha": "2ff1ab3ae3d1abe0320ba501312f25808648df71",
-          "title": "longq: hidden test runs never open a native message box",
+          "sha": "bef782281f1f1b3a15f09e27dbb37c629a2297ec",
+          "title": "on-demand: loudness_scan.py (ebur128 table for the in-game normaliser), worker measures each new song",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:11:49Z"
+          "authoredAt": "2026-11-29T22:00:09Z"
         },
         {
-          "sha": "9159e2726645c54e79019411323b59cf4cb7191b",
-          "title": "longq: visualizer keeps its template on seeks, analyses the whole song, half-time mood BPM",
+          "sha": "d1ec81da78c0686496963027533bd8c634215592",
+          "title": "Merge branch 'longq-ondemand' into longq",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:30:23Z"
+          "authoredAt": "2026-11-29T22:00:10Z"
         },
         {
-          "sha": "c28debbe2fc5732af6201e9ea7b915ce728414f4",
-          "title": "longq: version picker fixes from the first visual check, menu screenshot autotest",
+          "sha": "4ca1954920a2698f6df92ee7ec30023f689f45cb",
+          "title": "loudness_scan: --jobs N --fast parallel night mode (still freezes while singing), todo() dedupe + test",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:57:19Z"
+          "authoredAt": "2026-11-29T23:21:03Z"
         },
         {
-          "sha": "edfc86f949c0ce7d3106c8a2f734cefacd720595",
-          "title": "longq: merge furigana-display (reading line above/below, kanji+furigana) for the all-features build",
+          "sha": "af0277fe703b198aaedb70cdd59f135a8a654001",
+          "title": "backfill: skip songs already scored in the library, reuse the quick folder's audio, retry usdb_no_audio_source rows (+tests)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:21:54Z"
+          "authoredAt": "2026-11-29T23:25:13Z"
         },
         {
-          "sha": "dcf1243fb2fa4642a1de643811aa9c4709bca4bd",
-          "title": "longq: song menu Lyrics row gets its own row (Up/Down no longer skip 2 items), H = help, help lists seek 1-4 + L",
+          "sha": "fb599cbad820a741faf240768e880f9717e8450f",
+          "title": "on-demand card badge: NEW until first sung (played.tsv), 'scored soon' while the scored chart builds, 'lyrics only' when backfill gave up; pure LqOdBadge + 8 odtest cases",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:44:00Z"
+          "authoredAt": "2026-11-29T23:34:44Z"
         },
         {
-          "sha": "8569e1779790ed046be7f85df1aea1110c6a8651",
-          "title": "longq: rewind keeps the points sung before the line it lands on (score snapshot per line start), was a reset to 0",
+          "sha": "b16f407d61d4938741ea2cebe3ef3d40f3076e98",
+          "title": "backfill: seed the quick folder's cover so a failed cover lookup no longer discards a built scored chart; retry skipped:error",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:45:54Z"
+          "authoredAt": "2026-11-30T00:04:39Z"
         },
         {
-          "sha": "5642b8c854c9d18d62e6dbd8ef24be6178a247e7",
-          "title": "longq: layout reading stack: romaji under the current line, compact lines, lyric box never reaches the notes; CJK picker = + ROMAJI / original",
+          "sha": "103e8379e38b41b5f052382de18b80829f2c6b19",
+          "title": "watched playlists: build what the nightly fetch queues; Blonded = Frank Ocean official channel (ask #6859, ASK6765_113008)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T16:47:24Z"
-        },
-        {
-          "sha": "86f90dda1c0dcf6b8eeb1738c4fab82f9d89021e",
-          "title": "longq: viz vivid neon palette, drum-reactive (kick/808, snare, hats), energy-adaptive drive, neon_ring template, low EQ bars",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:00:27Z"
-        },
-        {
-          "sha": "ed1a8a8ad0e28399845c08317850e98832524734",
-          "title": "longq: transpose [ / ] (-6..+6 semitones, tempo kept, notes follow, per-song memory); no song preview stream when Preview volume is Off",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:19:30Z"
-        },
-        {
-          "sha": "1dcd8308f993506fc74cebbffd5bc1561dc8ad23",
-          "title": "longq: viz star_tunnel strips out of phase (was 8 flashes/s on drops), kick glow eases off on bright pixels, calmer sparkle + single-hue haze",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:50:53Z"
-        },
-        {
-          "sha": "79686624aba70d33b5d12027d9e21866d08f6cec",
-          "title": "longq: vocals volume applies in song-select preview (#INSTRUMENTAL opened with the mix, crossfaded by Vocals Volume)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:04:34Z"
-        },
-        {
-          "sha": "fe478a6c184f59be214336c4f9ab7cdd290cd8a0",
-          "title": "longq: fixed golden bonus pool (normal 8000 + golden 1000 + lines 1000 when a track has bonus notes), +N pop on a hit bonus note, Bonus h/t spots on the score screen",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:22:12Z"
-        },
-        {
-          "sha": "fc960567e1f6235fd507f4c0d7a0234cfec79e90",
-          "title": "longq: bonus INSIDE 10000 final, pool normal 8500 + bonus 500 + lines 1000; total shows 10000 only when flawless (9999 cap on rounding, 9990 after a seek skip)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:19:32Z"
-        },
-        {
-          "sha": "9569b9c17fa0853b9b1c4d52041a6c1a7d2b5f59",
-          "title": "longq: GUI test gate also refuses 00:00-00:59 (operator no-GUI window is 09:00-01:00)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T19:14:18Z"
-        },
-        {
-          "sha": "cf788533d66ad24ead468b24a4caf30317df901c",
-          "title": "longq: hidden_test.sh sets [Game] Players from LONGQ_AUTOTEST_PLAYERS (4p autotest crashed with ERangeError on a Players=3 config)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T06:43:08Z"
-        },
-        {
-          "sha": "1afdacc63113640f1ce930725467b0844e175298",
-          "title": "longq: transpose shifter without range/overflow checks ({$R-}{$Q-}), was 5x slower under the game's -Ciro: late audio callbacks at +3 dropped from 49-171 to 9-23 per song (key 0: 3-6, machine load 22-28); autotest logs shifter time/calls/resets",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T07:49:29Z"
-        },
-        {
-          "sha": "db19918193c3d402066482b8290c18ae5e8dd195",
-          "title": "longq: rewind lands on the target's line (finding 8293), R needs a 2nd press, Shift+Left/Right = 10 songs, sung bars follow a key change",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:41:08Z"
-        },
-        {
-          "sha": "b6e194fb53bc86068320ab09b93af9cb034b8083",
-          "title": "longq: help lists Shift+Left/Right (10 songs) and the double-R restart",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:46:35Z"
-        },
-        {
-          "sha": "3b0c58713afd00b511f9d3a01eb88c0105692744",
-          "title": "longq: cover visualizer cycles through the song's mood-set looks every 20 s (1.5 s crossfade) by default; Ctrl+Tab still pins a look (operator 11-12)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:51:28Z"
-        },
-        {
-          "sha": "1d52ccd5798187c3e8f225b537a3ab0235f13feb",
-          "title": "longq: romaji under the next lyric line too (88 % of the current-line romaji, next-line colour)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T15:17:51Z"
-        },
-        {
-          "sha": "ffaa66476ad584c7d4a014b1df4b806158c96fd7",
-          "title": "longq: never probe/list/auto-assign iPhone/iPad/Continuity microphones (operator 11-08 'disable iphone mic as an audio interface or options'); LONGQ_ALLOW_IPHONE_MIC=1 restores",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:12:14Z"
-        },
-        {
-          "sha": "2799f5759fb37a515468ce20ac633dfce3a6d421",
-          "title": "longq: decode-ahead thread for song audio (music + karaoke/vocals stems): callback only copies, same output buffer (no added latency), position minus ring fill keeps sync; empty ring falls back to stock synchronous decode; LONGQ_NO_PREFETCH=1 disables; autotest logs 'prefetch empty' (operator 11-10 'still underruns', 'crackling')",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:29:02Z"
-        },
-        {
-          "sha": "997b7be35c1148ce8e0de078361921742757190f",
-          "title": "longq: prefetch ring uses plain pointer offsets (PByteArray caps at 32 KB, 1.5 s ring = 264 KB -> ERangeError at song start in night autotest 11-14)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:22:10Z"
-        },
-        {
-          "sha": "cc41d2e000bcebecea44fa01014f69ea7c52da5e",
-          "title": "longq autotest: clamp seek-key expectation at 0 when line 0 starts before the audio (false FAIL want -3.40 on Violent Crimes)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:30:50Z"
-        },
-        {
-          "sha": "e27572bddc4d4051777e1541bada8f9df669ff13",
-          "title": "longq: prefetch worker masks FPU exceptions like the SoftMixer callback (swresample fcvtzs trapped -> EAccessViolation at song start, 11-14 night)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T07:28:00Z"
-        },
-        {
-          "sha": "1605dbca9cfb9f1122705f7ae1e9aaadb35abcd6",
-          "title": "longq: version labels never show ORIGINAL/AI/Native/tag text (operator 11-15): picker = KR/JP/CN + Romaji, Duet/Solo, Adlibs only, Studio/MV audio, else 'Version N'; single-version songs and score/highscore/jukebox/medley titles drop version tags ([VIDEO], (fixed), [한글]); CJK language falls back to the chart's script. Live dump: 0 tag labels in 1285 entries",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T18:54:41Z"
-        },
-        {
-          "sha": "db96a42a385ca91abcb0e78101298281ec35ef90",
-          "title": "longq: Studio / MV / Live picker labels exactly (operator 11-15), Studio version is the group default; (Live) is a version tag. Live dump: 0 tag labels in 1287 entries, dry run fails 0",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:26:48Z"
-        },
-        {
-          "sha": "6c0a0fdb3d329ad0c463a6eba551215b43f376e4",
-          "title": "longq: visualizer punch + tempo-locked look cycle (operator 11-15)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:57:35Z"
-        },
-        {
-          "sha": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
-          "title": "longq: viz beat grid scores tempo on its harmonics (16/16 songs vs librosa, was 13/16: 3:2 errors on Fergie, Pink, Jackboys); half-time bars over 150 bpm on non-hype songs; plan owns the look once ready",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T20:21:01Z"
+          "authoredAt": "2026-11-30T08:37:22Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "755a4014dea67b73a02c31ab55cf86791f4ecc96",
-          "title": "longq: separate macOS data/log dir (UltraStar Deluxe longq)",
+          "sha": "a05c4456d0a21196ac850935bdac10cdd7259c8c",
+          "title": "longq: multi-value #TAGS (any chart format), tag-aware search + '#Tag_Chip' exact filter, tag list under the search box (Up/Down/Enter), tags on the song card, sorts Recently added / Most played / Popular (#ADDED, score DB TimesPlayed, #POPULARITY) (operator 11-15). WIP: GUI check pending (night)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:19:10Z"
+          "authoredAt": "2026-11-15T19:55:39Z"
         },
         {
-          "sha": "817d9c4a6a330cef476c82838d992c2b0afea83b",
-          "title": "longq: seek +/-5 s and skip-intro without counting skipped notes as misses",
+          "sha": "bc18f665649bf14f0ead92bdc47c9dc29511f3fe",
+          "title": "longq: LONGQ_TAGS_DRYRUN headless check for tags, tag list and the new sorts (longq/tags_check.sh)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:36Z"
+          "authoredAt": "2026-11-15T20:08:51Z"
         },
         {
-          "sha": "2bee3147944498099b4c271fd0ae519be74fc608",
-          "title": "longq: build tooling (arm64 kit from upstream release dmg, rebuild.sh)",
+          "sha": "ed6f49e7ab628ff4f9680aafffc002a8be10ccff",
+          "title": "longq autotest: LONGQ_AUTOTEST_TAGSHOT screenshots of the tag card, search tag list, picked row, chip filter",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:22:37Z"
+          "authoredAt": "2026-11-15T23:14:11Z"
         },
         {
-          "sha": "c3000750173e5d1899ac9a48b117fba0da482cac",
-          "title": "longq: reading line (romaji/kanji) from optional <chart>.reading file",
+          "sha": "60fdad9958ff96bcdaad5748c69dea2a9dfe82e4",
+          "title": "Song card tags: ASCII separator (middle dot rendered as mojibake)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:28:03Z"
+          "authoredAt": "2026-11-16T06:03:12Z"
         },
         {
-          "sha": "a00b78d055dccf71903c36652408247c7e4885fb",
-          "title": "longq: scripted self-test (LONGQ_AUTOTEST env), off by default",
+          "sha": "23e21e17d3ad4e73fb0efcc4fb7f858bc5fce9d4",
+          "title": "longq tags dry run: also checks 'top 1', classics, club, crowd (party tags 11-17)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T19:31:15Z"
+          "authoredAt": "2026-11-17T06:52:49Z"
         },
         {
-          "sha": "cfbb0baab1bdd1e82b1352ecf855d3fe541e1d4c",
-          "title": "longq: furigana/romanization annotations, reading size, S skip to next note",
+          "sha": "9d5ec1729a60622f0a22088a0986f3ca0b08e265",
+          "title": "longq: F11 toggles fullscreen everywhere, F12 shows/hides the Karaoke FX console (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:10Z"
+          "authoredAt": "2026-11-29T19:38:49Z"
         },
         {
-          "sha": "3d81251906c4f421e39acf2cd038391e3426e744",
-          "title": "longq: autotest checks for S skip, count-in, video sync, Shift+S; selftest RES",
+          "sha": "b10acfee51df5c8a1f54069451ebd79b9e78ab3d",
+          "title": "longq: Karaoke FX panel sets the game volume (karaokefx.gamevol, polled every 250 ms) (operator 11-29)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:41:12Z"
+          "authoredAt": "2026-11-29T19:43:14Z"
         },
         {
-          "sha": "81f55ddd7fd3cae11fc39c4b93c0e2d42b379736",
-          "title": "longq: data dir override (USDX_DATA_NAME / longq_datadir) for the promoted install",
+          "sha": "e17804ef74ceb0605495f4767b8440de115b4ef6",
+          "title": "longq: browse genres and filter songs by popularity from search",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T20:46:26Z"
+          "authoredAt": "2026-11-29T19:44:59Z"
         },
         {
-          "sha": "2372f03ec4c86495a4a078194a2b9b6e02202c7e",
-          "title": "longq: ruby +10% for kana metrics; dictionary readings for kanji compounds",
+          "sha": "5ea5a59ef3600ee167bc4f03eb60225213c16a37",
+          "title": "longq: parse popularity chips with Delphi-compatible comparisons",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:45Z"
+          "authoredAt": "2026-11-29T19:45:45Z"
         },
         {
-          "sha": "ef269641929598ce504194b57bb04910efa31203",
-          "title": "longq: projectM 4 visualizer with blurred-cover blend and bass pulse",
+          "sha": "79963540212089d3f8947e943f3169ed92e4bc64",
+          "title": "longq: declare Karaoke FX volume poll before the main loop",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T22:22:46Z"
+          "authoredAt": "2026-11-29T19:46:33Z"
         },
         {
-          "sha": "364b861d04142875c12e3cfbc81273a4d48f4809",
-          "title": "longq: fix crash on backward seek with visualizer; flash-screened preset pack; autotest FPS",
+          "sha": "c97a97f035559b945cdb8d42accb613d25a80e3a",
+          "title": "longq: render legacy Top5 themes after the score screen",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-09T23:24:57Z"
+          "authoredAt": "2026-11-29T19:51:35Z"
         },
         {
-          "sha": "945d85b491664e397646fa00025af00d245cfe2c",
-          "title": "longq: annotations above the line at stock bar geometry; seek soak + borderless selftest",
+          "sha": "ee728d1a3a840e48925fb65e8560a660e8371cb4",
+          "title": "longq: record genre filter rollout and approved song sync",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:20:46Z"
+          "authoredAt": "2026-11-29T19:54:21Z"
         },
         {
-          "sha": "6655f058940d2cb2ff7b78721c4523d58f071d1b",
-          "title": "longq: lyric-version picker, one song-list entry per song",
+          "sha": "1bfb78812a311f6fa377c80834bd1311d4cc8372",
+          "title": "longq: translate legacy high-score labels with current language files",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:19:07Z"
+          "authoredAt": "2026-11-29T19:54:44Z"
         },
         {
-          "sha": "9fa53789931b3efed98c33f308527ba3d345d001",
-          "title": "longq: lyric versions in the song menu (Enter -> Lyrics row -> Enter sings), options toggle, remembered pick",
+          "sha": "1ea006c5ded13d89c9389378f3a1b368bccebbc3",
+          "title": "Add weekly UltraStar hot karaoke feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:23:41Z"
+          "authoredAt": "2026-11-29T19:57:03Z"
         },
         {
-          "sha": "10fee37c350353bdab20b55fb4cad0c88937fcef",
-          "title": "longq: seek keys 1/2/3/4 (-15/-5/+5/+15 s), S-skip floor 6 s, invisible test runs",
+          "sha": "82244281cbfcace6eedcf22368165b20285c32ee",
+          "title": "longq: record verified post-score white screen fix",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T18:31:49Z"
+          "authoredAt": "2026-11-29T19:59:23Z"
         },
         {
-          "sha": "2951944db148d035b220481a541e62ba2d1d4aee",
-          "title": "longq: cover-art visualizer for songs without video, audio health counters",
+          "sha": "ab736843cbd48a1a7590cdb4d6fe5f259e58a150",
+          "title": "Prefer native media runtime for the hot feeder",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T19:58:20Z"
+          "authoredAt": "2026-11-29T19:59:55Z"
         },
         {
-          "sha": "58e1dc1b599f4d0e0a4fb3166f99b2d2f344b30e",
-          "title": "longq: test runs never show a window, daytime guard",
+          "sha": "b5f39b32e01c1afc2f0e0a90dccbae44d1716aa6",
+          "title": "longq: never block singing with the no-mic popup (players 1-4 sing with or without a mic)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T20:19:27Z"
+          "authoredAt": "2026-11-29T20:20:06Z"
         },
         {
-          "sha": "f21184e9910fc2e90b2bc4a0f68d728830ab5316",
-          "title": "longq: Y2K + Aero visualizer colours follow the cover palette, darker lyric zone",
+          "sha": "20084dbfba4af7417a305d8a58a2525cda8fe2db",
+          "title": "longq: open karaoke controls with H and show the FX console",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T21:31:07Z"
+          "authoredAt": "2026-11-29T20:22:12Z"
         },
         {
-          "sha": "86c4608a75e83d4f150e067f9ca64fc0f277dab2",
-          "title": "longq: Aurora visualizer colours follow the cover palette",
+          "sha": "ac6a2c84f29ac22bf7511d67f87b51aa2eb38406",
+          "title": "longq: record H help verification and pending install",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T22:02:18Z"
+          "authoredAt": "2026-11-29T20:23:58Z"
         },
         {
-          "sha": "cc8488e7f1582ba99e4931d270c4c050ce7f4ec2",
-          "title": "longq: versions_check falls back to staged_songs for fixture charts",
+          "sha": "c9099955c40f4a2dcc6c19f9417e4de12cfbde84",
+          "title": "longq: hide popularity chips in song search (operator: they break search)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-10T23:50:40Z"
+          "authoredAt": "2026-11-29T20:52:35Z"
         },
         {
-          "sha": "613e70a0e1ef916916be2fd949ec15474cddfb76",
-          "title": "longq: hidden test runs stay windowed and unblocked",
+          "sha": "6ec414c714ccdca5c71a26ef97332be5e7b415c0",
+          "title": "longq: song card shows year + one primary genre only; other tags stay hidden but searchable",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:28Z"
+          "authoredAt": "2026-11-29T21:28:33Z"
         },
         {
-          "sha": "5d900e4e7f443a76cb3688c56f9ad4f4ebe589e2",
-          "title": "longq: reading annotations greyed + semi-transparent, 85% size, double line (ruby above + romaji below), Reading space Grow/Overlay; reading_gen --refresh",
+          "sha": "afecd28efb6771ca81e489ced154c8798508d6f7",
+          "title": "longq: song card shows the year only (operator: genre unnecessary, ran under icons)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:09:33Z"
+          "authoredAt": "2026-11-29T21:40:05Z"
         },
         {
-          "sha": "681dc7a081eece261a4d6c17671c0f88de4e0cc2",
-          "title": "longq: reading_frames.sh renders hidden self-test screenshots of one chart with config overrides (night only)",
+          "sha": "81198f21367137d202738e51bdf64260b1f5193b",
+          "title": "longq: on-demand songs (search miss -> download list -> live add, no restart)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:33:51Z"
+          "authoredAt": "2026-11-29T21:43:27Z"
         },
         {
-          "sha": "16d6caf33373d920a414e2325212a680d4472437",
-          "title": "longq: reading_frames.sh kill -9 after timeout, NICE env",
+          "sha": "c7529f03e9ece66604184544f8b705c6969f74f6",
+          "title": "longq: on-demand scored-chart backfill (in-place replace of the quick chart, night LaunchAgent)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:47:47Z"
+          "authoredAt": "2026-11-29T21:47:59Z"
         },
         {
-          "sha": "4dc6a50598c54c82bacfcdc923502020e6229816",
-          "title": "longq: grown reading slot keeps the stock lyric size; lyric sits below/above the extra room",
+          "sha": "3d56adbed70b36b8e85eba26b30150af0a145073",
+          "title": "longq: on-demand worker: smooth progress while resolving, macOS notifications on ready/failed, keep symbols in titles",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:49:58Z"
+          "authoredAt": "2026-11-29T21:50:28Z"
         },
         {
-          "sha": "aac1d38f1f7087f3336b4d8c8b12c42e1a9cd754",
-          "title": "longq: Star Tunnel visualizer darkens the lyric zone",
+          "sha": "8eed86101a6605c979b4a3caffd90a2caa5dd90b",
+          "title": "on-demand: unseen events queue, notify gating, transport-aware usdx_state reader, pausable backfill",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T06:55:05Z"
+          "authoredAt": "2026-11-29T21:57:28Z"
         },
         {
-          "sha": "5cb5026f2cf06c95b9e624066603eb84c422029c",
-          "title": "longq: reading_frames.sh copies the JPG screenshots (paths with spaces)",
+          "sha": "d3af5213b6dbb86c83737454019daff6f2cac643",
+          "title": "on-demand UI: one panel, progress rows, toasts/pill never while singing, popularity first, slider master + loudness gain, transport state file",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:05:53Z"
+          "authoredAt": "2026-11-29T22:00:02Z"
         },
         {
-          "sha": "2ff1ab3ae3d1abe0320ba501312f25808648df71",
-          "title": "longq: hidden test runs never open a native message box",
+          "sha": "bef782281f1f1b3a15f09e27dbb37c629a2297ec",
+          "title": "on-demand: loudness_scan.py (ebur128 table for the in-game normaliser), worker measures each new song",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:11:49Z"
+          "authoredAt": "2026-11-29T22:00:09Z"
         },
         {
-          "sha": "9159e2726645c54e79019411323b59cf4cb7191b",
-          "title": "longq: visualizer keeps its template on seeks, analyses the whole song, half-time mood BPM",
+          "sha": "d1ec81da78c0686496963027533bd8c634215592",
+          "title": "Merge branch 'longq-ondemand' into longq",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:30:23Z"
+          "authoredAt": "2026-11-29T22:00:10Z"
         },
         {
-          "sha": "c28debbe2fc5732af6201e9ea7b915ce728414f4",
-          "title": "longq: version picker fixes from the first visual check, menu screenshot autotest",
+          "sha": "4ca1954920a2698f6df92ee7ec30023f689f45cb",
+          "title": "loudness_scan: --jobs N --fast parallel night mode (still freezes while singing), todo() dedupe + test",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T07:57:19Z"
+          "authoredAt": "2026-11-29T23:21:03Z"
         },
         {
-          "sha": "edfc86f949c0ce7d3106c8a2f734cefacd720595",
-          "title": "longq: merge furigana-display (reading line above/below, kanji+furigana) for the all-features build",
+          "sha": "af0277fe703b198aaedb70cdd59f135a8a654001",
+          "title": "backfill: skip songs already scored in the library, reuse the quick folder's audio, retry usdb_no_audio_source rows (+tests)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:21:54Z"
+          "authoredAt": "2026-11-29T23:25:13Z"
         },
         {
-          "sha": "dcf1243fb2fa4642a1de643811aa9c4709bca4bd",
-          "title": "longq: song menu Lyrics row gets its own row (Up/Down no longer skip 2 items), H = help, help lists seek 1-4 + L",
+          "sha": "fb599cbad820a741faf240768e880f9717e8450f",
+          "title": "on-demand card badge: NEW until first sung (played.tsv), 'scored soon' while the scored chart builds, 'lyrics only' when backfill gave up; pure LqOdBadge + 8 odtest cases",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:44:00Z"
+          "authoredAt": "2026-11-29T23:34:44Z"
         },
         {
-          "sha": "8569e1779790ed046be7f85df1aea1110c6a8651",
-          "title": "longq: rewind keeps the points sung before the line it lands on (score snapshot per line start), was a reset to 0",
+          "sha": "b16f407d61d4938741ea2cebe3ef3d40f3076e98",
+          "title": "backfill: seed the quick folder's cover so a failed cover lookup no longer discards a built scored chart; retry skipped:error",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T14:45:54Z"
+          "authoredAt": "2026-11-30T00:04:39Z"
         },
         {
-          "sha": "5642b8c854c9d18d62e6dbd8ef24be6178a247e7",
-          "title": "longq: layout reading stack: romaji under the current line, compact lines, lyric box never reaches the notes; CJK picker = + ROMAJI / original",
+          "sha": "103e8379e38b41b5f052382de18b80829f2c6b19",
+          "title": "watched playlists: build what the nightly fetch queues; Blonded = Frank Ocean official channel (ask #6859, ASK6765_113008)",
           "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T16:47:24Z"
-        },
-        {
-          "sha": "86f90dda1c0dcf6b8eeb1738c4fab82f9d89021e",
-          "title": "longq: viz vivid neon palette, drum-reactive (kick/808, snare, hats), energy-adaptive drive, neon_ring template, low EQ bars",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:00:27Z"
-        },
-        {
-          "sha": "ed1a8a8ad0e28399845c08317850e98832524734",
-          "title": "longq: transpose [ / ] (-6..+6 semitones, tempo kept, notes follow, per-song memory); no song preview stream when Preview volume is Off",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:19:30Z"
-        },
-        {
-          "sha": "1dcd8308f993506fc74cebbffd5bc1561dc8ad23",
-          "title": "longq: viz star_tunnel strips out of phase (was 8 flashes/s on drops), kick glow eases off on bright pixels, calmer sparkle + single-hue haze",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:50:53Z"
-        },
-        {
-          "sha": "79686624aba70d33b5d12027d9e21866d08f6cec",
-          "title": "longq: vocals volume applies in song-select preview (#INSTRUMENTAL opened with the mix, crossfaded by Vocals Volume)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:04:34Z"
-        },
-        {
-          "sha": "fe478a6c184f59be214336c4f9ab7cdd290cd8a0",
-          "title": "longq: fixed golden bonus pool (normal 8000 + golden 1000 + lines 1000 when a track has bonus notes), +N pop on a hit bonus note, Bonus h/t spots on the score screen",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T17:22:12Z"
-        },
-        {
-          "sha": "fc960567e1f6235fd507f4c0d7a0234cfec79e90",
-          "title": "longq: bonus INSIDE 10000 final, pool normal 8500 + bonus 500 + lines 1000; total shows 10000 only when flawless (9999 cap on rounding, 9990 after a seek skip)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T18:19:32Z"
-        },
-        {
-          "sha": "9569b9c17fa0853b9b1c4d52041a6c1a7d2b5f59",
-          "title": "longq: GUI test gate also refuses 00:00-00:59 (operator no-GUI window is 09:00-01:00)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-11T19:14:18Z"
-        },
-        {
-          "sha": "cf788533d66ad24ead468b24a4caf30317df901c",
-          "title": "longq: hidden_test.sh sets [Game] Players from LONGQ_AUTOTEST_PLAYERS (4p autotest crashed with ERangeError on a Players=3 config)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T06:43:08Z"
-        },
-        {
-          "sha": "1afdacc63113640f1ce930725467b0844e175298",
-          "title": "longq: transpose shifter without range/overflow checks ({$R-}{$Q-}), was 5x slower under the game's -Ciro: late audio callbacks at +3 dropped from 49-171 to 9-23 per song (key 0: 3-6, machine load 22-28); autotest logs shifter time/calls/resets",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T07:49:29Z"
-        },
-        {
-          "sha": "db19918193c3d402066482b8290c18ae5e8dd195",
-          "title": "longq: rewind lands on the target's line (finding 8293), R needs a 2nd press, Shift+Left/Right = 10 songs, sung bars follow a key change",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:41:08Z"
-        },
-        {
-          "sha": "b6e194fb53bc86068320ab09b93af9cb034b8083",
-          "title": "longq: help lists Shift+Left/Right (10 songs) and the double-R restart",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:46:35Z"
-        },
-        {
-          "sha": "3b0c58713afd00b511f9d3a01eb88c0105692744",
-          "title": "longq: cover visualizer cycles through the song's mood-set looks every 20 s (1.5 s crossfade) by default; Ctrl+Tab still pins a look (operator 11-12)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T14:51:28Z"
-        },
-        {
-          "sha": "1d52ccd5798187c3e8f225b537a3ab0235f13feb",
-          "title": "longq: romaji under the next lyric line too (88 % of the current-line romaji, next-line colour)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-12T15:17:51Z"
-        },
-        {
-          "sha": "ffaa66476ad584c7d4a014b1df4b806158c96fd7",
-          "title": "longq: never probe/list/auto-assign iPhone/iPad/Continuity microphones (operator 11-08 'disable iphone mic as an audio interface or options'); LONGQ_ALLOW_IPHONE_MIC=1 restores",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:12:14Z"
-        },
-        {
-          "sha": "2799f5759fb37a515468ce20ac633dfce3a6d421",
-          "title": "longq: decode-ahead thread for song audio (music + karaoke/vocals stems): callback only copies, same output buffer (no added latency), position minus ring fill keeps sync; empty ring falls back to stock synchronous decode; LONGQ_NO_PREFETCH=1 disables; autotest logs 'prefetch empty' (operator 11-10 'still underruns', 'crackling')",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-13T16:29:02Z"
-        },
-        {
-          "sha": "997b7be35c1148ce8e0de078361921742757190f",
-          "title": "longq: prefetch ring uses plain pointer offsets (PByteArray caps at 32 KB, 1.5 s ring = 264 KB -> ERangeError at song start in night autotest 11-14)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:22:10Z"
-        },
-        {
-          "sha": "cc41d2e000bcebecea44fa01014f69ea7c52da5e",
-          "title": "longq autotest: clamp seek-key expectation at 0 when line 0 starts before the audio (false FAIL want -3.40 on Violent Crimes)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T06:30:50Z"
-        },
-        {
-          "sha": "e27572bddc4d4051777e1541bada8f9df669ff13",
-          "title": "longq: prefetch worker masks FPU exceptions like the SoftMixer callback (swresample fcvtzs trapped -> EAccessViolation at song start, 11-14 night)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-14T07:28:00Z"
-        },
-        {
-          "sha": "1605dbca9cfb9f1122705f7ae1e9aaadb35abcd6",
-          "title": "longq: version labels never show ORIGINAL/AI/Native/tag text (operator 11-15): picker = KR/JP/CN + Romaji, Duet/Solo, Adlibs only, Studio/MV audio, else 'Version N'; single-version songs and score/highscore/jukebox/medley titles drop version tags ([VIDEO], (fixed), [한글]); CJK language falls back to the chart's script. Live dump: 0 tag labels in 1285 entries",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T18:54:41Z"
-        },
-        {
-          "sha": "db96a42a385ca91abcb0e78101298281ec35ef90",
-          "title": "longq: Studio / MV / Live picker labels exactly (operator 11-15), Studio version is the group default; (Live) is a version tag. Live dump: 0 tag labels in 1287 entries, dry run fails 0",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:26:48Z"
-        },
-        {
-          "sha": "6c0a0fdb3d329ad0c463a6eba551215b43f376e4",
-          "title": "longq: visualizer punch + tempo-locked look cycle (operator 11-15)",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T19:57:35Z"
-        },
-        {
-          "sha": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
-          "title": "longq: viz beat grid scores tempo on its harmonics (16/16 songs vs librosa, was 13/16: 3:2 errors on Fergie, Pink, Jackboys); half-time bars over 150 bpm on non-hype songs; plan owns the look once ready",
-          "author": "Long Nguyen",
-          "authoredAt": "2026-11-15T20:21:01Z"
+          "authoredAt": "2026-11-30T08:37:22Z"
         }
       ],
       "assessment": {
+        "decision": "already-covered",
+        "usceReferences": [
+          "UltraStar-CE/USCE#367",
+          "UltraStar-CE/USCE#373"
+        ],
+        "reason": "Existing chart tags and genre filters cover the applicable filter path; related song-tool drafts cover integration. Fork-specific FX, ranking chips and automated library replacement are not adopted."
+      },
+      "previousHead": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
+      "previousAssessment": {
         "decision": "decision",
         "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
         "assessedAt": "2026-11-17",
@@ -11647,7 +11260,361 @@
           "https://github.com/UltraStar-CE/USCE/pull/396"
         ],
         "reviewedCommitCount": 55
-      }
+      },
+      "assessmentHistory": [
+        {
+          "head": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
+          "commits": [
+            {
+              "sha": "755a4014dea67b73a02c31ab55cf86791f4ecc96",
+              "title": "longq: separate macOS data/log dir (UltraStar Deluxe longq)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T19:19:10Z"
+            },
+            {
+              "sha": "817d9c4a6a330cef476c82838d992c2b0afea83b",
+              "title": "longq: seek +/-5 s and skip-intro without counting skipped notes as misses",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T19:22:36Z"
+            },
+            {
+              "sha": "2bee3147944498099b4c271fd0ae519be74fc608",
+              "title": "longq: build tooling (arm64 kit from upstream release dmg, rebuild.sh)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T19:22:37Z"
+            },
+            {
+              "sha": "c3000750173e5d1899ac9a48b117fba0da482cac",
+              "title": "longq: reading line (romaji/kanji) from optional <chart>.reading file",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T19:28:03Z"
+            },
+            {
+              "sha": "a00b78d055dccf71903c36652408247c7e4885fb",
+              "title": "longq: scripted self-test (LONGQ_AUTOTEST env), off by default",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T19:31:15Z"
+            },
+            {
+              "sha": "cfbb0baab1bdd1e82b1352ecf855d3fe541e1d4c",
+              "title": "longq: furigana/romanization annotations, reading size, S skip to next note",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T20:41:10Z"
+            },
+            {
+              "sha": "3d81251906c4f421e39acf2cd038391e3426e744",
+              "title": "longq: autotest checks for S skip, count-in, video sync, Shift+S; selftest RES",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T20:41:12Z"
+            },
+            {
+              "sha": "81f55ddd7fd3cae11fc39c4b93c0e2d42b379736",
+              "title": "longq: data dir override (USDX_DATA_NAME / longq_datadir) for the promoted install",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T20:46:26Z"
+            },
+            {
+              "sha": "2372f03ec4c86495a4a078194a2b9b6e02202c7e",
+              "title": "longq: ruby +10% for kana metrics; dictionary readings for kanji compounds",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T22:22:45Z"
+            },
+            {
+              "sha": "ef269641929598ce504194b57bb04910efa31203",
+              "title": "longq: projectM 4 visualizer with blurred-cover blend and bass pulse",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T22:22:46Z"
+            },
+            {
+              "sha": "364b861d04142875c12e3cfbc81273a4d48f4809",
+              "title": "longq: fix crash on backward seek with visualizer; flash-screened preset pack; autotest FPS",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-09T23:24:57Z"
+            },
+            {
+              "sha": "945d85b491664e397646fa00025af00d245cfe2c",
+              "title": "longq: annotations above the line at stock bar geometry; seek soak + borderless selftest",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T18:20:46Z"
+            },
+            {
+              "sha": "6655f058940d2cb2ff7b78721c4523d58f071d1b",
+              "title": "longq: lyric-version picker, one song-list entry per song",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T18:19:07Z"
+            },
+            {
+              "sha": "9fa53789931b3efed98c33f308527ba3d345d001",
+              "title": "longq: lyric versions in the song menu (Enter -> Lyrics row -> Enter sings), options toggle, remembered pick",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T18:23:41Z"
+            },
+            {
+              "sha": "10fee37c350353bdab20b55fb4cad0c88937fcef",
+              "title": "longq: seek keys 1/2/3/4 (-15/-5/+5/+15 s), S-skip floor 6 s, invisible test runs",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T18:31:49Z"
+            },
+            {
+              "sha": "2951944db148d035b220481a541e62ba2d1d4aee",
+              "title": "longq: cover-art visualizer for songs without video, audio health counters",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T19:58:20Z"
+            },
+            {
+              "sha": "58e1dc1b599f4d0e0a4fb3166f99b2d2f344b30e",
+              "title": "longq: test runs never show a window, daytime guard",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T20:19:27Z"
+            },
+            {
+              "sha": "f21184e9910fc2e90b2bc4a0f68d728830ab5316",
+              "title": "longq: Y2K + Aero visualizer colours follow the cover palette, darker lyric zone",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T21:31:07Z"
+            },
+            {
+              "sha": "86c4608a75e83d4f150e067f9ca64fc0f277dab2",
+              "title": "longq: Aurora visualizer colours follow the cover palette",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T22:02:18Z"
+            },
+            {
+              "sha": "cc8488e7f1582ba99e4931d270c4c050ce7f4ec2",
+              "title": "longq: versions_check falls back to staged_songs for fixture charts",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-10T23:50:40Z"
+            },
+            {
+              "sha": "613e70a0e1ef916916be2fd949ec15474cddfb76",
+              "title": "longq: hidden test runs stay windowed and unblocked",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:33:28Z"
+            },
+            {
+              "sha": "5d900e4e7f443a76cb3688c56f9ad4f4ebe589e2",
+              "title": "longq: reading annotations greyed + semi-transparent, 85% size, double line (ruby above + romaji below), Reading space Grow/Overlay; reading_gen --refresh",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:09:33Z"
+            },
+            {
+              "sha": "681dc7a081eece261a4d6c17671c0f88de4e0cc2",
+              "title": "longq: reading_frames.sh renders hidden self-test screenshots of one chart with config overrides (night only)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:33:51Z"
+            },
+            {
+              "sha": "16d6caf33373d920a414e2325212a680d4472437",
+              "title": "longq: reading_frames.sh kill -9 after timeout, NICE env",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:47:47Z"
+            },
+            {
+              "sha": "4dc6a50598c54c82bacfcdc923502020e6229816",
+              "title": "longq: grown reading slot keeps the stock lyric size; lyric sits below/above the extra room",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:49:58Z"
+            },
+            {
+              "sha": "aac1d38f1f7087f3336b4d8c8b12c42e1a9cd754",
+              "title": "longq: Star Tunnel visualizer darkens the lyric zone",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T06:55:05Z"
+            },
+            {
+              "sha": "5cb5026f2cf06c95b9e624066603eb84c422029c",
+              "title": "longq: reading_frames.sh copies the JPG screenshots (paths with spaces)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T07:05:53Z"
+            },
+            {
+              "sha": "2ff1ab3ae3d1abe0320ba501312f25808648df71",
+              "title": "longq: hidden test runs never open a native message box",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T07:11:49Z"
+            },
+            {
+              "sha": "9159e2726645c54e79019411323b59cf4cb7191b",
+              "title": "longq: visualizer keeps its template on seeks, analyses the whole song, half-time mood BPM",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T07:30:23Z"
+            },
+            {
+              "sha": "c28debbe2fc5732af6201e9ea7b915ce728414f4",
+              "title": "longq: version picker fixes from the first visual check, menu screenshot autotest",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T07:57:19Z"
+            },
+            {
+              "sha": "edfc86f949c0ce7d3106c8a2f734cefacd720595",
+              "title": "longq: merge furigana-display (reading line above/below, kanji+furigana) for the all-features build",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T14:21:54Z"
+            },
+            {
+              "sha": "dcf1243fb2fa4642a1de643811aa9c4709bca4bd",
+              "title": "longq: song menu Lyrics row gets its own row (Up/Down no longer skip 2 items), H = help, help lists seek 1-4 + L",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T14:44:00Z"
+            },
+            {
+              "sha": "8569e1779790ed046be7f85df1aea1110c6a8651",
+              "title": "longq: rewind keeps the points sung before the line it lands on (score snapshot per line start), was a reset to 0",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T14:45:54Z"
+            },
+            {
+              "sha": "5642b8c854c9d18d62e6dbd8ef24be6178a247e7",
+              "title": "longq: layout reading stack: romaji under the current line, compact lines, lyric box never reaches the notes; CJK picker = + ROMAJI / original",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T16:47:24Z"
+            },
+            {
+              "sha": "86f90dda1c0dcf6b8eeb1738c4fab82f9d89021e",
+              "title": "longq: viz vivid neon palette, drum-reactive (kick/808, snare, hats), energy-adaptive drive, neon_ring template, low EQ bars",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T17:00:27Z"
+            },
+            {
+              "sha": "ed1a8a8ad0e28399845c08317850e98832524734",
+              "title": "longq: transpose [ / ] (-6..+6 semitones, tempo kept, notes follow, per-song memory); no song preview stream when Preview volume is Off",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T17:19:30Z"
+            },
+            {
+              "sha": "1dcd8308f993506fc74cebbffd5bc1561dc8ad23",
+              "title": "longq: viz star_tunnel strips out of phase (was 8 flashes/s on drops), kick glow eases off on bright pixels, calmer sparkle + single-hue haze",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T17:50:53Z"
+            },
+            {
+              "sha": "79686624aba70d33b5d12027d9e21866d08f6cec",
+              "title": "longq: vocals volume applies in song-select preview (#INSTRUMENTAL opened with the mix, crossfaded by Vocals Volume)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T18:04:34Z"
+            },
+            {
+              "sha": "fe478a6c184f59be214336c4f9ab7cdd290cd8a0",
+              "title": "longq: fixed golden bonus pool (normal 8000 + golden 1000 + lines 1000 when a track has bonus notes), +N pop on a hit bonus note, Bonus h/t spots on the score screen",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T17:22:12Z"
+            },
+            {
+              "sha": "fc960567e1f6235fd507f4c0d7a0234cfec79e90",
+              "title": "longq: bonus INSIDE 10000 final, pool normal 8500 + bonus 500 + lines 1000; total shows 10000 only when flawless (9999 cap on rounding, 9990 after a seek skip)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T18:19:32Z"
+            },
+            {
+              "sha": "9569b9c17fa0853b9b1c4d52041a6c1a7d2b5f59",
+              "title": "longq: GUI test gate also refuses 00:00-00:59 (operator no-GUI window is 09:00-01:00)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-11T19:14:18Z"
+            },
+            {
+              "sha": "cf788533d66ad24ead468b24a4caf30317df901c",
+              "title": "longq: hidden_test.sh sets [Game] Players from LONGQ_AUTOTEST_PLAYERS (4p autotest crashed with ERangeError on a Players=3 config)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T06:43:08Z"
+            },
+            {
+              "sha": "1afdacc63113640f1ce930725467b0844e175298",
+              "title": "longq: transpose shifter without range/overflow checks ({$R-}{$Q-}), was 5x slower under the game's -Ciro: late audio callbacks at +3 dropped from 49-171 to 9-23 per song (key 0: 3-6, machine load 22-28); autotest logs shifter time/calls/resets",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T07:49:29Z"
+            },
+            {
+              "sha": "db19918193c3d402066482b8290c18ae5e8dd195",
+              "title": "longq: rewind lands on the target's line (finding 8293), R needs a 2nd press, Shift+Left/Right = 10 songs, sung bars follow a key change",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T14:41:08Z"
+            },
+            {
+              "sha": "b6e194fb53bc86068320ab09b93af9cb034b8083",
+              "title": "longq: help lists Shift+Left/Right (10 songs) and the double-R restart",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T14:46:35Z"
+            },
+            {
+              "sha": "3b0c58713afd00b511f9d3a01eb88c0105692744",
+              "title": "longq: cover visualizer cycles through the song's mood-set looks every 20 s (1.5 s crossfade) by default; Ctrl+Tab still pins a look (operator 11-12)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T14:51:28Z"
+            },
+            {
+              "sha": "1d52ccd5798187c3e8f225b537a3ab0235f13feb",
+              "title": "longq: romaji under the next lyric line too (88 % of the current-line romaji, next-line colour)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-12T15:17:51Z"
+            },
+            {
+              "sha": "ffaa66476ad584c7d4a014b1df4b806158c96fd7",
+              "title": "longq: never probe/list/auto-assign iPhone/iPad/Continuity microphones (operator 11-08 'disable iphone mic as an audio interface or options'); LONGQ_ALLOW_IPHONE_MIC=1 restores",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-13T16:12:14Z"
+            },
+            {
+              "sha": "2799f5759fb37a515468ce20ac633dfce3a6d421",
+              "title": "longq: decode-ahead thread for song audio (music + karaoke/vocals stems): callback only copies, same output buffer (no added latency), position minus ring fill keeps sync; empty ring falls back to stock synchronous decode; LONGQ_NO_PREFETCH=1 disables; autotest logs 'prefetch empty' (operator 11-10 'still underruns', 'crackling')",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-13T16:29:02Z"
+            },
+            {
+              "sha": "997b7be35c1148ce8e0de078361921742757190f",
+              "title": "longq: prefetch ring uses plain pointer offsets (PByteArray caps at 32 KB, 1.5 s ring = 264 KB -> ERangeError at song start in night autotest 11-14)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-14T06:22:10Z"
+            },
+            {
+              "sha": "cc41d2e000bcebecea44fa01014f69ea7c52da5e",
+              "title": "longq autotest: clamp seek-key expectation at 0 when line 0 starts before the audio (false FAIL want -3.40 on Violent Crimes)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-14T06:30:50Z"
+            },
+            {
+              "sha": "e27572bddc4d4051777e1541bada8f9df669ff13",
+              "title": "longq: prefetch worker masks FPU exceptions like the SoftMixer callback (swresample fcvtzs trapped -> EAccessViolation at song start, 11-14 night)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-14T07:28:00Z"
+            },
+            {
+              "sha": "1605dbca9cfb9f1122705f7ae1e9aaadb35abcd6",
+              "title": "longq: version labels never show ORIGINAL/AI/Native/tag text (operator 11-15): picker = KR/JP/CN + Romaji, Duet/Solo, Adlibs only, Studio/MV audio, else 'Version N'; single-version songs and score/highscore/jukebox/medley titles drop version tags ([VIDEO], (fixed), [한글]); CJK language falls back to the chart's script. Live dump: 0 tag labels in 1285 entries",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-15T18:54:41Z"
+            },
+            {
+              "sha": "db96a42a385ca91abcb0e78101298281ec35ef90",
+              "title": "longq: Studio / MV / Live picker labels exactly (operator 11-15), Studio version is the group default; (Live) is a version tag. Live dump: 0 tag labels in 1287 entries, dry run fails 0",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-15T19:26:48Z"
+            },
+            {
+              "sha": "6c0a0fdb3d329ad0c463a6eba551215b43f376e4",
+              "title": "longq: visualizer punch + tempo-locked look cycle (operator 11-15)",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-15T19:57:35Z"
+            },
+            {
+              "sha": "d661cb6fc8b45319d2cad6f68edc9f2912e01cdf",
+              "title": "longq: viz beat grid scores tempo on its harmonics (16/16 songs vs librosa, was 13/16: 3:2 errors on Fergie, Pink, Jackboys); half-time bars over 150 bpm on non-hype songs; plan owns the look once ready",
+              "author": "Long Nguyen",
+              "authoredAt": "2026-11-15T20:21:01Z"
+            }
+          ],
+          "assessment": {
+            "decision": "decision",
+            "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
+            "assessedAt": "2026-11-17",
+            "reason": "Chart-supplied readings are routed to #418. Preview-off already bypasses load and USCE has its own seek and scoring. Filename grouping does not preserve independent chart identity. Separate fork scoring, visualizer, packaging, pitch shifting and prefetch changes are not proposed. No comparable performance/sync evidence against current USCE.",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/issues/418",
+              "https://github.com/UltraStar-CE/USCE/pull/396"
+            ],
+            "reviewedCommitCount": 55
+          }
+        }
+      ]
     },
     {
       "repository": "Tycorc/USDX",
@@ -20303,95 +20270,57 @@
     {
       "repository": "complexlogic/USDX",
       "branch": "mac-build",
-      "head": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
-      "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "comparisonBase": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
+      "head": "2bb2209094dfd19bdd0cf5e9f39a9494e3a3767a",
+      "upstreamHead": "9760b658b16279f7016ab59bf40a85e9190a08b3",
+      "comparisonBase": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
       "comparisonKind": "since-checkpoint",
-      "ahead": 3,
-      "behind": 1,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/3e5db6dd99904a712229b75d1d8a30e6d14da401...e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+      "ahead": 22,
+      "behind": 5,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/e0b9428d7dc36d5c932587e136f3b6978a9004c4...2bb2209094dfd19bdd0cf5e9f39a9494e3a3767a",
       "novelCommits": [
         {
-          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
-          "title": "update",
+          "sha": "2bb2209094dfd19bdd0cf5e9f39a9494e3a3767a",
+          "title": "Refactor Mac Builds",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T19:57:56Z"
-        },
-        {
-          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:22:47Z"
-        },
-        {
-          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:38:43Z"
+          "authoredAt": "2026-11-30T04:08:24Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
-      "ignoredUpstreamCommitCount": 0,
+      "ignoredUpstreamCommitCount": 21,
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
-          "title": "update",
+          "sha": "2bb2209094dfd19bdd0cf5e9f39a9494e3a3767a",
+          "title": "Refactor Mac Builds",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T19:57:56Z"
-        },
-        {
-          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:22:47Z"
-        },
-        {
-          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:38:43Z"
+          "authoredAt": "2026-11-30T04:08:24Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
-          "title": "update",
+          "sha": "2bb2209094dfd19bdd0cf5e9f39a9494e3a3767a",
+          "title": "Refactor Mac Builds",
           "author": "complexlogic",
-          "authoredAt": "2026-11-28T19:57:56Z"
-        },
-        {
-          "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:22:47Z"
-        },
-        {
-          "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
-          "title": "update",
-          "author": "complexlogic",
-          "authoredAt": "2026-11-28T20:38:43Z"
+          "authoredAt": "2026-11-30T04:08:24Z"
         }
       ],
       "assessment": {
+        "decision": "routed",
+        "usceReferences": [
+          "UltraStar-CE/USCE#498",
+          "UltraStar-CE/USCE#485",
+          "UltraStar-CE/USCE#496"
+        ],
+        "reason": "Alias of the USDX #1499 macOS refactor; full port, bundle compatibility and ancestry have existing follow-ups."
+      },
+      "previousHead": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+      "previousAssessment": {
         "decision": "routed",
         "usceReferences": [
           "https://github.com/UltraStar-CE/USCE/issues/485",
           "https://github.com/complexlogic/USDX/actions/runs/46187495479"
         ],
         "reason": "The passing fork packages and the deployment-target mismatch in the sampled USCE Apple Silicon package were already inspected and routed to USCE #485. This checkpoint adds no implementation."
-      },
-      "previousHead": "3e5db6dd99904a712229b75d1d8a30e6d14da401",
-      "previousAssessment": {
-        "decision": "not-adopted",
-        "usceReferences": [
-          "https://github.com/UltraStar-CE/USCE/pull/483"
-        ],
-        "reason": "This intake repeats the exact mac-build fork head assessed in USCE #483. Both macOS dependency builds failed at the intake head. The later e0b9428 revision produced both DMGs and is distinct from this intake. The passing build does not establish older macOS compatibility or a CI benefit for USCE.",
-        "evidence": [
-          "https://github.com/complexlogic/USDX/actions/runs/46108808414",
-          "https://github.com/complexlogic/USDX/actions/runs/46187495479"
-        ]
       },
       "assessmentHistory": [
         {
@@ -20451,103 +20380,98 @@
               "https://github.com/complexlogic/USDX/actions/runs/46187495479"
             ]
           }
+        },
+        {
+          "head": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+          "commits": [
+            {
+              "sha": "6ab7a2079614d3138abf5576d8bf76e775237dcd",
+              "title": "update",
+              "author": "complexlogic",
+              "authoredAt": "2026-11-28T19:57:56Z"
+            },
+            {
+              "sha": "1cc4be863edc1aa4ba804985d38016c953849f5f",
+              "title": "update",
+              "author": "complexlogic",
+              "authoredAt": "2026-11-28T20:22:47Z"
+            },
+            {
+              "sha": "e0b9428d7dc36d5c932587e136f3b6978a9004c4",
+              "title": "update",
+              "author": "complexlogic",
+              "authoredAt": "2026-11-28T20:38:43Z"
+            }
+          ],
+          "assessment": {
+            "decision": "routed",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/issues/485",
+              "https://github.com/complexlogic/USDX/actions/runs/46187495479"
+            ],
+            "reason": "The passing fork packages and the deployment-target mismatch in the sampled USCE Apple Silicon package were already inspected and routed to USCE #485. This checkpoint adds no implementation."
+          }
         }
       ]
     },
     {
       "repository": "Bypus/USVC",
       "branch": "master",
-      "head": "d5989f4aacc0ecfb134f514a6435b97002b35674",
-      "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "comparisonBase": "0d94cd4ea616b75b926dad2d2fe4630540712a07",
-      "comparisonKind": "outside-usce",
-      "ahead": 14,
-      "behind": 953,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/0d94cd4ea616b75b926dad2d2fe4630540712a07...d5989f4aacc0ecfb134f514a6435b97002b35674",
+      "head": "0cbf6d766037ef1e074b3b63f15f261c47c87507",
+      "upstreamHead": "9760b658b16279f7016ab59bf40a85e9190a08b3",
+      "comparisonBase": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+      "comparisonKind": "since-checkpoint",
+      "ahead": 8,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/d5989f4aacc0ecfb134f514a6435b97002b35674...0cbf6d766037ef1e074b3b63f15f261c47c87507",
       "novelCommits": [
         {
-          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
-          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "sha": "2ed490acbd388363b9ad3044676680012632d581",
+          "title": "build(macos): retry the DMG volume detach when it is still busy",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T09:53:36Z"
+          "authoredAt": "2026-11-29T17:09:06Z"
         },
         {
-          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
-          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "sha": "ae09a8e0ac08e9fd89aa284e381976e1890aa586",
+          "title": "ci(release): download only the game build artifacts",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:00:54Z"
+          "authoredAt": "2026-11-29T17:35:19Z"
         },
         {
-          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
-          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "sha": "f9e745bb2b1818fa6fd35dc2482c18b5effe8387",
+          "title": "feat(audio): remove the vocals of songs without an instrumental track",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:49:35Z"
+          "authoredAt": "2026-11-29T19:29:37Z"
         },
         {
-          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
-          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "sha": "bdcf868464b137b57db152e33b34c93536fe29ba",
+          "title": "feat(audio): keep AI instrumentals in the game's folder, not in the songs",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:09:50Z"
+          "authoredAt": "2026-11-29T21:34:16Z"
         },
         {
-          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
-          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "sha": "e9ce89c4101a5b91667ca42c34f67b20d1038fa2",
+          "title": "feat(audio): make AI instrumentals on demand from the song list",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:47:16Z"
+          "authoredAt": "2026-11-29T21:42:43Z"
         },
         {
-          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
-          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "sha": "02a86e3db0a643d251c523fc8676e3219b572a80",
+          "title": "fix(audio): start the vocal separator with the installed Python",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:11:51Z"
+          "authoredAt": "2026-11-29T21:57:47Z"
         },
         {
-          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
-          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "sha": "89b1a8da1ce3e8edcdb2c8a89710b418f290be0b",
+          "title": "feat(audio): optional AI vocal removal with a loaded worker and a 5 GB limit",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:19:37Z"
+          "authoredAt": "2026-11-29T22:35:57Z"
         },
         {
-          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
-          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "sha": "0cbf6d766037ef1e074b3b63f15f261c47c87507",
+          "title": "feat(installer): set up Python, PyTorch and Demucs for the AI vocal removal",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:42:12Z"
-        },
-        {
-          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
-          "title": "feat(search): browse the library's languages, genres... in the song search",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T12:59:05Z"
-        },
-        {
-          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
-          "title": "feat(search): pick language, genre... from a list with song counts",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:07:35Z"
-        },
-        {
-          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
-          "title": "feat(search): artist list, and typing narrows the value list",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:13:41Z"
-        },
-        {
-          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
-          "title": "feat(search): list matching artists only after 2 typed letters",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:22:28Z"
-        },
-        {
-          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
-          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:34:16Z"
-        },
-        {
-          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
-          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T15:21:55Z"
+          "authoredAt": "2026-11-29T23:11:48Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
@@ -20555,177 +20479,114 @@
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
-          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "sha": "2ed490acbd388363b9ad3044676680012632d581",
+          "title": "build(macos): retry the DMG volume detach when it is still busy",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T09:53:36Z"
+          "authoredAt": "2026-11-29T17:09:06Z"
         },
         {
-          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
-          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "sha": "ae09a8e0ac08e9fd89aa284e381976e1890aa586",
+          "title": "ci(release): download only the game build artifacts",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:00:54Z"
+          "authoredAt": "2026-11-29T17:35:19Z"
         },
         {
-          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
-          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "sha": "f9e745bb2b1818fa6fd35dc2482c18b5effe8387",
+          "title": "feat(audio): remove the vocals of songs without an instrumental track",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:49:35Z"
+          "authoredAt": "2026-11-29T19:29:37Z"
         },
         {
-          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
-          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "sha": "bdcf868464b137b57db152e33b34c93536fe29ba",
+          "title": "feat(audio): keep AI instrumentals in the game's folder, not in the songs",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:09:50Z"
+          "authoredAt": "2026-11-29T21:34:16Z"
         },
         {
-          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
-          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "sha": "e9ce89c4101a5b91667ca42c34f67b20d1038fa2",
+          "title": "feat(audio): make AI instrumentals on demand from the song list",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:47:16Z"
+          "authoredAt": "2026-11-29T21:42:43Z"
         },
         {
-          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
-          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "sha": "02a86e3db0a643d251c523fc8676e3219b572a80",
+          "title": "fix(audio): start the vocal separator with the installed Python",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:11:51Z"
+          "authoredAt": "2026-11-29T21:57:47Z"
         },
         {
-          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
-          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "sha": "89b1a8da1ce3e8edcdb2c8a89710b418f290be0b",
+          "title": "feat(audio): optional AI vocal removal with a loaded worker and a 5 GB limit",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:19:37Z"
+          "authoredAt": "2026-11-29T22:35:57Z"
         },
         {
-          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
-          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "sha": "0cbf6d766037ef1e074b3b63f15f261c47c87507",
+          "title": "feat(installer): set up Python, PyTorch and Demucs for the AI vocal removal",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:42:12Z"
-        },
-        {
-          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
-          "title": "feat(search): browse the library's languages, genres... in the song search",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T12:59:05Z"
-        },
-        {
-          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
-          "title": "feat(search): pick language, genre... from a list with song counts",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:07:35Z"
-        },
-        {
-          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
-          "title": "feat(search): artist list, and typing narrows the value list",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:13:41Z"
-        },
-        {
-          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
-          "title": "feat(search): list matching artists only after 2 typed letters",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:22:28Z"
-        },
-        {
-          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
-          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:34:16Z"
-        },
-        {
-          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
-          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T15:21:55Z"
+          "authoredAt": "2026-11-29T23:11:48Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
-          "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+          "sha": "2ed490acbd388363b9ad3044676680012632d581",
+          "title": "build(macos): retry the DMG volume detach when it is still busy",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T09:53:36Z"
+          "authoredAt": "2026-11-29T17:09:06Z"
         },
         {
-          "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
-          "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+          "sha": "ae09a8e0ac08e9fd89aa284e381976e1890aa586",
+          "title": "ci(release): download only the game build artifacts",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:00:54Z"
+          "authoredAt": "2026-11-29T17:35:19Z"
         },
         {
-          "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
-          "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+          "sha": "f9e745bb2b1818fa6fd35dc2482c18b5effe8387",
+          "title": "feat(audio): remove the vocals of songs without an instrumental track",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T10:49:35Z"
+          "authoredAt": "2026-11-29T19:29:37Z"
         },
         {
-          "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
-          "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+          "sha": "bdcf868464b137b57db152e33b34c93536fe29ba",
+          "title": "feat(audio): keep AI instrumentals in the game's folder, not in the songs",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:09:50Z"
+          "authoredAt": "2026-11-29T21:34:16Z"
         },
         {
-          "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
-          "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+          "sha": "e9ce89c4101a5b91667ca42c34f67b20d1038fa2",
+          "title": "feat(audio): make AI instrumentals on demand from the song list",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T11:47:16Z"
+          "authoredAt": "2026-11-29T21:42:43Z"
         },
         {
-          "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
-          "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+          "sha": "02a86e3db0a643d251c523fc8676e3219b572a80",
+          "title": "fix(audio): start the vocal separator with the installed Python",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:11:51Z"
+          "authoredAt": "2026-11-29T21:57:47Z"
         },
         {
-          "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
-          "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+          "sha": "89b1a8da1ce3e8edcdb2c8a89710b418f290be0b",
+          "title": "feat(audio): optional AI vocal removal with a loaded worker and a 5 GB limit",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:19:37Z"
+          "authoredAt": "2026-11-29T22:35:57Z"
         },
         {
-          "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
-          "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+          "sha": "0cbf6d766037ef1e074b3b63f15f261c47c87507",
+          "title": "feat(installer): set up Python, PyTorch and Demucs for the AI vocal removal",
           "author": "Bypus",
-          "authoredAt": "2026-11-29T12:42:12Z"
-        },
-        {
-          "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
-          "title": "feat(search): browse the library's languages, genres... in the song search",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T12:59:05Z"
-        },
-        {
-          "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
-          "title": "feat(search): pick language, genre... from a list with song counts",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:07:35Z"
-        },
-        {
-          "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
-          "title": "feat(search): artist list, and typing narrows the value list",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:13:41Z"
-        },
-        {
-          "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
-          "title": "feat(search): list matching artists only after 2 typed letters",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:22:28Z"
-        },
-        {
-          "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
-          "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T13:34:16Z"
-        },
-        {
-          "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
-          "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
-          "author": "Bypus",
-          "authoredAt": "2026-11-29T15:21:55Z"
+          "authoredAt": "2026-11-29T23:11:48Z"
         }
       ],
       "assessment": {
+        "decision": "declined",
+        "usceReferences": [
+          "UltraStar-CE/USCE#350",
+          "UltraStar-CE/USCE#499"
+        ],
+        "reason": "Existing USCE busy-volume detach helper and release artifact filtering cover the packaging changes. The maintainer declined vocal separation and its external toolchain at this stage."
+      },
+      "previousHead": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+      "previousAssessment": {
         "decision": "routed",
         "usceReferences": [
           "https://github.com/UltraStar-CE/Themes/issues/53",
@@ -20733,30 +20594,142 @@
           "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/base/UThemes.pas"
         ],
         "reason": "Clean and its four skins are candidates for a theme-only adaptation tracked in UltraStar-CE/Themes#53. USCE supports a theme-specified canvas, so convert Clean's widescreen positions to ordinary theme sections and use supported textures and reflection settings. The fork's loader, renderer, viewport, song-selection and distribution changes remain outside this port. USCE already offers metadata suggestions with counts."
-      }
+      },
+      "assessmentHistory": [
+        {
+          "head": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+          "commits": [
+            {
+              "sha": "e042006c5f4f00613acabe301fd186c2ca239de3",
+              "title": "feat(themes): add flat dark \"Clean\" theme and theme-wide Reflections switch",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T09:53:36Z"
+            },
+            {
+              "sha": "5b0694c4bc790cf1c8569be72c53d7498551ac7b",
+              "title": "feat(themes): extend Clean theme to song selection, popups and sing screen",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T10:00:54Z"
+            },
+            {
+              "sha": "88650dc0a3eb91b5b3b1975c084c28a9422c779a",
+              "title": "feat(graphics): 16:9 by default without stretching, black bars, matching resolutions",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T10:49:35Z"
+            },
+            {
+              "sha": "1fdff966789b350e37520e45007d41437ea1ea59",
+              "title": "feat(themes): 16:9 layout for the Clean theme via \"@Wide\" sections",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T11:09:50Z"
+            },
+            {
+              "sha": "02fe4a6ce806d6ce539b66a448e3f305f36e0ec6",
+              "title": "feat(themes): flat sing/score/key textures and chessboard view for Clean",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T11:47:16Z"
+            },
+            {
+              "sha": "fa4c7b16f9f03f67a0f0b6660ad7d794971af4e3",
+              "title": "feat(ui): 9-slice textures, unified bottom bar, 16:9 roulette and list",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T12:11:51Z"
+            },
+            {
+              "sha": "09e256afff0f91359baff73fa13c04781ae5b793",
+              "title": "feat(themes): same modern buttons everywhere, popups and score screen",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T12:19:37Z"
+            },
+            {
+              "sha": "5d3e0bbad220316a9df9b657eb0d5a86b70494ca",
+              "title": "feat(song-select): sort from the song screen, chessboard scrollbar, Tools tile",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T12:42:12Z"
+            },
+            {
+              "sha": "1c7695fa907cf707e1ec70eef61fcbb0a6af2e0f",
+              "title": "feat(search): browse the library's languages, genres... in the song search",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T12:59:05Z"
+            },
+            {
+              "sha": "f9e3d9d41f06af955e1d2ae6b760e7807cfc9400",
+              "title": "feat(search): pick language, genre... from a list with song counts",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T13:07:35Z"
+            },
+            {
+              "sha": "f219c902cfd8b3dc80fde430bca32647187dd2b3",
+              "title": "feat(search): artist list, and typing narrows the value list",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T13:13:41Z"
+            },
+            {
+              "sha": "c74aac37405f9fa677193cc0bf24b439a4d50c25",
+              "title": "feat(search): list matching artists only after 2 typed letters",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T13:22:28Z"
+            },
+            {
+              "sha": "7db0d9e056971cc3e087842e00d67b266fdfa935",
+              "title": "build(installer): install as \"UltraStar Deluxe USVC\", without the updater",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T13:34:16Z"
+            },
+            {
+              "sha": "d5989f4aacc0ecfb134f514a6435b97002b35674",
+              "title": "ci: publish a GitHub Release when a v* tag is pushed, drop the daily build",
+              "author": "Bypus",
+              "authoredAt": "2026-11-29T15:21:55Z"
+            }
+          ],
+          "assessment": {
+            "decision": "routed",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/Themes/issues/53",
+              "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenSongJumpto.pas",
+              "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/base/UThemes.pas"
+            ],
+            "reason": "Clean and its four skins are candidates for a theme-only adaptation tracked in UltraStar-CE/Themes#53. USCE supports a theme-specified canvas, so convert Clean's widescreen positions to ordinary theme sections and use supported textures and reflection settings. The fork's loader, renderer, viewport, song-selection and distribution changes remain outside this port. USCE already offers metadata suggestions with counts."
+          }
+        }
+      ]
     },
     {
       "repository": "jolan451-cloud/USDX",
       "branch": "master",
-      "head": "77ed400918509a6289c46822387664fe90729b44",
-      "upstreamHead": "0cdb09d663b88497f4248721384b7c0ce86089c7",
-      "comparisonBase": "0d94cd4ea616b75b926dad2d2fe4630540712a07",
-      "comparisonKind": "outside-usce",
-      "ahead": 2,
-      "behind": 953,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/0d94cd4ea616b75b926dad2d2fe4630540712a07...77ed400918509a6289c46822387664fe90729b44",
+      "head": "4692f9c0e6bf305f4e410e64931734494e7aadce",
+      "upstreamHead": "9760b658b16279f7016ab59bf40a85e9190a08b3",
+      "comparisonBase": "77ed400918509a6289c46822387664fe90729b44",
+      "comparisonKind": "since-checkpoint",
+      "ahead": 4,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/77ed400918509a6289c46822387664fe90729b44...4692f9c0e6bf305f4e410e64931734494e7aadce",
       "novelCommits": [
         {
-          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
-          "title": "feat(jukebox): show both parts of duet songs",
+          "sha": "33811962798c366ebdb17a405efafbcaa49f5856",
+          "title": "feat(jukebox): lyric helper bar for singer 2 in duet mode",
           "author": "claude",
-          "authoredAt": "2026-11-29T09:49:04Z"
+          "authoredAt": "2026-11-29T17:20:17Z"
         },
         {
-          "sha": "77ed400918509a6289c46822387664fe90729b44",
-          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "sha": "2b6a3b4fd694431f624cea439555d3ed0c131f4a",
+          "title": "Merge pull request #2 from jolan451-cloud/claude/project-thread-i5tcn5",
           "author": "jolan451-cloud",
-          "authoredAt": "2026-11-29T09:52:11Z"
+          "authoredAt": "2026-11-29T17:22:16Z"
+        },
+        {
+          "sha": "45d672f291d71bd9031a03a32d56c5b9f6016c17",
+          "title": "feat(jukebox): vocals volume in the jukebox options",
+          "author": "claude",
+          "authoredAt": "2026-11-29T18:39:22Z"
+        },
+        {
+          "sha": "4692f9c0e6bf305f4e410e64931734494e7aadce",
+          "title": "Merge pull request #3 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T18:50:32Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
@@ -20764,40 +20737,97 @@
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
-          "title": "feat(jukebox): show both parts of duet songs",
+          "sha": "33811962798c366ebdb17a405efafbcaa49f5856",
+          "title": "feat(jukebox): lyric helper bar for singer 2 in duet mode",
           "author": "claude",
-          "authoredAt": "2026-11-29T09:49:04Z"
+          "authoredAt": "2026-11-29T17:20:17Z"
         },
         {
-          "sha": "77ed400918509a6289c46822387664fe90729b44",
-          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "sha": "2b6a3b4fd694431f624cea439555d3ed0c131f4a",
+          "title": "Merge pull request #2 from jolan451-cloud/claude/project-thread-i5tcn5",
           "author": "jolan451-cloud",
-          "authoredAt": "2026-11-29T09:52:11Z"
+          "authoredAt": "2026-11-29T17:22:16Z"
+        },
+        {
+          "sha": "45d672f291d71bd9031a03a32d56c5b9f6016c17",
+          "title": "feat(jukebox): vocals volume in the jukebox options",
+          "author": "claude",
+          "authoredAt": "2026-11-29T18:39:22Z"
+        },
+        {
+          "sha": "4692f9c0e6bf305f4e410e64931734494e7aadce",
+          "title": "Merge pull request #3 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T18:50:32Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
-          "title": "feat(jukebox): show both parts of duet songs",
+          "sha": "33811962798c366ebdb17a405efafbcaa49f5856",
+          "title": "feat(jukebox): lyric helper bar for singer 2 in duet mode",
           "author": "claude",
-          "authoredAt": "2026-11-29T09:49:04Z"
+          "authoredAt": "2026-11-29T17:20:17Z"
         },
         {
-          "sha": "77ed400918509a6289c46822387664fe90729b44",
-          "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "sha": "2b6a3b4fd694431f624cea439555d3ed0c131f4a",
+          "title": "Merge pull request #2 from jolan451-cloud/claude/project-thread-i5tcn5",
           "author": "jolan451-cloud",
-          "authoredAt": "2026-11-29T09:52:11Z"
+          "authoredAt": "2026-11-29T17:22:16Z"
+        },
+        {
+          "sha": "45d672f291d71bd9031a03a32d56c5b9f6016c17",
+          "title": "feat(jukebox): vocals volume in the jukebox options",
+          "author": "claude",
+          "authoredAt": "2026-11-29T18:39:22Z"
+        },
+        {
+          "sha": "4692f9c0e6bf305f4e410e64931734494e7aadce",
+          "title": "Merge pull request #3 from jolan451-cloud/claude/project-thread-i5tcn5",
+          "author": "jolan451-cloud",
+          "authoredAt": "2026-11-29T18:50:32Z"
         }
       ],
       "assessment": {
+        "decision": "already-covered",
+        "usceReferences": [],
+        "reason": "Shared continuous playback uses the singing view, whose timeline draws every duet track. Shared playback settings expose vocals volume. No legacy jukebox screen port."
+      },
+      "previousHead": "77ed400918509a6289c46822387664fe90729b44",
+      "previousAssessment": {
         "decision": "already-covered",
         "usceReferences": [
           "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenContinuousPlayback.pas",
           "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/controllers/UScreenSingController.pas"
         ],
         "reason": "The fork adds a second lyric engine to the old Jukebox screen. USCE replaced that screen with Continuous Playback, which uses the singing view and creates a lyric engine for each song voice. Neither source commit provides a separate fix for the USCE implementation."
-      }
+      },
+      "assessmentHistory": [
+        {
+          "head": "77ed400918509a6289c46822387664fe90729b44",
+          "commits": [
+            {
+              "sha": "b6a71b20a95239d58545452f2cacb816f41913b2",
+              "title": "feat(jukebox): show both parts of duet songs",
+              "author": "claude",
+              "authoredAt": "2026-11-29T09:49:04Z"
+            },
+            {
+              "sha": "77ed400918509a6289c46822387664fe90729b44",
+              "title": "Merge pull request #1 from jolan451-cloud/claude/project-thread-i5tcn5",
+              "author": "jolan451-cloud",
+              "authoredAt": "2026-11-29T09:52:11Z"
+            }
+          ],
+          "assessment": {
+            "decision": "already-covered",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/UScreenContinuousPlayback.pas",
+              "https://github.com/UltraStar-CE/USCE/blob/0d94cd4ea616b75b926dad2d2fe4630540712a07/src/screens/controllers/UScreenSingController.pas"
+            ],
+            "reason": "The fork adds a second lyric engine to the old Jukebox screen. USCE replaced that screen with Continuous Playback, which uses the singing view and creates a lyric engine for each song voice. Neither source commit provides a separate fix for the USCE implementation."
+          }
+        }
+      ]
     }
   ],
   "unavailableForks": []
