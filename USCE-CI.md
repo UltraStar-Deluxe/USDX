@@ -26,6 +26,10 @@ changes additionally require automation tests. Failed, cancelled or missing
 required workflows block the gate. Passing results from an earlier revision
 do not count.
 
+The gate waits up to 150 minutes for required workflows, allowing two hours
+of building plus runner startup time. A new PR revision starts its own build
+without cancelling a build already running for an earlier revision.
+
 Automated candidates receive equivalent validation on their exact source
 revision. Candidate build jobs run separately from publication, without shared
 dependency caches or repository write access. Missing or ambiguous results do

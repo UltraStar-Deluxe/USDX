@@ -93,8 +93,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: build-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: build-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || 'branch' }}
+  cancel-in-progress: false
 jobs:
   platforms:
     name: Platforms
