@@ -233,7 +233,10 @@ fi
 if test x$FPC_PLATFORM = xdarwin; then
     AC_MACOS_VERSION
     
-    if command -v brew >/dev/null 2>&1; then
+    if test -n "$CMAKE_PREFIX"; then
+        MACOS_PACKAGING="source prefix"
+        MACOS_PACKAGING_LIBDIR="$CMAKE_PREFIX/lib"
+    elif command -v brew >/dev/null 2>&1; then
         MACOS_PACKAGING="brew"
         MACOS_PACKAGING_LIBDIR="$(brew --prefix)/lib"
     else
@@ -255,7 +258,7 @@ fi
 # -----------------------------------------
 # check for libraries
 # -----------------------------------------
-CMAKE_PREFIX=
+AC_ARG_VAR([CMAKE_PREFIX], [Prefix for source-built dependencies])
 if [[ x$is_windows == xyes ]]; then
     PKG_CONFIG_PATH="dists/windows/prefix/$(uname -m)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
     CMAKE_PREFIX=dists/windows/prefix/$(uname -m)
@@ -534,6 +537,8 @@ AC_ARG_WITH([macos-deployment-target],
 
 # determine linker-flags
 if test x$FPC_PLATFORM = xdarwin; then
+    AS_CASE([$PPC_CPU], [aarch64], [CXXFLAGS="$CXXFLAGS -arch arm64"],
+                         [x86_64], [CXXFLAGS="$CXXFLAGS -arch x86_64"])
     if test -n "$macos_deployment_target"; then
         PFLAGS_EXTRA="$PFLAGS_EXTRA -WM$macos_deployment_target"
         CXXFLAGS="$CXXFLAGS -mmacos-version-min=$macos_deployment_target"

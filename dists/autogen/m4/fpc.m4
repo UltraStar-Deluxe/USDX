@@ -73,6 +73,12 @@ AC_ARG_WITH(fpc,
     [Directory of the FPC executable @<:@PATH@:>@])],
   [PPC_PATH=$withval], [])
 
+AC_ARG_WITH([fpc-cpu-target],
+  [AS_HELP_STRING([--with-fpc-cpu-target=TARGET], [Select the Darwin FPC target CPU])],
+  [AS_CASE([$withval], [aarch64|x86_64], [PPC_CPU=$withval],
+     [AC_MSG_ERROR([unsupported FPC target CPU])])],
+  [PPC_CPU=])
+
 # verbose
 AC_ARG_ENABLE(verbose,
   [AS_HELP_STRING([--disable-verbose],
@@ -137,19 +143,22 @@ AX_EXTRACT_VERSION(FPC, $FPC_VERSION)
 AC_SUBST(FPC_VERSION)
 AC_MSG_RESULT([@<:@$FPC_VERSION@:>@])
 
-FPC_PLATFORM=`${PPC} -iTO`
-FPC_PROCESSOR=`${PPC} -iTP`
+FPC_CPU_FLAG=
+if test -n "$PPC_CPU"; then
+    FPC_CPU_FLAG="-P$PPC_CPU"
+fi
+FPC_PLATFORM=`${PPC} $FPC_CPU_FLAG -iTO`
+FPC_PROCESSOR=`${PPC} $FPC_CPU_FLAG -iTP`
 FPC_CPLATFORM=`${PPC} -iSO`
 FPC_CPROCESSOR=`${PPC} -iSP`
-
-FPC_TARGET=${FPC_PROCESSOR}-${FPC_PLATFORM}
-
-# Check for x86_64 on darwin
-if test x$FPC_PLATFORM = xdarwin; then
-  if test x`uname -m` = xx86_64; then
-    PFLAGS_EXTRA+=" -Px86_64 "
-  fi
+if test -n "$FPC_CPU_FLAG"; then
+    AS_IF([test "x$FPC_PLATFORM" != xdarwin || test "x$FPC_PROCESSOR" != "x$PPC_CPU"],
+      [AC_MSG_ERROR([the FPC compiler cannot target the requested Darwin CPU])])
+    PFLAGS_EXTRA="$PFLAGS_EXTRA $FPC_CPU_FLAG"
+elif test "x$FPC_PLATFORM" = xdarwin && test "x`uname -m`" = xx86_64; then
+    PFLAGS_EXTRA="$PFLAGS_EXTRA -Px86_64"
 fi
+FPC_TARGET=${FPC_PROCESSOR}-${FPC_PLATFORM}
 
 # The official Windows x86_64 FPC package uses the generic "fpc" driver
 # as a 32-bit cross-compiler targeting x86_64.

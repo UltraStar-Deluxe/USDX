@@ -214,7 +214,7 @@ jobs:
   build_mac:
     needs: resolve
     name: Build for MacOS (${{ matrix.arch }})
-    runs-on: ${{ matrix.arch == 'ARM' && fromJSON(needs.resolve.outputs.mac_arm_runners)[0] || 'macos-15-intel' }}
+    runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[0] }}
     continue-on-error: ${{ inputs.release-version == '' }}
     strategy:
       fail-fast: false
@@ -223,9 +223,7 @@ jobs:
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development
-      PROJECTM_VERSION: 4.1.7
-      PROJECTM_SHA: 16e4610b4d58981f7a2351faa58d507d3f40163a7b26ba81e19aec928c66641f
-      USCE_MACOS_RUNNER: ${{ matrix.arch == 'ARM' && fromJSON(needs.resolve.outputs.mac_arm_runners)[0] || 'macos-15-intel' }}
+      USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[0] }}
     steps: &build_steps
       - name: Checkout Repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -239,68 +237,68 @@ jobs:
           echo "versionName=$VNAME" >> $GITHUB_ENV
       - name: Bundle reviewed themes
         uses: ./.github/actions/bundle-themes
-      - name: Locate Homebrew downloads
-        if: inputs.use-caches
-        id: homebrew-downloads
+      - name: Select architecture and deployment target
         run: |
-          echo "path=$(brew --cache)/downloads" >> "$GITHUB_OUTPUT"
-          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-          echo "image=$USCE_MACOS_RUNNER" >> "$GITHUB_OUTPUT"
-      - name: Cache Homebrew downloads
+          case "${{ matrix.arch }}" in
+            ARM) arch=arm64; cpu=aarch64; target=11.0 ;;
+            x86) arch=x86_64; cpu=x86_64; target=10.15 ;;
+            *) exit 1 ;;
+          esac
+          printf 'MAC_ARCH=%s\nFPC_CPU=%s\nMAC_TARGET=%s\nMAC_PREFIX=%s\n' \
+            "$arch" "$cpu" "$target" "$GITHUB_WORKSPACE/dists/macos/prefix/$arch" >> "$GITHUB_ENV"
+      - name: Install build tools
+        run: brew install autoconf automake cmake ninja meson nasm pkgconf
+      - name: Cache source-built macOS dependencies
+        id: mac-deps
         if: inputs.use-caches
         uses: actions/cache@v6
         with:
-          path: ${{ steps.homebrew-downloads.outputs.path }}
-          key: homebrew-downloads-v1-${{ steps.homebrew-downloads.outputs.image }}-${{ runner.arch }}-${{ steps.homebrew-downloads.outputs.week }}
-          restore-keys: |
-            homebrew-downloads-v1-${{ steps.homebrew-downloads.outputs.image }}-${{ runner.arch }}-
-      - name: Install Homebrew Dependencies
+          path: ${{ env.MAC_PREFIX }}
+          key: mac-source-v1-${{ env.MAC_ARCH }}-${{ env.MAC_TARGET }}-${{ hashFiles('dists/macos/tasks.sh', 'dists/macos/*.patch') }}
+      - name: Build macOS dependencies
+        if: steps.mac-deps.outputs.cache-hit != 'true'
+        run: make -C dists/macos ARCH="$MAC_ARCH" MACOSX_DEPLOYMENT_TARGET="$MAC_TARGET"
+      - name: Cache FPC
+        id: mac-fpc
+        if: inputs.use-caches
+        uses: actions/cache@v6
+        with:
+          path: fpc
+          key: mac-fpc-v1-${{ matrix.arch }}-11.0-10.15-${{ hashFiles('dists/macos/make_fpc.sh') }}
+      - name: Build native and cross FPC
+        if: steps.mac-fpc.outputs.cache-hit != 'true'
+        env:
+          DEPLOYMENT_TARGET_ARM64: '11.0'
+          DEPLOYMENT_TARGET_X86_64: '10.15'
         run: |
-          brew install fpc sdl2-compat sdl2_image automake portaudio lua ffmpeg opencv cmake ninja openssl@3
+          brew install fpc
+          INSTALL_PREFIX="$GITHUB_WORKSPACE/fpc" bash dists/macos/make_fpc.sh
       - name: Test native library notifications
         run: python3 -m unittest discover -s tools -p "test_library*.py" -v
-      - name: Cache ProjectM
-        if: inputs.use-caches
-        id: cache-projectm
-        uses: actions/cache@v6
-        with:
-          path: ${{github.workspace}}/projectm
-          key: projectm-${{ steps.homebrew-downloads.outputs.image }}-${{ env.PROJECTM_VERSION }}
-      - name: Build ProjectM
-        if: steps.cache-projectm.outputs.cache-hit != 'true'
-        run: |
-          curl -L -O https://github.com/projectM-visualizer/projectm/releases/download/v$PROJECTM_VERSION/libprojectM-$PROJECTM_VERSION.tar.gz
-          echo "$PROJECTM_SHA libprojectM-$PROJECTM_VERSION.tar.gz" | sha256sum -c -
-          tar -xf libprojectM-$PROJECTM_VERSION.tar.gz
-          cmake -S libprojectM-$PROJECTM_VERSION \
-            -B libprojectM-$PROJECTM_VERSION/build \
-            -DENABLE_PLAYLIST=OFF \
-            -DBUILD_SHARED_LIBS=ON \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=$GITHUB_WORKSPACE/projectm \
-            -DCMAKE_INSTALL_NAME_DIR=$GITHUB_WORKSPACE/projectm/lib \
-            -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-          cmake --build libprojectM-$PROJECTM_VERSION/build --target install --parallel
       - name: Stage native phone receiver
         run: |
-          export OPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
-          cmake -S native/phone-audio -B build/phone-audio -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENSSL_USE_STATIC_LIBS=TRUE
+          root="$MAC_PREFIX/openssl"
+          cmake -S native/phone-audio -B build/phone-audio -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="$MAC_ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET="$MAC_TARGET" \
+            -DOPENSSL_ROOT_DIR="$root" -DOPENSSL_USE_STATIC_LIBS=TRUE
           cmake --build build/phone-audio --parallel 3
-          ctest --test-dir build/phone-audio --output-on-failure
-          license="$(find -L "$OPENSSL_ROOT_DIR" -type f -name LICENSE.txt -print -quit)"
-          test -f "$license"
-          python3 tools/stage-phone-audio.py --platform darwin --openssl-license "$license"
+          if [[ "$MAC_ARCH" == "$(uname -m)" ]] || arch -x86_64 /usr/bin/true; then
+            ctest --test-dir build/phone-audio --output-on-failure
+          fi
+          python3 tools/stage-phone-audio.py --platform darwin --openssl-license "$root/LICENSE.txt"
       - name: Check bundle signing order
         run: python3 tools/test_macos_bundle_signing.py
       - name: Generate Build Scripts
         run: ./autogen.sh
       - name: Configure Project
         run: |
-          libprojectM_VERSION=$PROJECTM_VERSION \
-          LIBS=-L$GITHUB_WORKSPACE/projectm/lib \
-          ./configure --with-opencv-cxx-api --with-libprojectM=nocheck
+          PKG_CONFIG_LIBDIR="$MAC_PREFIX/lib/pkgconfig" CMAKE_PREFIX="$MAC_PREFIX" \
+            ./configure --with-fpc="$GITHUB_WORKSPACE/fpc/bin" --with-fpc-cpu-target="$FPC_CPU" \
+              --with-macos-deployment-target="$MAC_TARGET" --with-opencv-cxx-api --with-libprojectM
       - name: Build
         run: make USCE_THEMES_DIR=".release-themes/bundle" macos-dmg
+      - name: Verify packaged Mach-O targets
+        run: python3 tools/check-macos-targets.py "UltraStar Community Edition.app" "$MAC_ARCH" "$MAC_TARGET"
       - name: Rename DMG
         run: mv "UltraStar Community Edition.dmg" "USCE-mac-${{ matrix.arch }}-${{ env.versionName }}.dmg"
       - name: Upload Image Artifact
@@ -358,7 +356,7 @@ jobs:
     needs: [resolve, mac_retry_plan]
     if: ${{ !cancelled() && needs.mac_retry_plan.result == 'success' && needs.mac_retry_plan.outputs.retry != '[]' }}
     name: Retry MacOS (${{ matrix.arch }})
-    runs-on: ${{ matrix.arch == 'ARM' && fromJSON(needs.resolve.outputs.mac_arm_runners)[1] || 'macos-26-intel' }}
+    runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[1] }}
     strategy:
       fail-fast: false
       matrix:
@@ -366,9 +364,7 @@ jobs:
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development
-      PROJECTM_VERSION: 4.1.7
-      PROJECTM_SHA: 16e4610b4d58981f7a2351faa58d507d3f40163a7b26ba81e19aec928c66641f
-      USCE_MACOS_RUNNER: ${{ matrix.arch == 'ARM' && fromJSON(needs.resolve.outputs.mac_arm_runners)[1] || 'macos-26-intel' }}
+      USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[1] }}
     steps: *build_steps
 
   mac_final_retry_plan:
@@ -399,8 +395,6 @@ jobs:
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development
-      PROJECTM_VERSION: 4.1.7
-      PROJECTM_SHA: 16e4610b4d58981f7a2351faa58d507d3f40163a7b26ba81e19aec928c66641f
       USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[2] }}
     steps: *build_steps
 
