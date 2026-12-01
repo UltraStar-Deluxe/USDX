@@ -55,6 +55,15 @@ test('missing build runs fail closed and queued runs can finish successfully', a
   assert.equal(pending.calls.length, 2);
   assert(pending.calls.every(call => call.head_sha === sha));
 });
+test('the default gate can wait over an hour for a platform build', async () => {
+  const f = fixture(['src/a.pas'], (_, call) => call === 1
+    ? [{...run(null), status: 'in_progress'}] : [run('success')]);
+  delete f.args.timeoutMs;
+  f.args.pollMs = 65 * 60 * 1000;
+  await waitForBuilds(f.args);
+  assert.equal(f.calls.length, 2);
+});
+
 test('successful platform builds do not hide failed automation checks', async () => {
   const f = fixture(['tools/usce-ci.cjs'], workflow => [run(workflow === 'main.yml' ? 'success' : 'failure')]);
   await assert.rejects(waitForBuilds(f.args), /Required usce-automation-check.yml finished/);

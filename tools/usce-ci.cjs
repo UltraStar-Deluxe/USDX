@@ -79,7 +79,7 @@ function recoveredMacBuild(jobs) {
 
 async function waitForBuilds({github, context, core, files, now = Date.now,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
-  timeoutMs = 55 * 60 * 1000, pollMs = 20000}) {
+  timeoutMs = 90 * 60 * 1000, pollMs = 20000}) {
   const head = context.payload.pull_request.head.sha;
   if (!/^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR head SHA');
   const required = requiredWorkflows(files);
