@@ -105,6 +105,13 @@ or the same variable with `macos-dmg`. Both signing steps use that identity.
 The default remains ad-hoc signing (`-`); CI needs no certificate. Selecting an
 identity alone does not guarantee that macOS will retain microphone permission.
 
+## Experimental Linux ARM64 builds
+
+The manual Linux ARM workflow builds on a native Ubuntu ARM64 runner using
+distribution packages. Its artifact is an installation tree for the matching
+distribution. It remains separate from the regular release builds while ARM
+packaging is validated.
+
 ## Flatpak packaging
 
 The [USCE Flatpak test bundle](dists/flatpak/README.md) builds the checked-out
