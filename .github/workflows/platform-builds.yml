@@ -274,6 +274,8 @@ jobs:
           brew install fpc
           INSTALL_PREFIX="$GITHUB_WORKSPACE/fpc" bash dists/macos/make_fpc.sh
       - name: Test native library notifications
+        env:
+          USCE_FPC: ${{ github.workspace }}/fpc/bin/fpc
         run: python3 -m unittest discover -s tools -p "test_library*.py" -v
       - name: Stage native phone receiver
         run: |

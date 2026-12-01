@@ -130,9 +130,13 @@ test('macOS keeps both architectures required and limits retries to CI', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
+  assert.doesNotMatch(workflow, /macos-\d+-intel/);
+  assert.match(workflow, /x86\) arch=x86_64; cpu=x86_64; target=10\.15/);
+  assert.match(workflow, /--with-fpc-cpu-target="\$FPC_CPU"/);
+  assert.match(workflow, /check-macos-targets\.py/);
   assert.match(workflow, /fail-fast: false\s+matrix:\s+arch: \[ARM, x86\]/);
-  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[0\] \|\| 'macos-15-intel'/);
-  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[1\] \|\| 'macos-26-intel'/);
+  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[0\]/);
+  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[1\]/);
   assert.match(workflow, /runs-on: .*mac_arm_runners\)\[2\]/);
   assert.match(workflow, /continue-on-error: .*inputs\.release-version == ''/);
   assert.match(workflow, /if: .*inputs\.release-version == ''/);
