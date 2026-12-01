@@ -75,18 +75,15 @@ jobs:
           PLATFORM_RESULT: ${{ needs.platforms.result }}
         with:
           script: |
-            const {workflowJob, macBuildPassed, recoveredMacBuild} = require('./tools/usce-ci.cjs');
+            const {workflowJob} = require('./tools/usce-ci.cjs');
             const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
               {...context.repo, run_id: context.runId, filter: 'latest', per_page: 100});
             const names = ['Build for Windows', 'Build for Linux',
               'Build for MacOS (ARM)', 'Build for MacOS (x86)'];
             const target_url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const platformPassed = process.env.PLATFORM_RESULT === 'success' ||
-              recoveredMacBuild(jobs.filter(job => job.name.startsWith('Candidate platforms / ')));
-            let passed = process.env.LINT_RESULT === 'success' && platformPassed;
+            let passed = process.env.LINT_RESULT === 'success' && process.env.PLATFORM_RESULT === 'success';
             for (const name of names) {
-              const mac = /^Build for MacOS \((ARM|x86)\)$/.exec(name);
-              const success = mac ? macBuildPassed(jobs, mac[1]) : workflowJob(jobs, name)?.conclusion === 'success';
+              const success = workflowJob(jobs, name)?.conclusion === 'success';
               passed = passed && success;
               await github.rest.repos.createCommitStatus({...context.repo, sha: process.env.TARGET_SHA,
                 context: name, state: success ? 'success' : 'failure',

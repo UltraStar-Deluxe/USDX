@@ -99,15 +99,16 @@ test('candidate publisher requires every platform and whitespace on the resolved
     assert(statuses.every(value => value.sha === sha));
     return statuses.find(value => value.context === 'Check trailing whitespace').state;
   }
-  const jobs = names.map(name => ({name: 'Candidate platforms / ' + name, conclusion: 'success',
-    steps: [{name: 'Record successful build', conclusion: 'success'}]}));
+  const jobs = names.map(name => ({name: 'Candidate platforms / ' + name, conclusion: 'success'}));
   assert.equal(await publish(jobs), 'success');
   assert.equal(await publish(jobs.slice(1)), 'failure');
   assert.equal(await publish([...jobs, jobs[0]]), 'failure');
   assert.equal(await publish(jobs, 'failure'), 'failure');
   assert.equal(await publish(jobs, 'success', 'cancelled'), 'failure');
   for (const result of ['failure', 'cancelled', 'skipped', null]) {
-    assert.equal(await publish(jobs.map((job, i) => i === 0 ? {...job, conclusion: result} : job)), 'failure');
+    for (const failed of jobs) {
+      assert.equal(await publish(jobs.map(job => job === failed ? {...job, conclusion: result} : job)), 'failure');
+    }
   }
 });
 
@@ -135,124 +136,23 @@ test('unavailable failure details cannot make a failed build pass', async () => 
   await assert.rejects(waitForBuilds(f.args), /Required main.yml finished with failure/);
 });
 
-test('macOS keeps both architectures required and limits retries to CI', () => {
+test('macOS uses the upstream runner, targets and shared compiler cache', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
-  assert.doesNotMatch(workflow, /macos-\d+-intel/);
-  assert.match(workflow, /x86\) arch=x86_64; cpu=x86_64; target=10\.15/);
-  assert.match(workflow, /--with-fpc-cpu-target="\$FPC_CPU"/);
-  assert.match(workflow, /check-macos-targets\.py/);
-  assert.match(workflow, /fail-fast: false\s+matrix:\s+arch: \[ARM, x86\]/);
-  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[0\]/);
-  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[1\]/);
-  assert.match(workflow, /runs-on: .*mac_arm_runners\)\[2\]/);
-  assert.match(workflow, /continue-on-error: .*inputs\.release-version == ''/);
-  assert.match(workflow, /if: .*inputs\.release-version == ''/);
-  assert.match(workflow, /if: .*needs\.mac_retry_plan\.outputs\.retry != '\[\]'/);
-  assert.match(workflow, /arch: .*fromJSON\(needs\.mac_final_retry_plan\.outputs\.retry\)/);
-  const candidate = fs.readFileSync(path.join(__dirname, '../.github/workflows/candidate-validation.yml'), 'utf8');
-  assert(candidate.includes("'Build for MacOS (ARM)'") && candidate.includes("'Build for MacOS (x86)'"));
-});
-
-test('macOS CI rotates the three distinct ARM runners and pins releases', async () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const vm = require('node:vm');
-  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
-  const script = workflow.split('          script: |\n')[1].split('\n  build_windows:')[0];
-  async function order(run, attempt, release = '') {
-    const outputs = {};
-    const sha = 'a'.repeat(40);
-    await vm.runInNewContext(`(async () => {${script}\n})()`, {
-      context: release ? {eventName: 'workflow_dispatch', sha, ref: 'refs/heads/main',
-        payload: {repository: {default_branch: 'main'}}} : {eventName: 'pull_request', sha},
-      process: {env: {BUILD_REF: sha, RELEASE_VERSION: release,
-        GITHUB_RUN_NUMBER: String(run), GITHUB_RUN_ATTEMPT: String(attempt)}},
-      core: {setOutput: (name, value) => { outputs[name] = value; }},
-    });
-    return JSON.parse(outputs.mac_arm_runners);
-  }
-  assert.deepEqual(await order(1, 1), ['macos-15', 'macos-26', 'xcode-27']);
-  assert.deepEqual(await order(2, 1), ['macos-26', 'xcode-27', 'macos-15']);
-  assert.deepEqual(await order(3, 1), ['xcode-27', 'macos-15', 'macos-26']);
-  assert.deepEqual(await order(1, 2), await order(2, 1));
-  assert.deepEqual(await order(2, 2, '2026.11.0'), await order(1, 1));
-});
-
-test('macOS fallback accepts startup failures and rejects checkout and build failures', async () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const vm = require('node:vm');
-  const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
-  const script = text.split('          script: &check_mac_startup |\n')[1].split('\n\n  build_mac_retry:')[0];
-  const job = (conclusion, steps, arch = 'ARM') => ({name: `Platforms / Build for MacOS (${arch})`, status: 'completed', conclusion, steps});
-  const step = (name, conclusion) => ({name, conclusion});
-  const setup = step('Set up job', 'success');
-  async function retry(...jobs) {
-    const intel = job('success', [step('Record successful build', 'success')], 'x86');
-    const github = {paginate: async () => [...jobs, intel], rest: {actions: {listJobsForWorkflowRun() {}}}};
-    return Array.from(await vm.runInNewContext(`(async () => {${script}\n})()`, {github, context: {repo: {}, runId: 1}, process: {env: {}}}));
-  }
-  assert.deepEqual(await retry(job('success', [setup, step('Record successful build', 'success')])), []);
-  assert.deepEqual(await retry(job('failure', [])), ['ARM']);
-  assert.deepEqual(await retry(job('cancelled', [])), ['ARM']);
-  assert.deepEqual(await retry(job('success', [step('Set up job', 'failure'), step('Checkout Repository', 'skipped')])), ['ARM']);
-  for (const failure of [job('success', []), job('cancelled', [setup]),
-    job('failure', [setup, step('Checkout Repository', 'failure')]), job('success', [setup, step('Build', 'failure')])]) {
-    await assert.rejects(retry(failure), /no confirmed startup failure/);
-  }
-  await assert.rejects(retry({...job(null, []), status: 'queued'}), /Incomplete or ambiguous/);
-  await assert.rejects(retry(job('failure', []), job('failure', [])), /Incomplete or ambiguous/);
-
-  const retryJob = (conclusion, steps, arch = 'ARM') => ({
-    ...job(conclusion, steps, arch), name: `Platforms / Retry MacOS (${arch})`,
-  });
-  async function finalRetry(arches, ...jobs) {
-    const github = {paginate: async () => jobs, rest: {actions: {listJobsForWorkflowRun() {}}}};
-    return Array.from(await vm.runInNewContext(`(async () => {${script}\n})()`, {
-      github, context: {repo: {}, runId: 1}, process: {env: {RETRY_ARCHES: JSON.stringify(arches)}},
-    }));
-  }
-  const armOk = retryJob('success', [setup, step('Record successful build', 'success')]);
-  const intelCancelled = retryJob('cancelled', [], 'x86');
-  assert.deepEqual(await finalRetry(['ARM'], retryJob('cancelled', [])), ['ARM']);
-  assert.deepEqual(await finalRetry(['ARM'], armOk), []);
-  assert.deepEqual(await finalRetry(['x86'], intelCancelled), ['x86']);
-  assert.deepEqual(await finalRetry(['ARM', 'x86'], intelCancelled, armOk), ['x86']);
-  await assert.rejects(finalRetry(['x86'], retryJob('failure', [setup, step('Build', 'failure')], 'x86')),
-    /no confirmed startup failure/);
-});
-
-test('a successful retry can recover only the affected macOS check', async () => {
-  const f = fixture(['src/a.pas'], () => [run('cancelled')]);
-  const job = (name, conclusion = 'success') => ({name, conclusion,
-    steps: conclusion === 'success' ? [{name: 'Record successful build', conclusion}] : []});
-  const jobs = ['Resolve build source', 'Build for Windows', 'Build for Linux',
-    'Build Ubuntu 22.04 package (amd64)', 'Check macOS build results', 'Build for MacOS (x86)', 'Retry MacOS (ARM)']
-    .map(name => job(name));
-  jobs.push(job('Build for MacOS (ARM)', 'cancelled'));
-  f.args.github.rest.actions.listJobsForWorkflowRun = () => {};
-  f.args.github.paginate = async () => jobs;
-  await waitForBuilds(f.args);
-  jobs.find(job => job.name === 'Build for MacOS (ARM)').steps.push({name: 'Build', conclusion: 'failure'});
-  await assert.rejects(waitForBuilds(f.args), /MacOS.*failure at Build|MacOS.*at Build/);
-  jobs.find(job => job.name === 'Build for MacOS (ARM)').steps.pop();
-  const armRetry = jobs.find(job => job.name === 'Retry MacOS (ARM)');
-  armRetry.conclusion = 'cancelled';
-  armRetry.steps = [];
-  jobs.push(job('Check macOS retry results'), job('Final retry MacOS (ARM)'));
-  await waitForBuilds(f.args);
-  armRetry.steps.push({name: 'Build', conclusion: 'failure'});
-  await assert.rejects(waitForBuilds(f.args), /Retry MacOS.*at Build/);
-  armRetry.steps.pop();
-  const intel = jobs.find(job => job.name === 'Build for MacOS (x86)');
-  intel.conclusion = 'cancelled';
-  intel.steps = [];
-  jobs.push(job('Retry MacOS (x86)', 'cancelled'));
-  await assert.rejects(waitForBuilds(f.args), /Required main.yml finished/);
-  jobs.push(job('Final retry MacOS (x86)'));
-  await waitForBuilds(f.args);
-  jobs.find(job => job.name === 'Build for Linux').conclusion = 'failure';
-  await assert.rejects(waitForBuilds(f.args), /Linux: failure/);
+  const mac = workflow.split('\n  build_mac:\n')[1].split('\n  build_linux:\n')[0];
+  assert.match(mac, /name: Build for MacOS \(\$\{\{ matrix\.cpu_filename \}\}\)/);
+  assert.match(mac, /runs-on: macos-15\n/);
+  assert.match(mac, /arch: arm64\s+fpc_arch: aarch64\s+cpu_filename: ARM/);
+  assert.match(mac, /arch: x86_64\s+fpc_arch: x86_64\s+cpu_filename: x86/);
+  assert.match(mac, /DEPLOYMENT_TARGET_ARM64: '11\.0'/);
+  assert.match(mac, /DEPLOYMENT_TARGET_X86_64: '10\.15'/);
+  assert.match(mac, /check-macos-targets\.py/);
+  assert.doesNotMatch(mac, /continue-on-error|mac_retry_plan/);
+  const keys = [...mac.matchAll(/^          key: (mac-fpc-.+)$/gm)].map(match => match[1]);
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
+  assert.doesNotMatch(keys[0], /matrix\.arch/);
+  assert.match(mac, /if: inputs\.use-caches\n\s+uses: actions\/cache\/restore@v6/);
+  assert.match(mac, /if: inputs\.use-caches && steps\.restore-fpc\.outputs\.cache-hit != 'true' && matrix\.arch == 'arm64'\n\s+uses: actions\/cache\/save@v6/);
 });

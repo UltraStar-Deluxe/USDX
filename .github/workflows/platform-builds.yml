@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.source.outputs.sha }}
-      mac_arm_runners: ${{ steps.source.outputs.mac_arm_runners }}
     steps:
       - id: source
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
@@ -44,12 +43,7 @@ jobs:
               throw Error('Ordinary builds must use the triggering commit');
             }
             core.setOutput('sha', sha);
-            const runners = ['macos-15', 'macos-26', 'xcode-27'];
-            // Keep release builds pinned. Rotate the CI order across runs and reruns.
-            const offset = process.env.RELEASE_VERSION ? 0 :
-              (Number(process.env.GITHUB_RUN_NUMBER) + Number(process.env.GITHUB_RUN_ATTEMPT) - 2) % runners.length;
-            core.setOutput('mac_arm_runners', JSON.stringify(
-              [...runners.slice(offset), ...runners.slice(0, offset)]));
+
   build_windows:
     needs: resolve
     name: Build for Windows
@@ -213,18 +207,25 @@ jobs:
 
   build_mac:
     needs: resolve
-    name: Build for MacOS (${{ matrix.arch }})
-    runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[0] }}
-    continue-on-error: ${{ inputs.release-version == '' }}
+    name: Build for MacOS (${{ matrix.cpu_filename }})
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
-        arch: [ARM, x86]
+        include:
+          - arch: arm64
+            fpc_arch: aarch64
+            cpu_filename: ARM
+          - arch: x86_64
+            fpc_arch: x86_64
+            cpu_filename: x86
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development
-      USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[0] }}
-    steps: &build_steps
+      DEPLOYMENT_TARGET_ARM64: '11.0'
+      DEPLOYMENT_TARGET_X86_64: '10.15'
+      MAC_PREFIX: ${{ github.workspace }}/dists/macos/prefix/${{ matrix.arch }}
+    steps:
       - name: Checkout Repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -237,42 +238,45 @@ jobs:
           echo "versionName=$VNAME" >> $GITHUB_ENV
       - name: Bundle reviewed themes
         uses: ./.github/actions/bundle-themes
-      - name: Select architecture and deployment target
+      - name: Set Deployment Target
         run: |
-          case "${{ matrix.arch }}" in
-            ARM) arch=arm64; cpu=aarch64; target=11.0 ;;
-            x86) arch=x86_64; cpu=x86_64; target=10.15 ;;
-            *) exit 1 ;;
-          esac
-          printf 'MAC_ARCH=%s\nFPC_CPU=%s\nMAC_TARGET=%s\nMAC_PREFIX=%s\n' \
-            "$arch" "$cpu" "$target" "$GITHUB_WORKSPACE/dists/macos/prefix/$arch" >> "$GITHUB_ENV"
-      - name: Install build tools
-        run: brew install autoconf automake cmake ninja meson nasm pkgconf
-      - name: Cache source-built macOS dependencies
-        id: mac-deps
+          if [[ "${{ matrix.arch }}" == arm64 ]]; then
+            echo "DEPLOYMENT_TARGET=$DEPLOYMENT_TARGET_ARM64" >> "$GITHUB_ENV"
+          else
+            echo "DEPLOYMENT_TARGET=$DEPLOYMENT_TARGET_X86_64" >> "$GITHUB_ENV"
+          fi
+      - name: Cache Dependencies
+        id: cache-dependencies
         if: inputs.use-caches
         uses: actions/cache@v6
         with:
           path: ${{ env.MAC_PREFIX }}
-          key: mac-source-v1-${{ env.MAC_ARCH }}-${{ env.MAC_TARGET }}-${{ hashFiles('dists/macos/tasks.sh', 'dists/macos/*.patch') }}
-      - name: Build macOS dependencies
-        if: steps.mac-deps.outputs.cache-hit != 'true'
-        run: make -C dists/macos ARCH="$MAC_ARCH" MACOSX_DEPLOYMENT_TARGET="$MAC_TARGET"
-      - name: Cache FPC
-        id: mac-fpc
+          key: mac-source-v1-${{ matrix.arch }}-${{ env.DEPLOYMENT_TARGET }}-${{ hashFiles('dists/macos/tasks.sh', 'dists/macos/*.patch') }}
+      - name: Build Dependencies
+        if: steps.cache-dependencies.outputs.cache-hit != 'true'
+        run: |
+          brew install meson nasm
+          make -C dists/macos ARCH="${{ matrix.arch }}" MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
+          brew uninstall meson nasm
+      - name: Restore FPC
+        id: restore-fpc
         if: inputs.use-caches
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: fpc
-          key: mac-fpc-v1-${{ matrix.arch }}-11.0-10.15-${{ hashFiles('dists/macos/make_fpc.sh') }}
-      - name: Build native and cross FPC
-        if: steps.mac-fpc.outputs.cache-hit != 'true'
-        env:
-          DEPLOYMENT_TARGET_ARM64: '11.0'
-          DEPLOYMENT_TARGET_X86_64: '10.15'
+          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
+      - name: Build FPC
+        if: steps.restore-fpc.outputs.cache-hit != 'true'
         run: |
           brew install fpc
           INSTALL_PREFIX="$GITHUB_WORKSPACE/fpc" bash dists/macos/make_fpc.sh
+          brew uninstall fpc
+      - name: Cache FPC
+        if: inputs.use-caches && steps.restore-fpc.outputs.cache-hit != 'true' && matrix.arch == 'arm64'
+        uses: actions/cache/save@v6
+        with:
+          path: fpc
+          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
       - name: Test native library notifications
         env:
           USCE_FPC: ${{ github.workspace }}/fpc/bin/fpc
@@ -281,126 +285,37 @@ jobs:
         run: |
           root="$MAC_PREFIX/openssl"
           cmake -S native/phone-audio -B build/phone-audio -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_ARCHITECTURES="$MAC_ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET="$MAC_TARGET" \
+            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
             -DOPENSSL_ROOT_DIR="$root" -DOPENSSL_USE_STATIC_LIBS=TRUE
           cmake --build build/phone-audio --parallel 3
-          if [[ "$MAC_ARCH" == "$(uname -m)" ]] || arch -x86_64 /usr/bin/true; then
+          if [[ "${{ matrix.arch }}" == "$(uname -m)" ]] || arch -x86_64 /usr/bin/true; then
             ctest --test-dir build/phone-audio --output-on-failure
           fi
           python3 tools/stage-phone-audio.py --platform darwin --openssl-license "$root/LICENSE.txt"
       - name: Check bundle signing order
         run: python3 tools/test_macos_bundle_signing.py
       - name: Generate Build Scripts
-        run: ./autogen.sh
+        run: |
+          brew install autoconf automake
+          ./autogen.sh
       - name: Configure Project
         run: |
           PKG_CONFIG_LIBDIR="$MAC_PREFIX/lib/pkgconfig" CMAKE_PREFIX="$MAC_PREFIX" \
-            ./configure --with-fpc="$GITHUB_WORKSPACE/fpc/bin" --with-fpc-cpu-target="$FPC_CPU" \
-              --with-macos-deployment-target="$MAC_TARGET" --with-opencv-cxx-api --with-libprojectM
+            ./configure --with-fpc="$GITHUB_WORKSPACE/fpc/bin" --with-fpc-cpu-target="${{ matrix.fpc_arch }}" \
+              --with-macos-deployment-target="$DEPLOYMENT_TARGET" --with-opencv-cxx-api --with-libprojectM
       - name: Build
         run: make USCE_THEMES_DIR=".release-themes/bundle" macos-dmg
       - name: Verify packaged Mach-O targets
-        run: python3 tools/check-macos-targets.py "UltraStar Community Edition.app" "$MAC_ARCH" "$MAC_TARGET"
+        run: python3 tools/check-macos-targets.py "UltraStar Community Edition.app" "${{ matrix.arch }}" "$DEPLOYMENT_TARGET"
       - name: Rename DMG
-        run: mv "UltraStar Community Edition.dmg" "USCE-mac-${{ matrix.arch }}-${{ env.versionName }}.dmg"
+        run: mv "UltraStar Community Edition.dmg" "USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg"
       - name: Upload Image Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: USCE-mac-${{ matrix.arch }}-${{ env.versionName }}
-          path: USCE-mac-${{ matrix.arch }}-${{ env.versionName }}.dmg
+          name: USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}
+          path: USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg
           if-no-files-found: error
           retention-days: 7
-      - name: Record successful build
-        id: built
-        run: echo 'ok=true' >> "$GITHUB_OUTPUT"
-
-  mac_retry_plan:
-    name: Check macOS build results
-    needs: build_mac
-    if: ${{ !cancelled() && inputs.release-version == '' }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      retry: ${{ steps.plan.outputs.result }}
-    steps:
-      - id: plan
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-        with:
-          script: &check_mac_startup |
-            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
-              {...context.repo, run_id: context.runId, filter: 'latest', per_page: 100});
-            const retry = [];
-            const previousRetries = process.env.RETRY_ARCHES;
-            for (const arch of previousRetries ? JSON.parse(previousRetries) : ['ARM', 'x86']) {
-              const name = `${previousRetries ? 'Retry' : 'Build for'} MacOS (${arch})`;
-              const matches = jobs.filter(job => job.name === name || job.name.endsWith(' / ' + name));
-              if (matches.length !== 1 || matches[0].status !== 'completed' || !Array.isArray(matches[0].steps)) {
-                throw Error(`Incomplete or ambiguous results for ${name}`);
-              }
-              const job = matches[0];
-              if (job.conclusion === 'success' && job.steps.some(step =>
-                step.name === 'Record successful build' && step.conclusion === 'success') &&
-                job.steps.every(step => ['success', 'skipped'].includes(step.conclusion))) continue;
-              const failed = ['failure', 'cancelled', 'startup_failure', 'timed_out'];
-              const setup = job.steps.find(step => step.name === 'Set up job');
-              const started = job.steps.some(step => step.name !== 'Set up job' &&
-                step.name !== 'Complete job' && step.conclusion !== 'skipped');
-              if (started || !(setup ? failed.includes(setup.conclusion) :
-                job.steps.length === 0 && failed.includes(job.conclusion))) {
-                throw Error(`${name} failed after startup or has no confirmed startup failure`);
-              }
-              retry.push(arch);
-            }
-            return retry;
-
-  build_mac_retry:
-    needs: [resolve, mac_retry_plan]
-    if: ${{ !cancelled() && needs.mac_retry_plan.result == 'success' && needs.mac_retry_plan.outputs.retry != '[]' }}
-    name: Retry MacOS (${{ matrix.arch }})
-    runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[1] }}
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(needs.mac_retry_plan.outputs.retry) }}
-    env:
-      USCE_RELEASE_VERSION: ${{ inputs.release-version }}
-      USCE_BUILD_CHANNEL: development
-      USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[1] }}
-    steps: *build_steps
-
-  mac_final_retry_plan:
-    name: Check macOS retry results
-    needs: [mac_retry_plan, build_mac_retry]
-    if: ${{ !cancelled() && needs.mac_retry_plan.result == 'success' && needs.mac_retry_plan.outputs.retry != '[]' }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      retry: ${{ steps.plan.outputs.result }}
-    steps:
-      - id: plan
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-        env:
-          RETRY_ARCHES: ${{ needs.mac_retry_plan.outputs.retry }}
-        with:
-          script: *check_mac_startup
-
-  build_mac_final_retry:
-    needs: [resolve, mac_final_retry_plan]
-    if: ${{ !cancelled() && needs.mac_final_retry_plan.result == 'success' && needs.mac_final_retry_plan.outputs.retry != '[]' }}
-    name: Final retry MacOS (${{ matrix.arch }})
-    runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[2] }}
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(needs.mac_final_retry_plan.outputs.retry) }}
-    env:
-      USCE_RELEASE_VERSION: ${{ inputs.release-version }}
-      USCE_BUILD_CHANNEL: development
-      USCE_MACOS_RUNNER: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[2] }}
-    steps: *build_steps
-
   build_linux:
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
