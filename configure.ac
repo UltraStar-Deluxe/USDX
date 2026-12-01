@@ -524,9 +524,23 @@ AC_SUBST_DEFINE(HAVE_PORTMIXER, $portmixer_HAVE)
 
 AC_SUBST(PFLAGS_EXTRA)
 
+AC_ARG_WITH([macos-deployment-target],
+  [AS_HELP_STRING([--with-macos-deployment-target=VERSION],
+    [Set the minimum macOS version for the game and C++ wrapper])],
+  [AS_CASE([$withval], [yes|no|''], [AC_MSG_ERROR([a macOS deployment version is required])])
+   AS_IF([test "x$FPC_PLATFORM" != xdarwin], [AC_MSG_ERROR([macOS deployment target requires a Darwin compiler])])
+   macos_deployment_target=$withval],
+  [macos_deployment_target=])
+
 # determine linker-flags
 if test x$FPC_PLATFORM = xdarwin; then
-    LDFLAGS="-macos_version_min 10.8 -headerpad_max_install_names"
+    if test -n "$macos_deployment_target"; then
+        PFLAGS_EXTRA="$PFLAGS_EXTRA -WM$macos_deployment_target"
+        CXXFLAGS="$CXXFLAGS -mmacos-version-min=$macos_deployment_target"
+        LDFLAGS="-headerpad_max_install_names"
+    else
+        LDFLAGS="-macos_version_min 10.8 -headerpad_max_install_names"
+    fi
 fi
 #LIBS=
 AC_SUBST(LDFLAGS)
