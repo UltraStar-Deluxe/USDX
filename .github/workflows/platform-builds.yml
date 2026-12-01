@@ -331,9 +331,9 @@ jobs:
             const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
               {...context.repo, run_id: context.runId, filter: 'latest', per_page: 100});
             const retry = [];
-            const checkingRetry = process.env.CHECK_ARM_RETRY === 'true';
-            for (const arch of checkingRetry ? ['ARM'] : ['ARM', 'x86']) {
-              const name = `${checkingRetry ? 'Retry' : 'Build for'} MacOS (${arch})`;
+            const previousRetries = process.env.RETRY_ARCHES;
+            for (const arch of previousRetries ? JSON.parse(previousRetries) : ['ARM', 'x86']) {
+              const name = `${previousRetries ? 'Retry' : 'Build for'} MacOS (${arch})`;
               const matches = jobs.filter(job => job.name === name || job.name.endsWith(' / ' + name));
               if (matches.length !== 1 || matches[0].status !== 'completed' || !Array.isArray(matches[0].steps)) {
                 throw Error(`Incomplete or ambiguous results for ${name}`);
@@ -370,9 +370,9 @@ jobs:
     steps: *build_steps
 
   mac_final_retry_plan:
-    name: Check macOS ARM retry result
+    name: Check macOS retry results
     needs: [mac_retry_plan, build_mac_retry]
-    if: ${{ !cancelled() && needs.mac_retry_plan.result == 'success' && contains(fromJSON(needs.mac_retry_plan.outputs.retry), 'ARM') }}
+    if: ${{ !cancelled() && needs.mac_retry_plan.result == 'success' && needs.mac_retry_plan.outputs.retry != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -382,18 +382,19 @@ jobs:
       - id: plan
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
-          CHECK_ARM_RETRY: 'true'
+          RETRY_ARCHES: ${{ needs.mac_retry_plan.outputs.retry }}
         with:
           script: *check_mac_startup
 
   build_mac_final_retry:
     needs: [resolve, mac_final_retry_plan]
-    if: ${{ !cancelled() && needs.mac_final_retry_plan.result == 'success' && needs.mac_final_retry_plan.outputs.retry == '["ARM"]' }}
-    name: Final retry MacOS (ARM)
+    if: ${{ !cancelled() && needs.mac_final_retry_plan.result == 'success' && needs.mac_final_retry_plan.outputs.retry != '[]' }}
+    name: Final retry MacOS (${{ matrix.arch }})
     runs-on: ${{ fromJSON(needs.resolve.outputs.mac_arm_runners)[2] }}
     strategy:
+      fail-fast: false
       matrix:
-        arch: [ARM]
+        arch: ${{ fromJSON(needs.mac_final_retry_plan.outputs.retry) }}
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development

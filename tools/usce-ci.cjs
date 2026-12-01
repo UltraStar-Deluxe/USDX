@@ -58,9 +58,9 @@ function macBuildPassed(jobs, arch) {
     return false;
   const retry = workflowJob(jobs, `Retry MacOS (${arch})`);
   if (macBuildSucceeded(retry)) return true;
-  return arch === 'ARM' && macStartupFailed(retry) &&
-    workflowJob(jobs, 'Check macOS ARM retry result')?.conclusion === 'success' &&
-    Boolean(macBuildSucceeded(workflowJob(jobs, 'Final retry MacOS (ARM)')));
+  return macStartupFailed(retry) &&
+    workflowJob(jobs, 'Check macOS retry results')?.conclusion === 'success' &&
+    Boolean(macBuildSucceeded(workflowJob(jobs, `Final retry MacOS (${arch})`)));
 }
 
 function recoveredMacBuild(jobs) {
@@ -68,11 +68,14 @@ function recoveredMacBuild(jobs) {
     'Build Ubuntu 22.04 package (amd64)', 'Check macOS build results']
     .every(name => workflowJob(jobs, name)?.conclusion === 'success')) return false;
   if (!['ARM', 'x86'].every(arch => macBuildPassed(jobs, arch))) return false;
-  const startupFailures = ['Build for MacOS (ARM)', 'Build for MacOS (x86)']
-    .map(name => workflowJob(jobs, name)).filter(macStartupFailed);
-  const armRetry = workflowJob(jobs, 'Retry MacOS (ARM)');
-  if (startupFailures.includes(workflowJob(jobs, 'Build for MacOS (ARM)')) && macStartupFailed(armRetry))
-    startupFailures.push(armRetry);
+  const startupFailures = [];
+  for (const arch of ['ARM', 'x86']) {
+    const primary = workflowJob(jobs, `Build for MacOS (${arch})`);
+    if (!macStartupFailed(primary)) continue;
+    startupFailures.push(primary);
+    const retry = workflowJob(jobs, `Retry MacOS (${arch})`);
+    if (macStartupFailed(retry)) startupFailures.push(retry);
+  }
   return startupFailures.length > 0 &&
     jobs.every(job => ['success', 'skipped'].includes(job.conclusion) || startupFailures.includes(job));
 }
