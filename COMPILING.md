@@ -111,7 +111,8 @@ The experimental Linux ARM workflow builds on a native Ubuntu 24.04 ARM64
 runner. Run it manually to get an installation tree for that distribution.
 Pull requests that change the ARM workflow also validate it on that runner.
 The archive is available with the workflow run while ARM packaging is being
-validated for releases.
+validated for releases. It includes all themes from the reviewed
+`themes.json` revision.
 
 On Ubuntu 24.04 ARM64, download and unzip the `USCE-linux-arm64` workflow
 artifact. Install the runtime packages, then extract the archive with these

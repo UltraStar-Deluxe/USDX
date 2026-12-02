@@ -30,6 +30,8 @@ jobs:
             libavutil-dev libswresample-dev libswscale-dev \
             libsqlite3-dev libfreetype6-dev liblua5.4-dev \
             portaudio19-dev libportmidi-dev libasound2-dev libgl1-mesa-dev
+      - name: Bundle reviewed themes
+        uses: ./.github/actions/bundle-themes
       - name: Configure and build
         run: |
           ./autogen.sh
@@ -43,7 +45,7 @@ jobs:
           python3 tools/stage-phone-audio.py --platform linux --openssl-license /usr/share/doc/libssl-dev/copyright
       - name: Stage and verify ARM64 installation tree
         run: |
-          make install DESTDIR="$PWD/arm64-package"
+          make install USCE_THEMES_DIR=.release-themes/bundle DESTDIR="$PWD/arm64-package"
           test -x arm64-package/usr/bin/usce
           for binary in arm64-package/usr/bin/{usce,libusce-phone-audio.so}; do
             LC_ALL=C readelf -h "$binary" | grep -Eq 'Machine:[[:space:]]+AArch64$'
@@ -57,6 +59,7 @@ jobs:
           install -m 644 COPYRIGHT.txt arm64-package/usr/share/usce/
           test -f arm64-package/usr/share/usce/runtime/native-licenses.txt
           test -f arm64-package/usr/share/usce/themes/Modern.ini
+          test -f arm64-package/usr/share/usce/themes/BUNDLE-SOURCE.json
           tar --owner=0 --group=0 --numeric-owner -C arm64-package -czf USCE-linux-arm64.tar.gz usr
       - name: Upload ARM64 installation tree
         uses: actions/upload-artifact@v6
