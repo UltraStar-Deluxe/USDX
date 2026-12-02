@@ -1,6 +1,9 @@
 name: Experimental Linux ARM build
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/linux-arm.yml
 permissions:
   contents: read
 concurrency:
@@ -24,16 +27,27 @@ jobs:
             fp-compiler fp-units-fcl fp-units-gfx fp-units-multimedia \
             libsdl2-dev libsdl2-image-dev libavcodec-dev libavformat-dev \
             libavutil-dev libswresample-dev libswscale-dev \
-            libsqlite3-dev libfreetype6-dev liblua5.4-dev libportaudio2 \
-            portaudio19-dev libasound2-dev libgl1-mesa-dev
+            libsqlite3-dev libfreetype6-dev liblua5.4-dev \
+            portaudio19-dev libportmidi-dev libasound2-dev libgl1-mesa-dev
       - name: Configure and build
         run: |
           ./autogen.sh
           ./configure --prefix=/usr --without-opencv
           make -j2
-      - name: Stage portable installation tree
+      - name: Stage and verify ARM64 installation tree
         run: |
           make install DESTDIR="$PWD/arm64-package"
+          executable=arm64-package/usr/bin/usce
+          test -x "$executable"
+          LC_ALL=C readelf -h "$executable" | grep -Eq 'Machine:[[:space:]]+AArch64$'
+          linkage=$(ldd "$executable")
+          printf '%s\n' "$linkage"
+          if [[ "$linkage" == *'not found'* ]]; then
+            echo 'The ARM64 executable has unresolved linked libraries.' >&2
+            exit 1
+          fi
+          install -m 644 COPYRIGHT.txt arm64-package/usr/share/usce/
+          test -f arm64-package/usr/share/usce/themes/Modern.ini
           tar -C arm64-package -czf USCE-linux-arm64.tar.gz .
       - name: Upload ARM64 installation tree
         uses: actions/upload-artifact@v6

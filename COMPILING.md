@@ -107,10 +107,11 @@ identity alone does not guarantee that macOS will retain microphone permission.
 
 ## Experimental Linux ARM64 builds
 
-The manual Linux ARM workflow builds on a native Ubuntu ARM64 runner using
-distribution packages. Its artifact is an installation tree for the matching
-distribution. It remains separate from the regular release builds while ARM
-packaging is validated.
+The experimental Linux ARM workflow builds on a native Ubuntu 24.04 ARM64
+runner. Run it manually to get an installation tree for that distribution.
+Pull requests that change the ARM workflow also validate it on that runner.
+The archive is available with the workflow run while ARM packaging is being
+validated for releases.
 
 ## Flatpak packaging
 
