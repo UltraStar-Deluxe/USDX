@@ -134,7 +134,6 @@ type
 
     Modes: array of TParty_ModeInfo;  //< holds info of registered party modes
 
-    SungPartySongs: array of integer;
     ShufflePool, ShuffleOrder: CardinalArray;
     NextShuffleIndex: cardinal;
     function NextRandomSong(const Candidates: CardinalArray): integer;
@@ -219,7 +218,6 @@ type
     { returns a string like "Team 1 (and Team 2) win" }
     function GetWinnerString(Round: integer): UTF8String;
 
-    procedure SaveSungPartySong(ID: integer);
 
     destructor  Destroy; override;
   end;
@@ -301,7 +299,6 @@ begin
   for I := 0 to High(TimesPlayed) do
     TimesPlayed[I] := 0;
 
-  SetLength(SungPartySongs, 0);
   ShufflePool := nil;
   ShuffleOrder := nil;
   NextShuffleIndex := 0;
@@ -1098,12 +1095,6 @@ end;
 function TPartyGame.NextRandomSong(const Candidates: CardinalArray): integer;
 begin
   Result := NextShuffled(Candidates, ShufflePool, ShuffleOrder, NextShuffleIndex);
-end;
-
-procedure TPartyGame.SaveSungPartySong(ID: integer);
-begin
-  SetLength(SungPartySongs, Length(SungPartySongs) + 1);
-  SungPartySongs[High(SungPartySongs)] := ID;
 end;
 
 end.

@@ -71,8 +71,6 @@ type
     function FileCreate(const FileName: IPath): TFileHandle;
     function DirectoryCreate(const Dir: IPath): boolean;
     function FileOpen(const FileName: IPath; Mode: longword): TFileHandle;
-    function FileAge(const FileName: IPath): integer; overload;
-    function FileAge(const FileName: IPath; out FileDateTime: TDateTime): boolean; overload;
 
     function DirectoryExists(const Name: IPath): boolean;
 
@@ -83,8 +81,6 @@ type
      *}
     function FileExists(const Name: IPath): boolean;
 
-    function FileGetAttr(const FileName: IPath): Cardinal;
-    function FileSetAttr(const FileName: IPath; Attr: integer): boolean;
     function FileIsReadOnly(const FileName: IPath): boolean;
     function FileIsAbsolute(const FileName: IPath): boolean;
     function ForceDirectories(const Dir: IPath): boolean;
@@ -148,12 +144,8 @@ type
     function FileCreate(const FileName: IPath): TFileHandle;
     function DirectoryCreate(const Dir: IPath): boolean;
     function FileOpen(const FileName: IPath; Mode: longword): TFileHandle;
-    function FileAge(const FileName: IPath): integer; overload;
-    function FileAge(const FileName: IPath; out FileDateTime: TDateTime): boolean; overload;
     function DirectoryExists(const Name: IPath): boolean;
     function FileExists(const Name: IPath): boolean;
-    function FileGetAttr(const FileName: IPath): Cardinal;
-    function FileSetAttr(const FileName: IPath; Attr: integer): boolean;
     function FileIsReadOnly(const FileName: IPath): boolean;
     function FileIsAbsolute(const FileName: IPath): boolean;
     function ForceDirectories(const Dir: IPath): boolean;
@@ -267,21 +259,6 @@ begin
   Result := SysUtils.FileOpen(FileName.ToWide(), Mode);
 end;
 
-function TFileSystemImpl.FileAge(const FileName: IPath): integer;
-begin
-  Result := SysUtils.FileAge(FileName.ToWide());
-end;
-
-function TFileSystemImpl.FileAge(const FileName: IPath; out FileDateTime: TDateTime): boolean;
-var
-  FileDate: integer;
-begin
-  FileDate := SysUtils.FileAge(FileName.ToWide());
-  Result := (FileDate <> -1);
-  if (Result) then
-    FileDateTime := FileDateToDateTime(FileDate);
-end;
-
 function TFileSystemImpl.DirectoryExists(const Name: IPath): boolean;
 begin
   Result := SysUtils.DirectoryExists(Name.ToWide());
@@ -290,16 +267,6 @@ end;
 function TFileSystemImpl.FileExists(const Name: IPath): boolean;
 begin
   Result := SysUtils.FileExists(Name.ToWide());
-end;
-
-function TFileSystemImpl.FileGetAttr(const FileName: IPath): Cardinal;
-begin
-  Result := SysUtils.FileGetAttr(FileName.ToWide());
-end;
-
-function TFileSystemImpl.FileSetAttr(const FileName: IPath; Attr: integer): boolean;
-begin
- Result := (SysUtils.FileSetAttr(FileName.ToWide(), Attr) = 0);
 end;
 
 function TFileSystemImpl.FileIsReadOnly(const FileName: IPath): boolean;
@@ -477,21 +444,6 @@ begin
   Result := SysUtils.FileOpen(FileName.ToNative(), Mode);
 end;
 
-function TFileSystemImpl.FileAge(const FileName: IPath): integer;
-begin
-  Result := SysUtils.FileAge(FileName.ToNative());
-end;
-
-function TFileSystemImpl.FileAge(const FileName: IPath; out FileDateTime: TDateTime): boolean;
-var
-  FileDate: integer;
-begin
-  FileDate := SysUtils.FileAge(FileName.ToNative());
-  Result := (FileDate <> -1);
-  if (Result) then
-    FileDateTime := FileDateToDateTime(FileDate);
-end;
-
 function TFileSystemImpl.DirectoryExists(const Name: IPath): boolean;
 begin
   Result := SysUtils.DirectoryExists(Name.ToNative());
@@ -500,16 +452,6 @@ end;
 function TFileSystemImpl.FileExists(const Name: IPath): boolean;
 begin
   Result := SysUtils.FileExists(Name.ToNative());
-end;
-
-function TFileSystemImpl.FileGetAttr(const FileName: IPath): Cardinal;
-begin
-  Result := SysUtils.FileGetAttr(FileName.ToNative());
-end;
-
-function TFileSystemImpl.FileSetAttr(const FileName: IPath; Attr: integer): boolean;
-begin
-  Result := (SysUtils.FileSetAttr(FileName.ToNative(), Attr) = 0);
 end;
 
 function TFileSystemImpl.FileIsReadOnly(const FileName: IPath): boolean;

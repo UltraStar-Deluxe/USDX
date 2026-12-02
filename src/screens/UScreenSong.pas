@@ -5353,9 +5353,6 @@ begin
   end;
   CatSongs.Selected := Interaction;
 
-  if (Mode = smPartyFree) then
-    Party.SaveSungPartySong(Interaction);
-
   StopMusicPreview();
 
   if (not Party.bPartyGame) and (Mode <> smPartyTournament) then
