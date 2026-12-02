@@ -346,6 +346,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y fp-compiler
+      - name: Test video clock synchronization
+        run: |
+          mkdir -p build/video-tests
+          fpc -Fusrc/media -FUbuild/video-tests -FEbuild/video-tests test/VideoSyncTest.pas
+          build/video-tests/VideoSyncTest
       - name: Test native library notifications
         run: python3 -m unittest discover -s tools -p "test_library*.py" -v
       - name: Test SDL USB capture reacquisition

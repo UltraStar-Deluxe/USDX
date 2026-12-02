@@ -8,8 +8,9 @@ substitute for a passing USCE build.
 ## When builds run
 
 Code, build scripts, workflows and embedded build resources run Windows, Linux
-AppImage and Apple Silicon macOS builds. Release candidates also build the Intel
-macOS DMG and Ubuntu 22.04 package, and run video tests with and without libmpv.
+AppImage and Apple Silicon macOS builds. The Linux build runs the video clock
+unit test. Release candidates also build the Intel macOS DMG and Ubuntu 22.04
+package, and run video rendering and playback tests with and without libmpv.
 Documentation, repository banners and translation-only changes run
 whitespace validation without starting platform builds or automation tests.
 We do not rebuild unchanged code on a daily schedule.

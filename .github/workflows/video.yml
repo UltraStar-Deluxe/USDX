@@ -39,11 +39,6 @@ jobs:
           ./configure --enable-debug --without-opencv --${{ matrix.mpv }}-mpv
       - name: Build
         run: make
-      - name: Test video clock synchronization
-        run: |
-          mkdir -p build/video-tests
-          fpc -Fusrc/media -FUbuild/video-tests -FEbuild/video-tests test/VideoSyncTest.pas
-          build/video-tests/VideoSyncTest
       - name: Test rendering and video playback
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
