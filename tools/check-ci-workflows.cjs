@@ -22,6 +22,10 @@ assert(!workflow('candidate-validation.yml').includes('pull_request:'), 'Candida
 assert(workflow('candidate-validation.yml').includes('use-caches: false'), 'Candidates must not use shared caches');
 assert(workflow('platform-builds.yml').includes("process.env.USE_CACHES !== 'false'"), 'Candidate cache isolation guard missing');
 assert(workflow('platform-builds.yml').includes("context.ref !== 'refs/tags/ci-validation-v4'"), 'Protected candidate tag guard missing');
+assert.match(workflow('video.yml'), /^on:\n  workflow_call:\n\npermissions:/m, 'Video validation must run as a reusable workflow only');
+assert.match(workflow('release-candidate.yml'), /  video:\n    needs: plan\n    if: needs\.plan\.outputs\.version != ''\n    uses: \.\/\.github\/workflows\/video\.yml/, 'Release candidates must validate both video backends');
+assert.match(workflow('release-candidate.yml'), /  draft:\n    needs: \[plan, build, video\]/, 'A release draft must wait for video validation');
+assert.match(workflow('platform-builds.yml'), /  build_deb:\n    needs: resolve\n    if: inputs\.release-version != ''/, 'Ubuntu packages must build for releases only');
 for (const [file, job] of [['upstream-tracking.yml', 'track'], ['usce-agents.yml', 'publish']]) {
   assert(workflow(file).includes('  ' + job + ':\n    concurrency:\n      group: usce-pr-publication\n      cancel-in-progress: false\n      queue: max'), `${file}: bot publishers must share the publication lock`);
 }

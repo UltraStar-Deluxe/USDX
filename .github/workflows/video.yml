@@ -1,26 +1,7 @@
 name: Video backends
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "test/**"
-      - "configure.ac"
-      - "autogen.sh"
-      - "Makefile.in"
-      - "dists/autogen/**"
-      - ".github/workflows/video.yml"
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "src/**"
-      - "test/**"
-      - "configure.ac"
-      - "autogen.sh"
-      - "Makefile.in"
-      - "dists/autogen/**"
-      - ".github/workflows/video.yml"
+  workflow_call:
 
 permissions:
   contents: read

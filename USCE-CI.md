@@ -7,8 +7,10 @@ substitute for a passing USCE build.
 
 ## When builds run
 
-Code, build scripts, workflows and embedded build resources run all four platform
-builds. Documentation, repository banners and translation-only changes run
+Code, build scripts, workflows and embedded build resources run Windows, Linux
+AppImage and Apple Silicon macOS builds. Release candidates also build the Intel
+macOS DMG and Ubuntu 22.04 package, and run video tests with and without libmpv.
+Documentation, repository banners and translation-only changes run
 whitespace validation without starting platform builds or automation tests.
 We do not rebuild unchanged code on a daily schedule.
 

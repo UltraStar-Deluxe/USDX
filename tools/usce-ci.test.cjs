@@ -87,7 +87,7 @@ test('candidate publisher requires every platform and whitespace on the resolved
   const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/candidate-validation.yml'), 'utf8');
   const body = text.slice(text.lastIndexOf('          script: |') + '          script: |'.length)
     .split('\n').map(line => line.replace(/^            /, '')).join('\n');
-  const names = ['Build for Windows', 'Build for Linux', 'Build for MacOS (ARM)', 'Build for MacOS (x86)'];
+  const names = ['Build for Windows', 'Build for Linux', 'Build for MacOS (ARM)'];
   async function publish(results, lint = 'success', platform = 'success') {
     const statuses = [];
     const github = {paginate: async () => results, rest: {actions: {listJobsForWorkflowRun() {}},
@@ -141,10 +141,11 @@ test('macOS uses the upstream runner, targets and shared compiler cache', () => 
   const path = require('node:path');
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
   const mac = workflow.split('\n  build_mac:\n')[1].split('\n  build_linux:\n')[0];
-  assert.match(mac, /name: Build for MacOS \(\$\{\{ matrix\.cpu_filename \}\}\)/);
+  assert.match(mac, /name: Build for MacOS \(\$\{\{ matrix\.arch == 'arm64' && 'ARM' \|\| 'x86' \}\}\)/);
   assert.match(mac, /runs-on: macos-15\n/);
-  assert.match(mac, /arch: arm64\s+fpc_arch: aarch64\s+cpu_filename: ARM/);
-  assert.match(mac, /arch: x86_64\s+fpc_arch: x86_64\s+cpu_filename: x86/);
+  assert.match(mac, /inputs\.release-version != '' && '\["arm64","x86_64"\]' \|\| '\["arm64"\]'/);
+  assert.match(mac, /FPC_CPU_TARGET=aarch64.*\n.*MAC_ARTIFACT_ARCH=ARM/);
+  assert.match(mac, /FPC_CPU_TARGET=x86_64.*\n.*MAC_ARTIFACT_ARCH=x86/);
   assert.match(mac, /DEPLOYMENT_TARGET_ARM64: '11\.0'/);
   assert.match(mac, /DEPLOYMENT_TARGET_X86_64: '10\.15'/);
   assert.match(mac, /check-macos-targets\.py/);

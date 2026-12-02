@@ -207,18 +207,12 @@ jobs:
 
   build_mac:
     needs: resolve
-    name: Build for MacOS (${{ matrix.cpu_filename }})
+    name: Build for MacOS (${{ matrix.arch == 'arm64' && 'ARM' || 'x86' }})
     runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            fpc_arch: aarch64
-            cpu_filename: ARM
-          - arch: x86_64
-            fpc_arch: x86_64
-            cpu_filename: x86
+        arch: ${{ fromJSON(inputs.release-version != '' && '["arm64","x86_64"]' || '["arm64"]') }}
     env:
       USCE_RELEASE_VERSION: ${{ inputs.release-version }}
       USCE_BUILD_CHANNEL: development
@@ -242,8 +236,12 @@ jobs:
         run: |
           if [[ "${{ matrix.arch }}" == arm64 ]]; then
             echo "DEPLOYMENT_TARGET=$DEPLOYMENT_TARGET_ARM64" >> "$GITHUB_ENV"
+            echo "FPC_CPU_TARGET=aarch64" >> "$GITHUB_ENV"
+            echo "MAC_ARTIFACT_ARCH=ARM" >> "$GITHUB_ENV"
           else
             echo "DEPLOYMENT_TARGET=$DEPLOYMENT_TARGET_X86_64" >> "$GITHUB_ENV"
+            echo "FPC_CPU_TARGET=x86_64" >> "$GITHUB_ENV"
+            echo "MAC_ARTIFACT_ARCH=x86" >> "$GITHUB_ENV"
           fi
       - name: Cache Dependencies
         id: cache-dependencies
@@ -301,19 +299,19 @@ jobs:
       - name: Configure Project
         run: |
           PKG_CONFIG_LIBDIR="$MAC_PREFIX/lib/pkgconfig" CMAKE_PREFIX="$MAC_PREFIX" \
-            ./configure --with-fpc="$GITHUB_WORKSPACE/fpc/bin" --with-fpc-cpu-target="${{ matrix.fpc_arch }}" \
+            ./configure --with-fpc="$GITHUB_WORKSPACE/fpc/bin" --with-fpc-cpu-target="$FPC_CPU_TARGET" \
               --with-macos-deployment-target="$DEPLOYMENT_TARGET" --with-opencv-cxx-api --with-libprojectM
       - name: Build
         run: make USCE_THEMES_DIR=".release-themes/bundle" macos-dmg
       - name: Verify packaged Mach-O targets
         run: python3 tools/check-macos-targets.py "UltraStar Community Edition.app" "${{ matrix.arch }}" "$DEPLOYMENT_TARGET"
       - name: Rename DMG
-        run: mv "UltraStar Community Edition.dmg" "USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg"
+        run: mv "UltraStar Community Edition.dmg" "USCE-mac-$MAC_ARTIFACT_ARCH-$versionName.dmg"
       - name: Upload Image Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}
-          path: USCE-mac-${{ matrix.cpu_filename }}-${{ env.versionName }}.dmg
+          name: USCE-mac-${{ env.MAC_ARTIFACT_ARCH }}-${{ env.versionName }}
+          path: USCE-mac-${{ env.MAC_ARTIFACT_ARCH }}-${{ env.versionName }}.dmg
           if-no-files-found: error
           retention-days: 7
   build_linux:
@@ -381,6 +379,7 @@ jobs:
 
   build_deb:
     needs: resolve
+    if: inputs.release-version != ''
     name: Build Ubuntu 22.04 package (amd64)
     runs-on: ubuntu-22.04
     env:
