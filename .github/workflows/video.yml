@@ -2,6 +2,23 @@ name: Video backends
 
 on:
   workflow_call:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/video.yml"
+      - "autogen.sh"
+      - "configure.ac"
+      - "dists/autogen/**"
+      - "Makefile.in"
+      - "src/Makefile.in"
+      - "src/media/**"
+      - "src/base/UGraphic*.pas"
+      - "src/base/URenderer*.pas"
+      - "src/lib/ffmpeg-*/**"
+      - "src/lib/mpv/**"
+      - "src/menu/UMenuBackground*.pas"
+      - "test/Video*"
+      - "test/run-video-smoke.py"
 
 permissions:
   contents: read

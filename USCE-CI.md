@@ -11,6 +11,8 @@ Code, build scripts, workflows and embedded build resources run Windows, Linux
 AppImage and Apple Silicon macOS builds. The Linux build runs the video clock
 unit test. Release candidates also build the Intel macOS DMG and Ubuntu 22.04
 package, and run video rendering and playback tests with and without libmpv.
+Pull requests also run both video configurations when they change media,
+rendering, video tests or the build files those tests use.
 Documentation, repository banners and translation-only changes run
 whitespace validation without starting platform builds or automation tests.
 We do not rebuild unchanged code on a daily schedule.

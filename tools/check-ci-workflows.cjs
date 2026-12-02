@@ -22,7 +22,17 @@ assert(!workflow('candidate-validation.yml').includes('pull_request:'), 'Candida
 assert(workflow('candidate-validation.yml').includes('use-caches: false'), 'Candidates must not use shared caches');
 assert(workflow('platform-builds.yml').includes("process.env.USE_CACHES !== 'false'"), 'Candidate cache isolation guard missing');
 assert(workflow('platform-builds.yml').includes("context.ref !== 'refs/tags/ci-validation-v4'"), 'Protected candidate tag guard missing');
-assert.match(workflow('video.yml'), /^on:\n  workflow_call:\n\npermissions:/m, 'Video validation must run as a reusable workflow only');
+const videoTriggers = /^on:\n  workflow_call:\n  pull_request:\n    types: \[opened, synchronize, reopened, ready_for_review\]\n    paths:\n((?:      - "[^"\n]+"\n)+)\npermissions:/m.exec(workflow('video.yml'));
+assert(videoTriggers, 'Video validation must run on filtered PRs and by reusable workflow call');
+const videoPaths = [...videoTriggers[1].matchAll(/"([^"]+)"/g)].map(([, pattern]) => pattern);
+const {selected} = require('./usce-ci.cjs');
+for (const file of ['src/media/UVideo_MPV.pas', 'src/base/URenderer_OpenGL.pas',
+  'test/VideoSmoke.inc', 'test/run-video-smoke.py', '.github/workflows/video.yml']) {
+  assert(selected(file, videoPaths), `Video validation must run for ${file}`);
+}
+for (const file of ['src/base/UParty.pas', 'game/languages/English.ini', 'README.md']) {
+  assert(!selected(file, videoPaths), `Video validation must skip unrelated changes to ${file}`);
+}
 assert.match(workflow('release-candidate.yml'), /  video:\n    needs: plan\n    if: needs\.plan\.outputs\.version != ''\n    uses: \.\/\.github\/workflows\/video\.yml/, 'Release candidates must validate both video backends');
 assert.match(workflow('release-candidate.yml'), /  draft:\n    needs: \[plan, build, video\]/, 'A release draft must wait for video validation');
 assert.match(workflow('platform-builds.yml'), /  build_deb:\n    needs: resolve\n    if: inputs\.release-version != ''/, 'Ubuntu packages must build for releases only');
