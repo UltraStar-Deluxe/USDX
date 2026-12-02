@@ -113,6 +113,21 @@ Pull requests that change the ARM workflow also validate it on that runner.
 The archive is available with the workflow run while ARM packaging is being
 validated for releases.
 
+On Ubuntu 24.04 ARM64, download and unzip the `USCE-linux-arm64` workflow
+artifact. Install the runtime packages, then extract the archive with these
+commands:
+
+```sh
+sudo apt install libsqlite3-0 libsdl2-2.0-0 libsdl2-image-2.0-0 libfreetype6 \
+  libportaudio2 libavcodec60 libavformat60 libavutil58 libswresample4 libswscale7 \
+  liblua5.4-0 libx11-6
+sudo tar --no-overwrite-dir -xzf USCE-linux-arm64.tar.gz -C /
+usce
+```
+
+The archive installs the game at `/usr/bin/usce` and its data at
+`/usr/share/usce`.
+
 ## Flatpak packaging
 
 The [USCE Flatpak test bundle](dists/flatpak/README.md) builds the checked-out

@@ -18,6 +18,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Install packaged build dependencies
         run: |
@@ -56,7 +57,7 @@ jobs:
           install -m 644 COPYRIGHT.txt arm64-package/usr/share/usce/
           test -f arm64-package/usr/share/usce/runtime/native-licenses.txt
           test -f arm64-package/usr/share/usce/themes/Modern.ini
-          tar -C arm64-package -czf USCE-linux-arm64.tar.gz .
+          tar --owner=0 --group=0 --numeric-owner -C arm64-package -czf USCE-linux-arm64.tar.gz usr
       - name: Upload ARM64 installation tree
         uses: actions/upload-artifact@v6
         with:
