@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential automake autoconf libtool pkg-config \
+            build-essential automake autoconf libtool pkg-config cmake ninja-build python3 libssl-dev \
             fp-compiler fp-units-fcl fp-units-gfx fp-units-multimedia \
             libsdl2-dev libsdl2-image-dev libavcodec-dev libavformat-dev \
             libavutil-dev libswresample-dev libswscale-dev \
@@ -34,19 +34,27 @@ jobs:
           ./autogen.sh
           ./configure --prefix=/usr --without-opencv
           make -j2
+      - name: Build and test the native phone audio receiver
+        run: |
+          cmake -S native/phone-audio -B build/phone-audio -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/phone-audio --parallel 2
+          ctest --test-dir build/phone-audio --output-on-failure
+          python3 tools/stage-phone-audio.py --platform linux --openssl-license /usr/share/doc/libssl-dev/copyright
       - name: Stage and verify ARM64 installation tree
         run: |
           make install DESTDIR="$PWD/arm64-package"
-          executable=arm64-package/usr/bin/usce
-          test -x "$executable"
-          LC_ALL=C readelf -h "$executable" | grep -Eq 'Machine:[[:space:]]+AArch64$'
-          linkage=$(ldd "$executable")
-          printf '%s\n' "$linkage"
-          if [[ "$linkage" == *'not found'* ]]; then
-            echo 'The ARM64 executable has unresolved linked libraries.' >&2
-            exit 1
-          fi
+          test -x arm64-package/usr/bin/usce
+          for binary in arm64-package/usr/bin/{usce,libusce-phone-audio.so}; do
+            LC_ALL=C readelf -h "$binary" | grep -Eq 'Machine:[[:space:]]+AArch64$'
+            linkage=$(ldd "$binary")
+            printf '%s\n' "$linkage"
+            if [[ "$linkage" == *'not found'* ]]; then
+              echo "$binary has unresolved linked libraries." >&2
+              exit 1
+            fi
+          done
           install -m 644 COPYRIGHT.txt arm64-package/usr/share/usce/
+          test -f arm64-package/usr/share/usce/runtime/native-licenses.txt
           test -f arm64-package/usr/share/usce/themes/Modern.ini
           tar -C arm64-package -czf USCE-linux-arm64.tar.gz .
       - name: Upload ARM64 installation tree
