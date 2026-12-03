@@ -178,7 +178,7 @@ else
   PFLAGS_CPU=-P$PPC_CPU
 fi
 
-if test -n "$MACOS_DEPLOYMENT_TARGET"  && test "x$FPC_PLATFORM" != "xdarwin"; then
+if test -n "$MACOS_DEPLOYMENT_TARGET" && test "x$FPC_PLATFORM" != "xdarwin"; then
   AC_MSG_ERROR([--with-macos-deployment-target option is only available on Mac])
 fi
 
@@ -289,7 +289,7 @@ AC_SUBST(PFLAGS_EXTRA)
 AC_SUBST(PFLAGS_DEBUG)
 AC_SUBST(PFLAGS_RELEASE)
 AC_SUBST(PFLAGS_CPU)
-if test x$FPC_PLATFORM = xdarwin; then
+if test "x$FPC_PLATFORM = xdarwin" && test -n "$MACOS_DEPLOYMENT_TARGET"; then
   AC_SUBST(PFLAGS_MACOS_DEPLOYMENT_TARGET, -WM$MACOS_DEPLOYMENT_TARGET)
 fi
 
