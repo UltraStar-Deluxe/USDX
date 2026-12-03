@@ -1703,6 +1703,9 @@ begin
             PlaylistMedley.Stats[len].Player[I].ScoreGolden / len);
         end;
 
+        for I := 0 to num - 1 do
+          Player[I] := PlaylistMedley.Stats[len].Player[I];
+
         Party.CallAfterSing;
         FadeOut:=true;
       end;

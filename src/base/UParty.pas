@@ -828,6 +828,11 @@ begin
     ExecuteDefault := true
   else if (CurRound >= 0) then
   begin
+    if bPartyGame and (ScreenSong.Mode = smMedley) then
+      ScreenSong.Mode := smPartyClassic;
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+
     // we set screen song to party mode
     // plugin should not have to do this if it
     // don't want default procedure to be executed

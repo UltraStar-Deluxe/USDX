@@ -102,6 +102,7 @@ type
       TextYear:     integer;
 
       MakeMedley:   boolean;
+      PartyMedleySelection: boolean;
 
       //Video Icon Mod
       VideoIcon: cardinal;
@@ -317,6 +318,7 @@ type
       //Medley
       function  EnsureMedleyData(SongIndex: integer; MinSource: TMedleySource): boolean;
       procedure StartMedley(NumSongs: integer; MinSource: TMedleySource);
+      function  StartPartyMedley(NumSongs: integer; IncludeCurrent: boolean): boolean;
       function  getVisibleMedleyArr(MinSource: TMedleySource): TVisArr;
 
       procedure ColorDuetNameSingers;
@@ -390,6 +392,71 @@ begin
   end;
 
   Result := CatSongs.Song[SongIndex].Medley.Source >= MinSource;
+end;
+
+function TScreenSong.StartPartyMedley(NumSongs: integer; IncludeCurrent: boolean): boolean;
+var
+  Candidates: TVisArr;
+  Songs: TVisArr;
+  I, CandidateIndex, SongIndex: integer;
+begin
+  Result := false;
+  if NumSongs <= 0 then
+    Exit;
+
+  SetLength(Songs, 0);
+  if IncludeCurrent then
+  begin
+    if not EnsureMedleyData(Interaction, msCalculated) then
+    begin
+      ScreenPopupError.ShowPopup(Language.Translate('PARTY_MEDLEY_NOT_ENOUGH_SONGS'));
+      Exit;
+    end;
+
+    SetLength(Songs, 1);
+    Songs[0] := Interaction;
+  end;
+
+  SetLength(Candidates, 0);
+  for I := 0 to High(CatSongs.Song) do
+  begin
+    if CatSongs.Song[I].Main or not CatSongs.Song[I].Visible then
+      Continue;
+    if IncludeCurrent and (I = Interaction) then
+      Continue;
+    SetLength(Candidates, Length(Candidates) + 1);
+    Candidates[High(Candidates)] := I;
+  end;
+
+  while (Length(Songs) < NumSongs) and (Length(Candidates) > 0) do
+  begin
+    CandidateIndex := Random(Length(Candidates));
+    SongIndex := Candidates[CandidateIndex];
+    Candidates[CandidateIndex] := Candidates[High(Candidates)];
+    SetLength(Candidates, Length(Candidates) - 1);
+
+    if EnsureMedleyData(SongIndex, msCalculated) then
+    begin
+      SetLength(Songs, Length(Songs) + 1);
+      Songs[High(Songs)] := SongIndex;
+    end;
+  end;
+
+  if Length(Songs) <> NumSongs then
+  begin
+    ScreenPopupError.ShowPopup(Language.Translate('PARTY_MEDLEY_NOT_ENOUGH_SONGS'));
+    Exit;
+  end;
+
+  PlaylistMedley.Song := Songs;
+  PlaylistMedley.NumMedleySongs := Length(Songs);
+  PlaylistMedley.CurrentMedleySong := 0;
+  MakeMedley := false;
+  PartyMedleySelection := false;
+  Mode := smMedley;
+  StopMusicPreview();
+  FadeTo(@ScreenSing);
+  Result := true;
 end;
 
 function TScreenSong.FreeListMode: boolean;
@@ -1404,7 +1471,9 @@ begin
               else
                 if (Mode = smPartyClassic) then //PartyMode -> Show Menu
                 begin
-                  if (Ini.PartyPopup = 1) then
+                  if PartyMedleySelection and MakeMedley then
+                    ScreenSongMenu.MenuShow(SM_Medley)
+                  else if (Ini.PartyPopup = 1) then
                     ScreenSongMenu.MenuShow(SM_Party_Main)
                   else
                     Party.CallAfterSongSelect;
@@ -1412,7 +1481,10 @@ begin
 
                 if (Mode = smPartyFree) then
                 begin
-                  Party.CallAfterSongSelect;
+                  if PartyMedleySelection and MakeMedley then
+                    ScreenSongMenu.MenuShow(SM_Medley)
+                  else
+                    Party.CallAfterSongSelect;
                 end;
 
                 if (Mode = smPartyTournament) then
@@ -3073,7 +3145,7 @@ begin
 
   // reset Medley-Playlist
   SetLength(PlaylistMedley.Song, 0);
-  MakeMedley := false;
+  MakeMedley := PartyMedleySelection;
 
   if Mode = smMedley then
     Mode := smNormal;
@@ -4501,7 +4573,7 @@ begin
   end
   else if MakeMedley then
   begin
-    if EnsureMedleyData(Interaction, MinSource) then
+    if not SongAdded(Interaction) and EnsureMedleyData(Interaction, MinSource) then
     begin
       AddSong(Interaction);
       PlaylistMedley.NumMedleySongs := Length(PlaylistMedley.Song);
