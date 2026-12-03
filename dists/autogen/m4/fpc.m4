@@ -227,20 +227,21 @@ fi
 # So we will try to find a workaround here.
 # See http://bugs.freepascal.org/view.php?id=11563
 
-AC_CACHE_CHECK([whether FPC supports -k"-z noexecstack"], ac_cv_prog_ppc_noexecstack,
-[
-    AC_PROG_FPC_CHECK([ac_cv_prog_ppc_noexecstack], [-k"-z noexecstack"], [$SIMPLE_PROGRAM])
-])
-if test x$enable_noexecstack = xyes; then
-    if test x$ac_cv_prog_ppc_noexecstack = xyes; then
-        PFLAGS_EXTRA="$PFLAGS_EXTRA -k\"-z noexecstack\""
-    fi
+if test "x$FPC_PLATFORM" != "xdarwin" && test "x$FPC_PLATFORM" != "xwin32" && test "x$FPC_PLATFORM" != "xwin64"; then
+  AC_CACHE_CHECK([whether FPC supports -k"-z noexecstack"], ac_cv_prog_ppc_noexecstack,
+  [
+      AC_PROG_FPC_CHECK([ac_cv_prog_ppc_noexecstack], [-k"-z noexecstack"], [$SIMPLE_PROGRAM])
+  ])
+  if test x$enable_noexecstack = xyes; then
+      if test x$ac_cv_prog_ppc_noexecstack = xyes; then
+          PFLAGS_EXTRA="$PFLAGS_EXTRA -k\"-z noexecstack\""
+      fi
+  fi
+  AC_CACHE_CHECK([whether FPC supports -k"--copy-dt-needed-entries"], ac_cv_prog_ppc_copy_dt_needed_entries,
+  [
+      AC_PROG_FPC_CHECK([ac_cv_prog_ppc_copy_dt_needed_entries], [-k"--copy-dt-needed-entries"], [$SIMPLE_PROGRAM])
+  ])
 fi
-
-AC_CACHE_CHECK([whether FPC supports -k"--copy-dt-needed-entries"], ac_cv_prog_ppc_copy_dt_needed_entries,
-[
-    AC_PROG_FPC_CHECK([ac_cv_prog_ppc_copy_dt_needed_entries], [-k"--copy-dt-needed-entries"], [$SIMPLE_PROGRAM])
-])
 
 # The new i386 ELF ABI wants the first argument on the stack to be aligned to 16 bytes.
 # See https://www.uclibc.org/docs/psABI-i386.pdf section 2.2.2.
