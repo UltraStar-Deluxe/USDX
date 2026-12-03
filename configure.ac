@@ -560,9 +560,6 @@ else
 fi
 AC_CONFIG_FILES([src/$CONFIG_INC_NAME:src/config.inc.in])
 
-if [[ x$libprojectM_USE_CWRAPPER = xyes ]]; then
-    AC_CONFIG_FILES([src/lib/projectM/cwrapper/Makefile])
-fi
 if [[ x$opencv_USE_CWRAPPER = xyes ]]; then
     AC_CONFIG_FILES([src/lib/openCV3/Makefile])
 fi
