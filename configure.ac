@@ -219,7 +219,7 @@ fi
 # check for libraries
 # -----------------------------------------
 if [[ x$is_windows == xyes ]]; then
-    PKG_CONFIG_PATH=$PKG_CONFIG_PATH:dists/windows/prefix/$(uname -m)/lib/pkgconfig
+    PKG_CONFIG_PATH=dists/windows/prefix/$(uname -m)/lib/pkgconfig:$PKG_CONFIG_PATH
     CMAKE_PREFIX=dists/windows/prefix/$(uname -m)
 fi
 
