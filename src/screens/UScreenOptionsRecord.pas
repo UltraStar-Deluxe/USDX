@@ -52,12 +52,6 @@ type
     Time: cardinal;
   end;
 
-  TVolumeMeter = class(ISimpleMenuWidget)
-    public
-      constructor Create(PosX, PosY, Width, Height: single);
-      procedure Draw; override;
-  end;
-
   TVUMeter = class(ISimpleMenuWidget)
     private
       procedure DrawMeter;
@@ -76,12 +70,10 @@ type
       CurrentChannel: array of integer;
 
       // string arrays for select-slide options
-      InputSourceNames: array of UTF8String;
       InputDeviceNames: array of UTF8String;
       SelectChannelOptions: array of UTF8String;
 
       // indices for widget-updates
-      SelectInputSourceID: integer;
       SelectChannelID: integer;
       SelectAssigneeID: integer;
       SelectThresholdID: integer;
@@ -92,23 +84,17 @@ type
       // dummy data for non-available channels
       ChannelToPlayerMapDummy: integer;
 
-      // Device source volume
-      NextVolumePollTime: cardinal;
-
-      VolumeMeter: TVolumeMeter;
       VUMeter: TVUMeter;
 
       procedure StartPreview;
       procedure StopPreview;
       procedure UpdateInputDevice;
       function ValidateSettings: boolean;
-      procedure ChangeVolume(VolumeChange: single);
 
     protected
       PreviewChannel: TCaptureBuffer;
       ChannelPeak: TPeakInfo;
       State: TDrawState;
-      SourceVolume: single;
 
       procedure LoadWidgets; override;
 
@@ -128,7 +114,6 @@ const
   BarHeight  = 11.0; // height of each bar (volume/vu-meter/pitch)
   BarUpperSpacing = 1.0;  // spacing between a bar-area and the previous widget
   BarLowerSpacing = 7.0;  // spacing between a bar-area and the next widget
-  SourceBarsTotalHeight = BarHeight + BarUpperSpacing + BarLowerSpacing;
   ChannelBarsTotalHeight = 2*BarHeight + BarUpperSpacing + BarLowerSpacing;
 
 const
@@ -158,89 +143,12 @@ uses
 type
   InteractionID = (
     iCardSlide,
-    iInputSlide,
     iChannelSlide,
     iAssigneeSlide,
     iThresholdSlide,
     iMicBoostSlide,
     iBackButton
   );
-
-constructor TVolumeMeter.Create(PosX, PosY, Width, Height: single);
-begin
-  inherited;
-end;
-
-procedure TVolumeMeter.Draw;
-var
-  x1, y1, x2, y2: single;
-  VolBarInnerWidth: integer;
-  Volume: single;
-  QuadList: TQuadList;
-const
-  VolBarInnerHSpacing = 2;
-  VolBarInnerVSpacing = 1;
-begin
-  SetLength(QuadList, 2);
-
-  // coordinates for black rect
-  x1 := PosX;
-  y1 := PosY;
-  x2 := x1 + Width;
-  y2 := y1 + Height;
-
-  // draw black background-rect
-  with QuadList[0] do
-  begin
-    X := x1;
-    Y := y1;
-    Z := 0;
-    W := Width;
-    H := Height;
-    ColR := 0;
-    ColG := 0;
-    ColB := 0;
-    Alpha := 0.8;
-    Gradient := gdNone;
-  end;
-
-  VolBarInnerWidth := Trunc(Width - 2*VolBarInnerHSpacing);
-
-  // TODO: if no volume is available, show some info (a blue bar maybe)
-  if (ScreenOptionsRecord.SourceVolume >= 0) then
-    Volume := ScreenOptionsRecord.SourceVolume
-  else
-    Volume := 0;
-
-  // coordinates for first half of the volume bar
-  x1 := PosX + VolBarInnerHSpacing;
-  x2 := x1 + VolBarInnerWidth * Volume;
-  y1 := y1 + VolBarInnerVSpacing;
-  y2 := y2 - VolBarInnerVSpacing;
-
-  with QuadList[1] do
-  begin
-    X := x1;
-    Y := y1;
-    Z := 0;
-    W := x2 - x1;
-    H := y2 - y1;
-    Gradient := gdHorizontal;
-
-    // left color
-    ColR := 0.4;
-    ColG := 0.3;
-    ColB := 0.3;
-    Alpha := 1;
-
-    // right color
-    ColR2 := 1;
-    ColG2 := 0.1;
-    ColB2 := 0.1;
-    Alpha2 := 1;
-  end;
-  Renderer.DrawQuads(QuadList);
-end;
 
 constructor TVUMeter.Create(PosX, PosY, Width, Height: single);
 begin
@@ -563,18 +471,6 @@ begin
           Result := false;
           Exit;
         end;
-      SDLK_PLUS:
-        begin
-          // FIXME: add a nice volume-slider instead
-          // or at least provide visualization and acceleration if the user holds the key pressed.
-          ChangeVolume(0.02);
-        end;
-      SDLK_MINUS:
-        begin
-          // FIXME: add a nice volume-slider instead
-          // or at least provide visualization and acceleration if the user holds the key pressed.
-          ChangeVolume(-0.02);
-        end;
       SDLK_T:
         begin
           if ((SDL_GetModState() and KMOD_SHIFT) <> 0) then
@@ -674,7 +570,6 @@ end;
 
 procedure TScreenOptionsRecord.UpdateInputDevice;
 var
-  SourceIndex: integer;
   InputDevice: TAudioInputDevice;
   InputDeviceCfg: PInputDeviceConfig;
   ChannelIndex: integer;
@@ -692,14 +587,6 @@ begin
   begin
     InputDevice := AudioInputProcessor.DeviceList[CurrentDeviceIndex];
     InputDeviceCfg := @Ini.InputDeviceConfig[InputDevice.CfgIndex];
-
-    // update source-selection slider
-    SetLength(InputSourceNames, Length(InputDevice.Source));
-    for SourceIndex := 0 to High(InputDevice.Source) do
-    begin
-      InputSourceNames[SourceIndex] := InputDevice.Source[SourceIndex].Name;
-    end;
-    UpdateSelectSlideOptions(SelectInputSourceID, InputSourceNames, InputDeviceCfg.Input);
 
     SetLength(SelectChannelOptions, InputDevice.AudioFormat.Channels);
     for ChannelIndex := 0 to InputDevice.AudioFormat.Channels-1 do
@@ -737,36 +624,10 @@ end;
 
 destructor TScreenOptionsRecord.Destroy;
 begin
-  VolumeMeter.Free;
   VUMeter.Free;
   StopPreview;
   PreviewChannel.Free;
   inherited;
-end;
-
-procedure TScreenOptionsRecord.ChangeVolume(VolumeChange: single);
-var
-  InputDevice: TAudioInputDevice;
-  Volume: single;
-begin
-  // validate CurrentDeviceIndex
-  if ((CurrentDeviceIndex < 0) or
-      (CurrentDeviceIndex > High(AudioInputProcessor.DeviceList))) then
-  begin
-    Exit;
-  end;
-
-  InputDevice := AudioInputProcessor.DeviceList[CurrentDeviceIndex];
-  if not assigned(InputDevice) then
-    Exit;
-
-  // set new volume
-  Volume := InputDevice.GetVolume() + VolumeChange;
-  InputDevice.SetVolume(Volume);
-  //DebugWriteln('Volume: ' + floattostr(InputDevice.GetVolume));
-
-  // volume must be polled again 
-  NextVolumePollTime := 0;
 end;
 
 procedure TScreenOptionsRecord.OnShow;
@@ -813,9 +674,6 @@ begin
     FillChar(ChannelPeak, SizeOf(TPeakInfo), 0);
     Device.Start();
     PreviewDeviceIndex := CurrentDeviceIndex;
-
-    // volume must be polled again
-    NextVolumePollTime := 0;
   end;
 end;
 
@@ -847,13 +705,6 @@ begin
     Device := AudioInputProcessor.DeviceList[PreviewDeviceIndex];
     DeviceCfg := @Ini.InputDeviceConfig[Device.CfgIndex];
 
-    // update source volume
-    if (SDL_GetTicks() >= NextVolumePollTime) then
-    begin
-      NextVolumePollTime := SDL_GetTicks() + 500; // next poll in 500ms
-      SourceVolume := Device.GetVolume();
-    end;
-
     ChannelIndex := CurrentChannel[CurrentDeviceIndex];
 
     // load player color mapped to current input channel
@@ -880,7 +731,6 @@ end;
 procedure TScreenOptionsRecord.LoadWidgets;
 var
   DeviceIndex:  integer;
-  SourceIndex:  integer;
   ChannelIndex: integer;
   InputDevice: TAudioInputDevice;
   InputDeviceCfg: PInputDeviceConfig;
@@ -914,21 +764,6 @@ begin
 
     // add device-selection slider (InteractionID: 0)
     AddSelectSlide('SING_OPTIONS_RECORD_CARD', CurrentDeviceIndex, InputDeviceNames);
-
-    // init source-selection slider
-    SetLength(InputSourceNames, Length(InputDevice.Source));
-    for SourceIndex := 0 to High(InputDevice.Source) do
-      InputSourceNames[SourceIndex] := InputDevice.Source[SourceIndex].Name;
-
-    // add source-selection slider (InteractionID: 1)
-    SelectInputSourceID := AddSelectSlide('SING_OPTIONS_RECORD_INPUT', InputDeviceCfg.Input, InputSourceNames);
-
-    YNextWidget := Round(SelectsS[SelectInputSourceID].Y + SelectsS[SelectInputSourceID].H + BarUpperSpacing);
-    VolumeMeter := TVolumeMeter.Create(SelectsS[SelectInputSourceID].TextureSBG.X, YNextWidget, SelectsS[SelectInputSourceID].TextureSBG.W, BarHeight);
-    YNextWidget := Round(VolumeMeter.Y + VolumeMeter.H + BarLowerSpacing);
-    NumWidgets := Length(Widgets);
-    SetLength(Widgets, NumWidgets + 1);
-    Widgets[NumWidgets] := VolumeMeter;
 
     // compute list of selectable channels
     SetLength(SelectChannelOptions, InputDevice.AudioFormat.Channels);

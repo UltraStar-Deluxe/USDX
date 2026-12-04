@@ -109,7 +109,6 @@ procedure SetDefaultNumericLocale();
 
 {$IFNDEF MSWINDOWS}
 procedure ZeroMemory(Destination: pointer; Length: dword);
-function MakeLong(a, b: word): longint;
 {$ENDIF}
 
 // A stable alternative to TList.Sort() (use TList.Sort() if applicable, see below)
@@ -390,12 +389,6 @@ procedure ZeroMemory(Destination: pointer; Length: dword);
 begin
   FillChar(Destination^, Length, 0);
 end;
-
-function MakeLong(A, B: word): longint;
-begin
-  Result := (LongInt(B) shl 16) + A;
-end;
-
 {$ENDIF}
 
 {$IFDEF FPC}

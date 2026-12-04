@@ -62,8 +62,6 @@ type
       function Start(): boolean; override;
       function Stop():  boolean; override;
 
-      function GetVolume(): single;        override;
-      procedure SetVolume(Volume: single); override;
   end;
 
 procedure MicrophoneCallback(inputDevice: TSDLInputDevice; input: pointer; len: cint); cdecl;
@@ -470,15 +468,6 @@ begin
       TSDLInputDevice(Device).Removed := true;
 end;
 
-function TSDLInputDevice.GetVolume(): single;
-begin
-  Result := 0;
-end;
-
-procedure TSDLInputDevice.SetVolume(Volume: single);
-begin
-end;
-
 function TAudioInput_SDL.GetName: String;
 begin
   Result := 'SDL';
@@ -574,10 +563,6 @@ begin
     device.USBInstance := Instance;
     device.CaptureSerial := Serial;
 
-    device.MicSource := -1;
-    device.SourceRestore := -1;
-    SetLength(device.Source, 1);
-    device.Source[0].Name := DEFAULT_SOURCE_NAME;
 
     // create audio-format info and resize capture-buffer array
     device.AudioFormat := TAudioFormatInfo.Create(

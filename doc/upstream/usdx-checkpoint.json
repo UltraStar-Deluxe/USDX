@@ -3,7 +3,7 @@
   "branch": "master",
   "from": "fee9c5303d00a4652dcccc640251ba9f5d050458",
   "sha": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
-  "meaning": "Assessed upstream tip, not a claim that changes have been incorporated",
+  "meaning": "Adopted the USDX audio cleanup while retaining USCE release metadata, microphone reconnect, and channel controls",
   "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/fee9c5303d00a4652dcccc640251ba9f5d050458...a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
   "commits": [
     {
