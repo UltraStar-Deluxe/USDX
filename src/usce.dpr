@@ -275,6 +275,9 @@ uses
   UUSBCaptureIdentity      in 'media\UUSBCaptureIdentity.pas',
 {$ENDIF}
 {$IFDEF UseSDLInput}
+  {$IFDEF MSWINDOWS}
+  UWindowsCaptureIdentity   in 'media\UWindowsCaptureIdentity.pas',
+  {$ENDIF}
   UAudioInput_SDL           in 'media\UAudioInput_SDL.pas',
   UPulseCaptureIdentity    in 'media\UPulseCaptureIdentity.pas',
 {$ENDIF}

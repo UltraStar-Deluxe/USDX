@@ -193,6 +193,7 @@ task_libwebp() {
 
 task_sdl2() {
 	start_build SDL2 || return 0
+	/usr/bin/patch -p1 < "$root/sdl2-wasapi-capture-endpoint.patch"
 	cmake -S . -B build \
 		"${CMAKE_DEFAULT_OPTIONS[@]}" \
 		-DSDL2_DISABLE_SDL2MAIN=ON \
