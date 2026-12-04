@@ -443,7 +443,7 @@ const
   IHexGrayColor: array[0..9] of UTF8String = ('000000', '202020', '404040', '606060', '808080', 'A0A0A0', 'C0C0C0', 'D6D6D6', 'FFFFFF', '');
   IHexOColor:    array[0..2] of UTF8String = ('000000', 'FFFFFF', '');
 
-  IColor:         array[0..8] of UTF8String = ('Blue', 'Green', 'Pink', 'Red', 'Violet', 'Orange', 'Yellow', 'Brown', 'Black');
+  IColor:         array[0..9] of UTF8String = ('Blue', 'Green', 'Pink', 'Red', 'Violet', 'Orange', 'Yellow', 'Brown', 'Black', 'Teal');
 
   // Advanced
   ILoadAnimation: array[0..1] of UTF8String = ('Off', 'On');
@@ -538,7 +538,7 @@ var
   ILyricsStyleTranslated:      array[0..2] of UTF8String = ('Regular', 'Bold', 'Outline');
   ILyricsEffectTranslated:     array[0..4] of UTF8String = ('Simple', 'Zoom', 'Slide', 'Ball', 'Shift');
   INoteLinesTranslated:        array[0..1] of UTF8String = ('Off', 'On');
-  IColorTranslated:            array[0..8] of UTF8String = ('Blue', 'Green', 'Pink', 'Red', 'Violet', 'Orange', 'Yellow', 'Brown', 'Black');
+  IColorTranslated:            array[0..9] of UTF8String = ('Blue', 'Green', 'Pink', 'Red', 'Violet', 'Orange', 'Yellow', 'Brown', 'Black', 'Teal');
   IPlayerColorTranslated:      TUTF8StringArray;
 
   // for lyric colors
@@ -1053,6 +1053,7 @@ begin
   IColorTranslated[6] := ULanguage.Language.Translate('OPTION_VALUE_YELLOW');
   IColorTranslated[7] := ULanguage.Language.Translate('OPTION_VALUE_BROWN');
   IColorTranslated[8] := ULanguage.Language.Translate('OPTION_VALUE_BLACK');
+  IColorTranslated[9] := ULanguage.Language.Translate('OPTION_VALUE_TEAL');
 
   for I := 0 to High(BasePlayerColorNames) do
     BasePlayerColorNames[I] := ULanguage.Language.Translate(PLAYER_COLOR_TRANSLATION_KEYS[I]);

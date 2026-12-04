@@ -4488,6 +4488,12 @@ begin
           Result.G := 0;
           Result.B := 0;
         end;
+    9:  begin
+          // teal
+          Result.R := 24/255;
+          Result.G := 84/255;
+          Result.B := 77/255;
+        end;
     else
         begin
           // blue
