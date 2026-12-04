@@ -173,6 +173,8 @@
 ;TODO: SING_OPTIONS_RECORD_CHANNEL=Channel
 ;TODO: SING_OPTIONS_RECORD_NOONE=None
 ;TODO: SING_OPTIONS_RECORD_ASSIGNEE=Assigned Player
+;TODO: SING_OPTIONS_RECORD_AUDIO_INPUT=Audio input
+;TODO: SING_OPTIONS_RECORD_NO_DEVICE=No microphone found
 
 ;TODO: SING_OPTIONS_ADVANCED_WHEREAMI=Tools » Options » Advanced
 ;TODO: SING_OPTIONS_ADVANCED_DESC=Advanced settings
@@ -510,6 +512,19 @@
 ;TODO: ERROR_PLAYER_DEVICE_ASSIGNMENT=Player %d is assigned to multiple microphones. Please check your record options
 ;TODO: ERROR_PLAYER_NO_DEVICE_ASSIGNMENT=Player %d is not assigned to a microphone. Please check your record options
 ;TODO: ERROR_SOFTWARE_RENDERING=You appear to be using software rendering OpenGL. Expect bad performance.
+
+;TODO: AUDIO_INPUT_NONE=none
+;TODO: AUDIO_INPUT_SWITCHING=Switching audio input ...
+;TODO: AUDIO_INPUT_ERROR_FALLBACK=Audio input "%s" failed: %s. Using "%s".
+;TODO: AUDIO_INPUT_ERROR_CRASHED=Audio input "%s" crashed or hung at the last start and was skipped. Using "%s".
+;TODO: AUDIO_INPUT_ERROR_SWITCH=Could not switch to "%s": %s. Using "%s".
+;TODO: AUDIO_INPUT_ERROR_NONE=No audio input could be started. Singing will not be scored.
+;TODO: AUDIO_INPUT_ERROR_DEVICE_START=Could not start microphone %s. Is another program using it?
+;TODO: AUDIO_INPUT_ERROR_NO_DEVICES=no microphone found
+;TODO: AUDIO_INPUT_ERROR_NO_ASIO_DRIVER=no ASIO driver installed
+;TODO: AUDIO_INPUT_ERROR_NOT_IN_BUILD=not in this version of USDX
+;TODO: AUDIO_INPUT_ERROR_HOSTAPI_MISSING=not available on this system
+;TODO: AUDIO_INPUT_ERROR_UNKNOWN=unknown error (see Error.log)
 
 ;TODO: SING_OPTIONS_NETWORK=Network
 ;TODO: SING_OPTIONS_NETWORK_WHEREAMI=Tools » Options » Network
