@@ -107,9 +107,8 @@ type
       procedure PlaySound(stream: TAudioPlaybackStream);
       procedure StopSound(stream: TAudioPlaybackStream);
 
-      function CreateVoiceStream(Channel: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
+      function CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
       function CreatePlaybackStreamForSource(SourceStream: TAudioSourceStream): TAudioPlaybackStream;
-      procedure CloseVoiceStream(var VoiceStream: TAudioVoiceStream);
     end;
 
     TVideo_Dummy = class( TInterfacedObject, IVideo )
@@ -384,7 +383,7 @@ procedure TAudio_Dummy.StopSound(stream: TAudioPlaybackStream);
 begin
 end;
 
-function TAudio_Dummy.CreateVoiceStream(Channel: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
+function TAudio_Dummy.CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
 begin
   Result := nil;
 end;
@@ -392,10 +391,6 @@ end;
 function TAudio_Dummy.CreatePlaybackStreamForSource(SourceStream: TAudioSourceStream): TAudioPlaybackStream;
 begin
   Result := nil;
-end;
-
-procedure TAudio_Dummy.CloseVoiceStream(var VoiceStream: TAudioVoiceStream);
-begin
 end;
 
 

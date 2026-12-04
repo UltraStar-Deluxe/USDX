@@ -120,18 +120,11 @@ const
   DEFAULT_SOURCE_NAME = '[Default]';
 
 type
-  TAudioInputSource = record
-    Name: UTF8String;
-  end;
-
   // soundcard input-devices information
   TAudioInputDevice = class
     public
       CfgIndex:      integer;   // index of this device in Ini.InputDeviceConfig
       Name:          UTF8String;    // soundcard name
-      Source:        array of TAudioInputSource; // soundcard input-sources
-      SourceRestore: integer;  // source-index that will be selected after capturing (-1: not detected)
-      MicSource:     integer;  // source-index of mic (-1: none detected)
 
       AudioFormat:     TAudioFormatInfo; // capture format info (e.g. 44.1kHz SInt16 stereo)
       CaptureChannel:  array of TCaptureBuffer; // sound-buffer references used for mono or stereo channel's capture data
@@ -145,9 +138,6 @@ type
       //function Close():   boolean; virtual; abstract;
       function Start():   boolean; virtual; abstract;
       function Stop():    boolean; virtual; abstract;
-
-      function GetVolume(): single;        virtual; abstract;
-      procedure SetVolume(Volume: single); virtual; abstract;
   end;
 
   TBooleanDynArray = array of boolean;
@@ -244,7 +234,6 @@ end;
 destructor TAudioInputDevice.Destroy;
 begin
   Stop();
-  Source := nil;
   CaptureChannel := nil;
   FreeAndNil(AudioFormat);
   inherited Destroy;
@@ -654,7 +643,7 @@ begin
   if (Ini.VoicePassthrough = 1) then
   begin
     // TODO: map odd players to the left and even players to the right speaker
-    fVoiceStream := AudioPlayback.CreateVoiceStream(CHANNELMAP_FRONT, fAudioFormat);
+    fVoiceStream := AudioPlayback.CreateVoiceStream(fAudioFormat);
   end;
 end;
 
@@ -740,7 +729,6 @@ begin
       device.CfgIndex := High(Ini.InputDeviceConfig);
 
       deviceCfg.Name := Trim(device.Name);
-      deviceCfg.Input := 0;
       deviceCfg.Latency := LATENCY_AUTODETECT;
 
       channelCount := device.AudioFormat.Channels;
@@ -863,7 +851,7 @@ end;
  *     Interleaved means that a right-channel sample follows a left-
  *     channel sample and vice versa (0:left[0],1:right[0],2:left[1],...).
  *   Length - number of bytes in Buffer
- *   Input - Soundcard-Input used for capture
+ *   InputDevice - device the data was captured from
  *}
 procedure TAudioInputProcessor.HandleMicrophoneData(Buffer: PByteArray; Size: integer; InputDevice: TAudioInputDevice);
 var

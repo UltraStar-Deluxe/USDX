@@ -197,11 +197,6 @@ const
     8         // asfDouble
   );
 
-const
-  CHANNELMAP_LEFT  = 1;
-  CHANNELMAP_RIGHT = 2;
-  CHANNELMAP_FRONT = CHANNELMAP_LEFT or CHANNELMAP_RIGHT;
-
 type
   TAudioFormatInfo = class
     private
@@ -345,7 +340,7 @@ type
       function GetSourceStream(): TAudioSourceStream;
 
       function GetReplayGainAdjustment(): single;
-      procedure SetReplayGainEnabled(RGEnabled: boolean); virtual;
+      procedure SetReplayGainEnabled(RGEnabled: boolean);
       function GetReplayGainEnabled(): boolean;
 
       property Status: TStreamStatus read GetStatus;
@@ -360,12 +355,11 @@ type
   TAudioVoiceStream = class(TAudioSourceStream)
     protected
       FormatInfo: TAudioFormatInfo;
-      ChannelMap: integer;
     public
       constructor Create;
       destructor Destroy; override;
 
-      function Open(ChannelMap: integer; FormatInfo: TAudioFormatInfo): boolean; virtual;
+      function Open(FormatInfo: TAudioFormatInfo): boolean; virtual;
       procedure Close(); override;
 
       procedure WriteData(Buffer: PByteArray; BufferSize: integer); virtual; abstract;
@@ -526,7 +520,7 @@ type
       function GetPCMData(var Data: TPCMData): Cardinal;
       function GetFormatInfo(): TAudioFormatInfo;
 
-      function CreateVoiceStream(ChannelMap: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
+      function CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
       function CreatePlaybackStreamForSource(SourceStream: TAudioSourceStream): TAudioPlaybackStream;
   end;
 
@@ -1510,9 +1504,8 @@ begin
   inherited;
 end;
 
-function TAudioVoiceStream.Open(ChannelMap: integer; FormatInfo: TAudioFormatInfo): boolean;
+function TAudioVoiceStream.Open(FormatInfo: TAudioFormatInfo): boolean;
 begin
-  Self.ChannelMap := ChannelMap;
   Self.FormatInfo := FormatInfo.Copy();
   // a voice stream is always mono, reassure the the format is correct
   Self.FormatInfo.Channels := 1;

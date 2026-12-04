@@ -46,14 +46,12 @@ type
       function Start(): boolean; override;
       function Stop():  boolean; override;
 
-      function GetVolume(): single;        override;
-      procedure SetVolume(Volume: single); override;
   end;
 
 const
   // Capture chunk size if the config has no Latency[] entry. SDL's own default
   // (2048 samples = 46 ms at 44.1 kHz) delays the newest mic data by up to that
-  // much; BASS used 20 ms.
+  // much; the former BASS backend used 20 ms.
   DEFAULT_CAPTURE_LATENCY_MS = 20;
 
 procedure MicrophoneCallback(inputDevice: TSDLInputDevice; input: pointer; len: cint); cdecl;
@@ -113,15 +111,6 @@ begin
   SDL_CloseAudioDevice(DevID);
   DevID := 0;
   Result := true;
-end;
-
-function TSDLInputDevice.GetVolume(): single;
-begin
-  Result := 0;
-end;
-
-procedure TSDLInputDevice.SetVolume(Volume: single);
-begin
 end;
 
 function TAudioInput_SDL.GetName: String;
@@ -205,10 +194,6 @@ begin
     if name <> nil then
       device.UseName := true;
 
-    device.MicSource := -1;
-    device.SourceRestore := -1;
-    SetLength(device.Source, 1);
-    device.Source[0].Name := DEFAULT_SOURCE_NAME;
 
     // create audio-format info and resize capture-buffer array
     device.AudioFormat := TAudioFormatInfo.Create(
