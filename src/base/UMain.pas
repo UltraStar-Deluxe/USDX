@@ -1243,7 +1243,13 @@ begin
           //if (Event.key.keysym.unicode in [1 .. 26]) then
           //  Event.key.keysym.unicode := Ord('A') + Event.key.keysym.unicode - 1;
 
-          if Event.key.keysym.sym = SDLK_RETURN then
+          // A held confirm/back key must not also act on the next screen or popup.
+          if (Event.type_ = SDL_KEYDOWN) and (Event.key._repeat <> 0) and
+             ((Event.key.keysym.sym = SDLK_RETURN) or (Event.key.keysym.sym = SDLK_KP_ENTER) or
+              (Event.key.keysym.sym = SDLK_ESCAPE)) then
+            Continue;
+
+          if (Event.type_ = SDL_KEYDOWN) and (Event.key.keysym.sym = SDLK_RETURN) then
           begin
             if (SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT) = KMOD_LALT) then
             begin
