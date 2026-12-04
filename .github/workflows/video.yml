@@ -41,7 +41,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            autoconf automake make gcc fpc pkg-config \
+            autoconf automake make gcc pkg-config \
+            fp-compiler fp-units-fcl fp-units-gfx fp-units-misc fp-units-multimedia \
             libsdl2-dev libsdl2-image-dev libfreetype6-dev libsqlite3-dev \
             libavformat-dev libavcodec-dev libavutil-dev libswresample-dev libswscale-dev \
             portaudio19-dev libportmidi-dev liblua5.3-dev \
