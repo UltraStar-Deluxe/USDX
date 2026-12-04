@@ -932,7 +932,8 @@ end;
 
 {**
  * Starts one backend. Nothing may be running (see StopAudioInput).
- * With RequireDevices, a backend that reports no input device counts as failed.
+ * With RequireDevices, a backend without input devices counts as failed. In
+ * aimFull mode the devices must also open; aimFast only opens assigned ones.
  * Reason is user-readable.
  *}
 function StartAudioInput(const Id: UTF8String; ScanMode: TAudioInputScanMode;
@@ -982,14 +983,23 @@ begin
       Ini.SetPendingAudioInput('');
   end;
 
-  if Result and RequireDevices and (Module.GetFoundDeviceCount() = 0) then
+  if Result and RequireDevices then
   begin
-    Result := false;
-    // ASIO lists one device per installed driver
-    if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
-      Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_ASIO_DRIVER')
-    else
-      Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_DEVICES');
+    if (Module.GetFoundDeviceCount() = 0) then
+    begin
+      Result := false;
+      // ASIO lists one device per installed driver
+      if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
+        Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_ASIO_DRIVER')
+      else
+        Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_DEVICES');
+    end
+    else if (ScanMode = aimFull) and (Length(AudioInputProcessor.DeviceList) = 0) then
+    begin
+      // found, but none could be opened (e.g. another program holds them)
+      Result := false;
+      Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_DEVICE_OPENED');
+    end;
   end;
 
   if not Result then
@@ -1028,7 +1038,8 @@ begin
     for i := 0 to Modules.Count-1 do
     begin
       Module := Modules[i] as IAudioInput;
-      if (Length(Module.GetBackendIds()) = 0) and Module.InitializeRecord(aimFast) then
+      // by name: a PortAudio library without usable host APIs also has no ids
+      if (Module.GetName() = 'AudioDummy') and Module.InitializeRecord(aimFast) then
       begin
         DefaultAudioInput := Module;
         Log.LogStatus('Using ' + Module.GetName() + ' as audio input (no microphones)', 'AudioInput');
@@ -1041,9 +1052,11 @@ begin
 end;
 
 {**
- * Starts the first backend of Order that works and has devices (Skip is left
- * out). If none has a device, SDL is started anyway, so mics plugged in later
- * show up after a rescan. FirstReason: why Order[0] failed.
+ * Starts the first backend of Order that works (Skip is left out). A PortAudio
+ * backend must also have devices. SDL, the default, only has to start: without
+ * a mic it stays in use, so mics plugged in later show up after a rescan and
+ * no other backend (e.g. every ASIO driver) is loaded for nothing.
+ * FirstReason: why Order[0] failed.
  *}
 function StartFirstWorkingAudioInput(const Order: TAudioInputBackendIds;
     const Skip: UTF8String; ScanMode: TAudioInputScanMode;
@@ -1057,7 +1070,7 @@ begin
   begin
     if (Order[i] = Skip) then
       continue;
-    if StartAudioInput(Order[i], ScanMode, true, Reason) then
+    if StartAudioInput(Order[i], ScanMode, Order[i] <> AUDIO_INPUT_SDL, Reason) then
       break;
     if (i = 0) then
       FirstReason := Reason;
@@ -1123,7 +1136,7 @@ begin
   Log.LogStatus('Switching audio input from ' + OldId + ' to ' + NewId, 'AudioInput');
   StopAudioInput();
 
-  Result := StartAudioInput(NewId, aimFull, true, Reason);
+  Result := StartAudioInput(NewId, aimFull, NewId <> AUDIO_INPUT_SDL, Reason);
   if Result then
   begin
     Ini.AudioInput := NewId;

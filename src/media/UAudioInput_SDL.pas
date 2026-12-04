@@ -127,6 +127,7 @@ end;
 
 function TAudioInput_SDL.GetBackendIds(): TAudioInputBackendIds;
 begin
+  Result := nil;
   SetLength(Result, 1);
   Result[0] := AUDIO_INPUT_SDL;
 end;
@@ -247,7 +248,10 @@ begin
 
   Initialized := true;
   PrepareDeviceScan(ScanMode);
-  Result := EnumDevices();
+  // SDL works even without a microphone; StartAudioInput decides whether
+  // that is enough
+  EnumDevices();
+  Result := true;
 end;
 
 function TAudioInput_SDL.FinalizeRecord: boolean;

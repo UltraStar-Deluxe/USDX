@@ -43,6 +43,11 @@ implementation
 uses
   portaudio,
   ctypes,
+{$IF Defined(MSWINDOWS)}
+  Windows,
+{$ELSEIF Defined(UNIX) and not Defined(DARWIN)}
+  dl,
+{$IFEND}
   UAudioCore_Portaudio,
   UUnicodeUtils,
   UTextEncoding,
@@ -399,24 +404,65 @@ begin
   Result := true;
 end;
 
+{$IF Defined(MSWINDOWS) or (Defined(UNIX) and not Defined(DARWIN))}
+{**
+ * True if the loaded PortAudio library contains a host API. Each host API
+ * exports its own Pa<Api>_* functions, so this needs no Pa_Initialize (which
+ * would load every ASIO driver). E.g. the AppImage's PortAudio has no JACK.
+ * If the library cannot be inspected, the host API is assumed to be there.
+ *}
+function HostApiInLibrary(const Symbol: AnsiString): boolean;
+{$IF Defined(MSWINDOWS)}
+var
+  Lib: HMODULE;
+begin
+  Lib := GetModuleHandle(PChar(LibName));
+  Result := (Lib = 0) or (GetProcAddress(Lib, 'Pa_Initialize') = nil) or
+      (GetProcAddress(Lib, PAnsiChar(Symbol)) <> nil);
+end;
+{$ELSE}
+var
+  Lib: Pointer;
+begin
+  // the program's handle also finds the symbols of its libraries
+  Lib := dlopen(nil, RTLD_LAZY);
+  if (Lib = nil) then
+  begin
+    Result := true;
+    Exit;
+  end;
+  Result := (dlsym(Lib, 'Pa_Initialize') = nil) or (dlsym(Lib, PAnsiChar(Symbol)) <> nil);
+  dlclose(Lib);
+end;
+{$IFEND}
+
+procedure AddIfInLibrary(var Ids: TAudioInputBackendIds; const Id: UTF8String; const Symbol: AnsiString);
+begin
+  if HostApiInLibrary(Symbol) then
+  begin
+    SetLength(Ids, Length(Ids)+1);
+    Ids[High(Ids)] := Id;
+  end
+  else
+    Log.LogStatus('PortAudio library has no ' + Id + ', not offered', 'PortAudio');
+end;
+{$IFEND}
+
 function TAudioInput_Portaudio.GetBackendIds(): TAudioInputBackendIds;
 begin
-  // Static list, so the options screen does not have to start PortAudio
-  // (with ASIO that loads every installed ASIO driver). If a host API is
-  // missing in the PortAudio library, selecting it fails with a message.
+  // Without starting PortAudio, so the options screen does not load every
+  // installed ASIO driver. If a listed host API does not work on this system,
+  // selecting it fails with a message.
+  Result := nil;
 {$IF Defined(MSWINDOWS)}
-  SetLength(Result, 2);
-  Result[0] := AUDIO_INPUT_PORTAUDIO_WASAPI;
-  Result[1] := AUDIO_INPUT_PORTAUDIO_ASIO;
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_WASAPI, 'PaWasapi_GetFramesPerHostBuffer');
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_ASIO, 'PaAsio_ShowControlPanel');
 {$ELSEIF Defined(DARWIN)}
   SetLength(Result, 1);
   Result[0] := AUDIO_INPUT_PORTAUDIO_COREAUDIO;
 {$ELSEIF Defined(UNIX)}
-  SetLength(Result, 2);
-  Result[0] := AUDIO_INPUT_PORTAUDIO_ALSA;
-  Result[1] := AUDIO_INPUT_PORTAUDIO_JACK;
-{$ELSE}
-  Result := nil;
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_ALSA, 'PaAlsa_EnableRealtimeScheduling');
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_JACK, 'PaJack_SetClientName');
 {$IFEND}
 end;
 

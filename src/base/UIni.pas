@@ -1385,7 +1385,10 @@ var
   Devices:  TInputDeviceConfigArray;
   Id:       UTF8String;
   i:        integer;
+  Selected: UTF8String;
 begin
+  // a reload (e.g. after a theme change) keeps the running backend's devices
+  Selected := ActiveInputBackendConfig;
   InputBackendConfig := nil;
   InputDeviceConfig := nil;
   ActiveInputBackendConfig := '';
@@ -1437,6 +1440,9 @@ begin
   // audio input starts, see UMusic.InitializeAudioInput
   if (AudioInput = '') then
     AudioInput := AUDIO_INPUT_SDL;
+
+  if (Selected <> '') then
+    SelectInputBackendConfig(Selected);
 
   // MicBoost
   MicBoost := ReadArrayIndex(IMicBoost, IniFile, 'Record', 'MicBoost', IGNORE_INDEX, 'Off');

@@ -104,6 +104,7 @@ type
       procedure UpdateInputDevice;
       procedure UpdateDeviceWidgets;
       procedure ApplyAudioInputSwitch;
+      procedure BuildAudioInputList;
       procedure SelectActiveAudioInput;
       function ValidateSettings: boolean;
       procedure LeaveScreen;
@@ -623,33 +624,71 @@ begin
   UpdateInputDevice();
 end;
 
-// sets the backend slide to the backend that is running now
-procedure TScreenOptionsRecord.SelectActiveAudioInput;
+// Backend list with the running backend selected. If none runs (all failed),
+// an extra first entry "none" (id '') shows that.
+procedure TScreenOptionsRecord.BuildAudioInputList;
 var
-  i: integer;
+  Ids: TAudioInputBackendIds;
+  i:   integer;
 begin
+  Ids := AudioInputBackendIds();
+  AudioInputIds := nil;
+  if (ActiveAudioInputBackend() = '') or (Length(Ids) = 0) then
+  begin
+    SetLength(AudioInputIds, 1);
+    AudioInputIds[0] := '';
+  end;
+  for i := 0 to High(Ids) do
+  begin
+    SetLength(AudioInputIds, Length(AudioInputIds)+1);
+    AudioInputIds[High(AudioInputIds)] := Ids[i];
+  end;
+
+  SetLength(AudioInputLabels, Length(AudioInputIds));
+  AudioInputIndex := 0;
   for i := 0 to High(AudioInputIds) do
   begin
+    AudioInputLabels[i] := AudioInputBackendLabel(AudioInputIds[i]);
     if (AudioInputIds[i] = ActiveAudioInputBackend()) then
-    begin
       AudioInputIndex := i;
-      break;
-    end;
   end;
+end;
+
+// sets the backend slide to the backend that is running now
+procedure TScreenOptionsRecord.SelectActiveAudioInput;
+begin
+  BuildAudioInputList;
   UpdateSelectSlideOptions(SelectAudioInputID, AudioInputLabels, AudioInputIndex);
 end;
 
 procedure TScreenOptionsRecord.ApplyAudioInputSwitch;
 var
   ErrorMsg: UTF8String;
+  ShowedSwitching: boolean;
 begin
+  ShowedSwitching := SwitchNextFrame;
   SwitchDueTime := 0;
   SwitchNextFrame := false;
 
   if (AudioInputIndex < 0) or (AudioInputIndex > High(AudioInputIds)) then
     Exit;
   if (AudioInputIds[AudioInputIndex] = ActiveAudioInputBackend()) then
+  begin
+    // The user chose the running backend. After a fallback at start that
+    // makes the fallback the configured backend, so its message stops.
+    if (ActiveAudioInputBackend() <> '') and (Ini.AudioInput <> ActiveAudioInputBackend()) then
+    begin
+      Ini.AudioInput := ActiveAudioInputBackend();
+      Ini.Save;
+    end;
+    // the device slide already shows "switching...": show the devices again
+    if ShowedSwitching then
+    begin
+      UpdateDeviceWidgets;
+      UpdateInputDevice;
+    end;
     Exit;
+  end;
 
   // the old backend must be completely stopped before the new one starts
   StopPreview();
@@ -765,14 +804,16 @@ begin
   else if (SwitchDueTime <> 0) and (SDL_GetTicks() >= SwitchDueTime) then
   begin
     SwitchDueTime := 0;
-    if (AudioInputIndex <= High(AudioInputIds)) and
+    if (AudioInputIndex >= 0) and (AudioInputIndex <= High(AudioInputIds)) and
        (AudioInputIds[AudioInputIndex] <> ActiveAudioInputBackend()) then
     begin
       SwitchNextFrame := true;
       SetLength(SwitchingText, 1);
       SwitchingText[0] := Language.Translate('AUDIO_INPUT_SWITCHING');
       UpdateSelectSlideOptions(SelectCardID, SwitchingText, CardIndex);
-    end;
+    end
+    else
+      ApplyAudioInputSwitch; // back on the running backend: keep it as the choice
   end;
 
   if ((PreviewDeviceIndex >= 0) and
@@ -806,26 +847,12 @@ end;
 
 procedure TScreenOptionsRecord.LoadWidgets;
 var
-  i:          integer;
   NumWidgets: integer;
 begin
   PreviewDeviceIndex := -1;
 
   // audio input backend (InteractionID: iAudioInputSlide)
-  AudioInputIds := AudioInputBackendIds();
-  SetLength(AudioInputLabels, Length(AudioInputIds));
-  AudioInputIndex := 0;
-  for i := 0 to High(AudioInputIds) do
-  begin
-    AudioInputLabels[i] := AudioInputBackendLabel(AudioInputIds[i]);
-    if (AudioInputIds[i] = ActiveAudioInputBackend()) then
-      AudioInputIndex := i;
-  end;
-  if (Length(AudioInputLabels) = 0) then
-  begin
-    SetLength(AudioInputLabels, 1);
-    AudioInputLabels[0] := AudioInputBackendLabel('');
-  end;
+  BuildAudioInputList;
   SelectAudioInputID := AddSelectSlide('SING_OPTIONS_RECORD_AUDIO_INPUT', AudioInputIndex, AudioInputLabels);
 
   // All other widgets always exist; without devices the device-dependent

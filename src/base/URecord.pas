@@ -196,6 +196,7 @@ type
 
       procedure PrepareDeviceScan(AScanMode: TAudioInputScanMode);
       function IsDeviceAssigned(const name: UTF8String): boolean;
+      function IsDeviceKnown(const name: UTF8String): boolean;
       function ShouldProbeDevice(const name: UTF8String): boolean;
       function UnifyDeviceName(const name: UTF8String; deviceIndex: integer): UTF8String;
     public
@@ -697,7 +698,23 @@ var
   channelIndex:   integer;
   i:              integer;
   seedCfg:        TInputDeviceConfig;
+  newDevices:     array of integer; // DeviceList indices not in the config yet
+  usedPlayers:    array of integer;
+
+  function PlayerUsed(Player: integer): boolean;
+  var
+    j: integer;
+  begin
+    Result := false;
+    for j := 0 to High(usedPlayers) do
+      if (usedPlayers[j] = Player) then
+        Exit(true);
+  end;
+
 begin
+  newDevices := nil;
+  usedPlayers := nil;
+
   // Input devices - append detected soundcards
   for deviceIndex := 0 to High(DeviceList) do
   begin
@@ -754,17 +771,48 @@ begin
         deviceCfg.ChannelToPlayerMap[channelIndex] := CHANNEL_OFF;
       end;
 
-      // Same device known under another audio input backend (e.g. after
-      // switching from PortAudio to SDL): take over its player assignment.
-      if Ini.FindInputDeviceConfigInOtherBackends(deviceCfg.Name, seedCfg) then
+      SetLength(newDevices, Length(newDevices)+1);
+      newDevices[High(newDevices)] := deviceIndex;
+    end;
+  end;
+
+  if (Length(newDevices) = 0) then
+    Exit;
+
+  // players already on a present device of this backend
+  for deviceIndex := 0 to High(DeviceList) do
+  begin
+    deviceCfg := @Ini.InputDeviceConfig[DeviceList[deviceIndex].CfgIndex];
+    for channelIndex := 0 to High(deviceCfg.ChannelToPlayerMap) do
+    begin
+      if (deviceCfg.ChannelToPlayerMap[channelIndex] <> CHANNEL_OFF) then
       begin
-        for channelIndex := 0 to Min(channelCount, Length(seedCfg.ChannelToPlayerMap))-1 do
-          deviceCfg.ChannelToPlayerMap[channelIndex] := seedCfg.ChannelToPlayerMap[channelIndex];
-        deviceCfg.Latency := seedCfg.Latency;
-        Log.LogStatus('Took over the player assignment of "' + deviceCfg.Name +
-            '" from another audio input backend', 'UpdateInputDeviceConfig');
+        SetLength(usedPlayers, Length(usedPlayers)+1);
+        usedPlayers[High(usedPlayers)] := deviceCfg.ChannelToPlayerMap[channelIndex];
       end;
     end;
+  end;
+
+  // A new device known under another audio input backend (e.g. after
+  // switching from PortAudio to SDL) takes over its player assignment,
+  // except for players that already have a microphone here.
+  for i := 0 to High(newDevices) do
+  begin
+    deviceCfg := @Ini.InputDeviceConfig[DeviceList[newDevices[i]].CfgIndex];
+    if not Ini.FindInputDeviceConfigInOtherBackends(deviceCfg.Name, seedCfg) then
+      continue;
+    for channelIndex := 0 to Min(Length(deviceCfg.ChannelToPlayerMap), Length(seedCfg.ChannelToPlayerMap))-1 do
+    begin
+      if (seedCfg.ChannelToPlayerMap[channelIndex] = CHANNEL_OFF) or
+         PlayerUsed(seedCfg.ChannelToPlayerMap[channelIndex]) then
+        continue;
+      deviceCfg.ChannelToPlayerMap[channelIndex] := seedCfg.ChannelToPlayerMap[channelIndex];
+      SetLength(usedPlayers, Length(usedPlayers)+1);
+      usedPlayers[High(usedPlayers)] := seedCfg.ChannelToPlayerMap[channelIndex];
+    end;
+    deviceCfg.Latency := seedCfg.Latency;
+    Log.LogStatus('Took over the player assignment of "' + deviceCfg.Name +
+        '" from another audio input backend', 'UpdateInputDeviceConfig');
   end;
 end;
 
@@ -995,9 +1043,30 @@ begin
   end;
 end;
 
-function TAudioInputBase.ShouldProbeDevice(const name: UTF8String): boolean;
+function TAudioInputBase.IsDeviceKnown(const name: UTF8String): boolean;
+var
+  DeviceIniIndex: integer;
 begin
-  Result := (ScanMode = aimFull) or IsDeviceAssigned(name);
+  Result := false;
+  for DeviceIniIndex := 0 to High(Ini.InputDeviceConfig) do
+  begin
+    if (Ini.InputDeviceConfig[DeviceIniIndex].Name = Trim(name)) then
+    begin
+      Result := true;
+      Exit;
+    end;
+  end;
+end;
+
+function TAudioInputBase.ShouldProbeDevice(const name: UTF8String): boolean;
+var
+  OtherCfg: TInputDeviceConfig;
+begin
+  // A device this backend has not seen yet is also opened if it has players
+  // under another backend: UpdateInputDeviceConfig takes them over (e.g. after
+  // a fallback at start to a backend that was never set up).
+  Result := (ScanMode = aimFull) or IsDeviceAssigned(name) or
+      (not IsDeviceKnown(name) and Ini.FindInputDeviceConfigInOtherBackends(Trim(name), OtherCfg));
 end;
 
 {*
