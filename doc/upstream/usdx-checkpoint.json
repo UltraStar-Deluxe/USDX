@@ -1,38 +1,31 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "65a4861cc90e671e9d9f7a3c7b82d7c992717650",
-  "sha": "e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
+  "from": "e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
+  "sha": "fee9c5303d00a4652dcccc640251ba9f5d050458",
   "meaning": "Assessed upstream tip. Records ancestry and keeps the USCE implementation.",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/65a4861cc90e671e9d9f7a3c7b82d7c992717650...e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009...fee9c5303d00a4652dcccc640251ba9f5d050458",
   "commits": [
     {
-      "sha": "608aa24c2a343132754cb0e03294f61ea59c19b0",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/608aa24c2a343132754cb0e03294f61ea59c19b0",
-      "authoredAt": "2026-11-30T04:16:33Z",
-      "subject": "Refactor Mac Builds",
-      "disposition": "Adopted in UltraStar-CE/USCE#498 with source-built dependencies, Intel cross-compilation on Apple Silicon and explicit deployment targets. Both CPU builds passed. Bundle deployment-target validation is tracked in UltraStar-CE/USCE#485."
+      "sha": "aa87e79106f3a0bd57263bcc58b8a71b12bea11b",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/aa87e79106f3a0bd57263bcc58b8a71b12bea11b",
+      "authoredAt": "2026-12-01T14:37:36Z",
+      "subject": "Fix Syntax Error in fpc.m4",
+      "disposition": "Already handled by UltraStar-CE/USCE#498. USCE validates the option in configure.ac with Autoconf conditionals and removes the problematic test from fpc.m4."
     },
     {
-      "sha": "9760b658b16279f7016ab59bf40a85e9190a08b3",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/9760b658b16279f7016ab59bf40a85e9190a08b3",
-      "authoredAt": "2026-11-30T17:42:29Z",
-      "subject": "Merge pull request #1499 from UltraStar-Deluxe/mac-build",
-      "disposition": "Merge of UltraStar-Deluxe/USDX#1499. Its first-parent patch matches the implementation commit."
+      "sha": "7485f89c4a8dd3d7941fddf11a403a7a6e58226c",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/7485f89c4a8dd3d7941fddf11a403a7a6e58226c",
+      "authoredAt": "2026-12-03T14:23:49Z",
+      "subject": "Don't pass -WM flag to FPC if the --with-macos-deployment-target is not used",
+      "disposition": "Already handled by UltraStar-CE/USCE#498. configure.ac defaults the target to empty and adds -WM only with an explicit target and a Darwin compiler."
     },
     {
-      "sha": "3e6abcc9267eb8494800bcb139b30b8cfbe36a1d",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/3e6abcc9267eb8494800bcb139b30b8cfbe36a1d",
-      "authoredAt": "2026-11-25T14:51:29Z",
-      "subject": "remove unused Flare StarType",
-      "disposition": "Adopted in UltraStar-CE/USCE#481 with an identical patch ID. USCE main has no Flare particle type or corresponding branches."
-    },
-    {
-      "sha": "e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
-      "authoredAt": "2026-12-01T15:54:01Z",
-      "subject": "Merge pull request #1492 from UltraStar-Deluxe/remove-flare",
-      "disposition": "Merge of UltraStar-Deluxe/USDX#1492. Its first-parent patch matches the implementation commit."
+      "sha": "fee9c5303d00a4652dcccc640251ba9f5d050458",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/fee9c5303d00a4652dcccc640251ba9f5d050458",
+      "authoredAt": "2026-12-03T15:18:58Z",
+      "subject": "Merge pull request #1501 from UltraStar-Deluxe/fpc-m4",
+      "disposition": "The merge first-parent patch is limited to the two accounted-for fpc.m4 guards. The second parent has the same fpc.m4 file as the merged tip."
     }
   ]
 }
