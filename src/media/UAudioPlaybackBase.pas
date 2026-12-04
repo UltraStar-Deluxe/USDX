@@ -116,7 +116,7 @@ type
       function GetFormatInfo(): TAudioFormatInfo;
 
 
-      function CreateVoiceStream(Channel: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream; virtual; abstract;
+      function CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream; virtual; abstract;
       function CreatePlaybackStreamForSource(SourceStream: TAudioSourceStream): TAudioPlaybackStream;
   end;
 

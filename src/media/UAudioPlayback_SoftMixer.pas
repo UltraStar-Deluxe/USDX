@@ -154,7 +154,7 @@ type
 
       procedure SetAppVolume(Volume: single); override;
 
-      function CreateVoiceStream(ChannelMap: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream; override;
+      function CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream; override;
 
       function GetMixer(): TAudioMixerStream;
       function GetAudioFormatInfo(): TAudioFormatInfo;
@@ -172,7 +172,7 @@ type
     public
       constructor Create(Engine: TAudioPlayback_SoftMixer);
 
-      function Open(ChannelMap: integer; FormatInfo: TAudioFormatInfo): boolean; override;
+      function Open(FormatInfo: TAudioFormatInfo): boolean; override;
       procedure Close(); override;
       procedure WriteData(Buffer: PByteArray; BufferSize: integer); override;
       function ReadData(Buffer: PByte; BufferSize: integer): integer; override;
@@ -967,7 +967,7 @@ begin
   Self.Engine := Engine;
 end;
 
-function TGenericVoiceStream.Open(ChannelMap: integer; FormatInfo: TAudioFormatInfo): boolean;
+function TGenericVoiceStream.Open(FormatInfo: TAudioFormatInfo): boolean;
 var
   BufferSize: integer;
 begin
@@ -975,7 +975,7 @@ begin
 
   Close();
 
-  if (not inherited Open(ChannelMap, FormatInfo)) then
+  if (not inherited Open(FormatInfo)) then
     Exit;
 
   // Note:
@@ -1121,7 +1121,7 @@ begin
   Result := TGenericPlaybackStream.Create(Self);
 end;
 
-function TAudioPlayback_SoftMixer.CreateVoiceStream(ChannelMap: integer; FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
+function TAudioPlayback_SoftMixer.CreateVoiceStream(FormatInfo: TAudioFormatInfo): TAudioVoiceStream;
 var
   VoiceStream: TGenericVoiceStream;
 begin
@@ -1129,7 +1129,7 @@ begin
 
   // create a voice stream
   VoiceStream := TGenericVoiceStream.Create(Self);
-  if (not VoiceStream.Open(ChannelMap, FormatInfo)) then
+  if (not VoiceStream.Open(FormatInfo)) then
   begin
     VoiceStream.Free;
     Exit;
