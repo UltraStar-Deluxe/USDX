@@ -1671,95 +1671,65 @@
     {
       "repository": "Tycorc/USDX",
       "branch": "master",
-      "head": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
-      "upstreamHead": "7f49e685c7d7affcd0bd6501f46f6af801e4d880",
-      "comparisonBase": "250c47a576ec6dbb6513ebdb5ea8a66302e700a2",
+      "head": "0184689dfee4223ce9c3aa1df0d88e92a251a773",
+      "upstreamHead": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+      "comparisonBase": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
       "comparisonKind": "since-checkpoint",
-      "ahead": 9,
+      "ahead": 2,
       "behind": 0,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/250c47a576ec6dbb6513ebdb5ea8a66302e700a2...155dca9b89736aa2b72fb4546a4949b6dc2a4688",
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/155dca9b89736aa2b72fb4546a4949b6dc2a4688...0184689dfee4223ce9c3aa1df0d88e92a251a773",
       "novelCommits": [
         {
-          "sha": "3f7106543a2910f5faa1249f2b00f13ac71de1c1",
-          "title": "Merge USDX upstream through 3079c4b8",
+          "sha": "40dd0c1a0a7250a0b79fd875617fbf7e8bcb7427",
+          "title": "docs: link maintainers to the release and video workflows",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:16:55Z"
+          "authoredAt": "2026-12-03T17:27:26Z"
         },
         {
-          "sha": "f7d8412114e2f73327c6dc114f4cc79c83d9b348",
-          "title": "Merge pull request #16 from Tycorc/sync/upstream-20261102",
+          "sha": "0184689dfee4223ce9c3aa1df0d88e92a251a773",
+          "title": "Merge pull request #20 from Tycorc/docs/current-readme-20261203",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:17:08Z"
-        },
-        {
-          "sha": "088f28d2c05a49ffd379207db6baa4e68ef2c16f",
-          "title": "Use the frame's colour matrix and range in the FFmpeg video path",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-07T20:37:27Z"
-        },
-        {
-          "sha": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
-          "title": "Merge pull request #18 from Tycorc/fix/ffmpeg-colorspace",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-11T20:10:04Z"
+          "authoredAt": "2026-12-04T05:43:08Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
-      "ignoredUpstreamCommitCount": 5,
+      "ignoredUpstreamCommitCount": 0,
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "3f7106543a2910f5faa1249f2b00f13ac71de1c1",
-          "title": "Merge USDX upstream through 3079c4b8",
+          "sha": "40dd0c1a0a7250a0b79fd875617fbf7e8bcb7427",
+          "title": "docs: link maintainers to the release and video workflows",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:16:55Z"
+          "authoredAt": "2026-12-03T17:27:26Z"
         },
         {
-          "sha": "f7d8412114e2f73327c6dc114f4cc79c83d9b348",
-          "title": "Merge pull request #16 from Tycorc/sync/upstream-20261102",
+          "sha": "0184689dfee4223ce9c3aa1df0d88e92a251a773",
+          "title": "Merge pull request #20 from Tycorc/docs/current-readme-20261203",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:17:08Z"
-        },
-        {
-          "sha": "088f28d2c05a49ffd379207db6baa4e68ef2c16f",
-          "title": "Use the frame's colour matrix and range in the FFmpeg video path",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-07T20:37:27Z"
-        },
-        {
-          "sha": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
-          "title": "Merge pull request #18 from Tycorc/fix/ffmpeg-colorspace",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-11T20:10:04Z"
+          "authoredAt": "2026-12-04T05:43:08Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "3f7106543a2910f5faa1249f2b00f13ac71de1c1",
-          "title": "Merge USDX upstream through 3079c4b8",
+          "sha": "40dd0c1a0a7250a0b79fd875617fbf7e8bcb7427",
+          "title": "docs: link maintainers to the release and video workflows",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:16:55Z"
+          "authoredAt": "2026-12-03T17:27:26Z"
         },
         {
-          "sha": "f7d8412114e2f73327c6dc114f4cc79c83d9b348",
-          "title": "Merge pull request #16 from Tycorc/sync/upstream-20261102",
+          "sha": "0184689dfee4223ce9c3aa1df0d88e92a251a773",
+          "title": "Merge pull request #20 from Tycorc/docs/current-readme-20261203",
           "author": "Tycorc",
-          "authoredAt": "2026-11-02T18:17:08Z"
-        },
-        {
-          "sha": "088f28d2c05a49ffd379207db6baa4e68ef2c16f",
-          "title": "Use the frame's colour matrix and range in the FFmpeg video path",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-07T20:37:27Z"
-        },
-        {
-          "sha": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
-          "title": "Merge pull request #18 from Tycorc/fix/ffmpeg-colorspace",
-          "author": "Tycorc",
-          "authoredAt": "2026-11-11T20:10:04Z"
+          "authoredAt": "2026-12-04T05:43:08Z"
         }
       ],
       "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      },
+      "previousHead": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
+      "previousAssessment": {
         "decision": "already-covered",
         "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
         "assessedAt": "2026-11-17",
@@ -1768,100 +1738,6 @@
           "https://github.com/UltraStar-CE/USCE/pull/370"
         ],
         "reviewedCommitCount": 1
-      },
-      "previousHead": "250c47a576ec6dbb6513ebdb5ea8a66302e700a2",
-      "previousAssessment": {
-        "decision": "assessed",
-        "usceReferences": [
-          "https://github.com/UltraStar-CE/USCE/issues/173",
-          "https://github.com/UltraStar-CE/USCE/issues/164",
-          "https://github.com/UltraStar-CE/USCE/issues/166",
-          "https://github.com/UltraStar-CE/USCE/issues/183",
-          "https://github.com/UltraStar-CE/USCE/issues/113",
-          "https://github.com/UltraStar-CE/USCE/issues/243",
-          "https://github.com/UltraStar-CE/USCE/issues/244",
-          "https://github.com/UltraStar-CE/USCE/issues/245",
-          "https://github.com/UltraStar-CE/USCE/issues/263",
-          "https://github.com/UltraStar-CE/USCE/issues/268",
-          "https://github.com/UltraStar-CE/USCE/issues/250"
-        ],
-        "reason": "Optional MPV backend, hardware probing, player reuse and startup/sync tests: The existing port includes the main backend plus hardware-probe and smoke-mode fixes. Target-hardware acceptance remains open. EOF without a decoded frame: Commit a0904322 adds an early EOF/open failure that is absent from the inspected #173 head d759794b; it is recorded as an explicit remaining port delta. Windows playback benchmark and small build/runtime fixes: The benchmark and Windows dependency/path/download checks remain in the existing portability assessment, without claiming they have shipped. Issue forms: USCE still has its Markdown bug-report template. Structured forms are an existing proposal in #166. Fork-specific agent guidance: USCE already has its own contribution, AI review and agent guidance. Fork-local task instructions are not imported. New benchmark process-handle lifetime: 56ea7d9b keeps the process handle until post-exit CPU accounting and disposes it in finally. Recorded on the existing MPV port rather than claiming performance gains. New upstream ancestry merges: PrintScreen and completion refactor are already integrated; sync merge commits do not add another feature. Focused portability follow-ups: Issue forms already adopted; dependency-cache timing has its own proposal; isolated package DLL loading remains open.",
-        "reviewedCommitCount": 34,
-        "scope": "Complete paginated commit inventory; static review of new relevant source deltas against USCE main b466dedf and existing focused issues/PRs. Earlier decisions are retained. No fork code executed, imported, or runtime-accepted.",
-        "items": [
-          {
-            "area": "Optional MPV backend, hardware probing, player reuse and startup/sync tests",
-            "decision": "tracked",
-            "reason": "The existing port includes the main backend plus hardware-probe and smoke-mode fixes. Target-hardware acceptance remains open.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/173",
-              "https://github.com/UltraStar-CE/USCE/issues/164"
-            ]
-          },
-          {
-            "area": "EOF without a decoded frame",
-            "decision": "tracked",
-            "reason": "Commit a0904322 adds an early EOF/open failure that is absent from the inspected #173 head d759794b; it is recorded as an explicit remaining port delta.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/173",
-              "https://github.com/UltraStar-CE/USCE/issues/166"
-            ]
-          },
-          {
-            "area": "Windows playback benchmark and small build/runtime fixes",
-            "decision": "tracked",
-            "reason": "The benchmark and Windows dependency/path/download checks remain in the existing portability assessment, without claiming they have shipped.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/166",
-              "https://github.com/UltraStar-CE/USCE/issues/164"
-            ]
-          },
-          {
-            "area": "Issue forms",
-            "decision": "tracked",
-            "reason": "USCE still has its Markdown bug-report template. Structured forms are an existing proposal in #166.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/166"
-            ]
-          },
-          {
-            "area": "Fork-specific agent guidance",
-            "decision": "not-adopted",
-            "reason": "USCE already has its own contribution, AI review and agent guidance. Fork-local task instructions are not imported.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/183"
-            ]
-          },
-          {
-            "area": "New benchmark process-handle lifetime",
-            "decision": "tracked",
-            "reason": "56ea7d9b keeps the process handle until post-exit CPU accounting and disposes it in finally. Recorded on the existing MPV port rather than claiming performance gains.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/173"
-            ]
-          },
-          {
-            "area": "New upstream ancestry merges",
-            "decision": "already-covered",
-            "reason": "PrintScreen and completion refactor are already integrated; sync merge commits do not add another feature.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/113",
-              "https://github.com/UltraStar-CE/USCE/issues/243",
-              "https://github.com/UltraStar-CE/USCE/issues/244",
-              "https://github.com/UltraStar-CE/USCE/issues/245"
-            ]
-          },
-          {
-            "area": "Focused portability follow-ups",
-            "decision": "tracked",
-            "reason": "Issue forms already adopted; dependency-cache timing has its own proposal; isolated package DLL loading remains open.",
-            "usceReferences": [
-              "https://github.com/UltraStar-CE/USCE/issues/263",
-              "https://github.com/UltraStar-CE/USCE/issues/268",
-              "https://github.com/UltraStar-CE/USCE/issues/250"
-            ]
-          }
-        ]
       },
       "assessmentHistory": [
         {
@@ -2130,6 +2006,45 @@
                 ]
               }
             ]
+          }
+        },
+        {
+          "head": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
+          "commits": [
+            {
+              "sha": "3f7106543a2910f5faa1249f2b00f13ac71de1c1",
+              "title": "Merge USDX upstream through 3079c4b8",
+              "author": "Tycorc",
+              "authoredAt": "2026-11-02T18:16:55Z"
+            },
+            {
+              "sha": "f7d8412114e2f73327c6dc114f4cc79c83d9b348",
+              "title": "Merge pull request #16 from Tycorc/sync/upstream-20261102",
+              "author": "Tycorc",
+              "authoredAt": "2026-11-02T18:17:08Z"
+            },
+            {
+              "sha": "088f28d2c05a49ffd379207db6baa4e68ef2c16f",
+              "title": "Use the frame's colour matrix and range in the FFmpeg video path",
+              "author": "Tycorc",
+              "authoredAt": "2026-11-07T20:37:27Z"
+            },
+            {
+              "sha": "155dca9b89736aa2b72fb4546a4949b6dc2a4688",
+              "title": "Merge pull request #18 from Tycorc/fix/ffmpeg-colorspace",
+              "author": "Tycorc",
+              "authoredAt": "2026-11-11T20:10:04Z"
+            }
+          ],
+          "assessment": {
+            "decision": "already-covered",
+            "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
+            "assessedAt": "2026-11-17",
+            "reason": "The only non-merge change sets FFmpeg frame colour matrix and range. Main has the contributor's equivalent change via #370 (cacbc313).",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/pull/370"
+            ],
+            "reviewedCommitCount": 1
           }
         }
       ]
@@ -20828,6 +20743,367 @@
           }
         }
       ]
+    },
+    {
+      "repository": "Lisia-Nora/LisiaNora-USDX",
+      "branch": "develop",
+      "head": "106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+      "upstreamHead": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+      "comparisonBase": "0eceb45457b261d74188862365e45e937d4601a7",
+      "comparisonKind": "outside-usce",
+      "ahead": 38,
+      "behind": 1020,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/0eceb45457b261d74188862365e45e937d4601a7...106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+      "novelCommits": [
+        {
+          "sha": "a04eb840b00e2c4da352cc6d01b9ba69a2606f28",
+          "title": "Bridge: point the build's gameSource at the Lisia-Nora org",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:20:15Z"
+        },
+        {
+          "sha": "54454f8bc8152f4cae2b9fa9b09bdbef76283927",
+          "title": "Merge pull request #5 from Lisia-Nora/chore/org-move",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:28:47Z"
+        },
+        {
+          "sha": "e0bf4e86f1ca2575a94456bf7df6bae641bf9af8",
+          "title": "Add the shared README header with the fox logo; rebuild the launcher icon up to 256 px",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:50:45Z"
+        },
+        {
+          "sha": "9be48126d68baa9e228a90ba783b91935a703153",
+          "title": "Repo style: drop the archived Turnieje from the branch rule",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:52:43Z"
+        },
+        {
+          "sha": "f78a332d592b7ab926846a3e77ef1a1b3977108a",
+          "title": "Merge pull request #6 from Lisia-Nora/docs/readme-style",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:04:54Z"
+        },
+        {
+          "sha": "4c7f9ba4ee12b4f2c7886bc48cde24a2223dfc56",
+          "title": "Package: ship only the operator guide, not developer docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:08:01Z"
+        },
+        {
+          "sha": "9fb87a9ef15b1a3ca34e257c9aad1df47fcb1dc9",
+          "title": "Merge pull request #7 from Lisia-Nora/chore/package-without-docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:17:09Z"
+        },
+        {
+          "sha": "7069400ce71e13706b76e267ff7cc039ae184606",
+          "title": "Repo style: write everything on GitHub in English",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:18Z"
+        },
+        {
+          "sha": "106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+          "title": "Merge pull request #8 from Lisia-Nora/docs/english-everywhere",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:53Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 29,
+      "ignoredUpstreamCommitCount": 0,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "8371a68e50e72a3b2e5905029ec87f7e91fe41ef",
+          "title": "Prepare Windows x64 development workflow for USDX 2026.9.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:24:14Z"
+        },
+        {
+          "sha": "1c7154e9eb8f0f921133bcbbb67fb244303c5ec2",
+          "title": "Download Lazarus installer directly from SourceForge mirrors",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:26:55Z"
+        },
+        {
+          "sha": "c6ada6f7ff98f30d0ad4abf0aa5c1f68fa0f122f",
+          "title": "Use verified direct mirror for Lazarus CI installer",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:29:43Z"
+        },
+        {
+          "sha": "74f79c7670b67633184a28b51d858931ef1da29a",
+          "title": "Select songs from the queue through a local session-bound bridge",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:12:23Z"
+        },
+        {
+          "sha": "908ee2edb342ed5e15987750337a0919594adc9a",
+          "title": "Require player setup before singing a remotely selected song",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:28:30Z"
+        },
+        {
+          "sha": "ef5bfe33e5e0b47dd4258176dba729fd33d67520",
+          "title": "Merge pull request #1 from simplykapsel/feature/queue-song-selection",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:47:11Z"
+        },
+        {
+          "sha": "44899090a43fc3762a1604e2f0f39b1a3f74057c",
+          "title": "Preserve confirmed players when selecting songs from the queue",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T10:03:36Z"
+        },
+        {
+          "sha": "234370bc0f61f1db7682aa88a3e32f59cd7286b5",
+          "title": "Merge pull request #2 from simplykapsel/fix/reuse-configured-players",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T10:07:23Z"
+        },
+        {
+          "sha": "11386e99eb4d455d521121b380f639d27ae23776",
+          "title": "Condense Windows build and queue protocol documentation",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T11:05:56Z"
+        },
+        {
+          "sha": "a43bbeea2738e09ffb1571f50538088b603c9596",
+          "title": "Merge pull request #3 from simplykapsel/docs/windows-release-workflow",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T11:09:37Z"
+        },
+        {
+          "sha": "dbdbf16a51bd348f311f0fd411201aac76e94794",
+          "title": "Merge remote-tracking branch 'origin/main'",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T12:48:54Z"
+        },
+        {
+          "sha": "276d71d09c2fdef1d411396fa0d3a7217588e67a",
+          "title": "Move Windows bridge and branded launcher into USDX",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T13:01:12Z"
+        },
+        {
+          "sha": "ea31021a2520980185243597ac718c2b8c220ee9",
+          "title": "Compare canonical Windows paths in bridge tests",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T13:10:06Z"
+        },
+        {
+          "sha": "543d7e376f9d8c73f13b5abe28d68aac0ea5fc7e",
+          "title": "Recover moved queue songs and configure players before selection",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T18:33:54Z"
+        },
+        {
+          "sha": "d5f839bd64eca58d82be0f813e8441815d6baa9f",
+          "title": "Default portable launcher to its bundled songs directory",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T18:51:53Z"
+        },
+        {
+          "sha": "52821969a31125e9b0d3cb6a964f8e3fb2f5dd5e",
+          "title": "Control song playback from the queue with confirmed Start and Reset",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T19:21:41Z"
+        },
+        {
+          "sha": "f361a78b37d23d0edc9bd0bbc2aacc26b4b0e6f8",
+          "title": "Preserve local launcher profiles and configured song directories",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:16:11Z"
+        },
+        {
+          "sha": "393c635d8b7eb5b5d03942657a21e2cb303d1428",
+          "title": "Merge UltraStar Deluxe v2026.11.0 and build the portable client with UCRT64",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:19:27Z"
+        },
+        {
+          "sha": "d037cadae697a20f1588c6f66c6f7d01255b6f09",
+          "title": "Report game changes over WebSocket and resume pending commands safely",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:25:16Z"
+        },
+        {
+          "sha": "ab044d323c077153d7dcc2428d8da34c651ca8ea",
+          "title": "Pass the canonical song library path to the Windows game",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:38:26Z"
+        },
+        {
+          "sha": "6f1924c25d7dd0e879951dce50525ca39a9f8ede",
+          "title": "Fall back to a verified Lua mirror when building Windows dependencies",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:44:49Z"
+        },
+        {
+          "sha": "cf63e1fcf22e719e487acdcf0858fd493337f143",
+          "title": "Find queue songs in every song directory the game uses",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T00:43:58Z"
+        },
+        {
+          "sha": "e4a0feaf14a71754d951ca9c0e8201e3dc5d98aa",
+          "title": "Bridge: take commands over the queue's WebSocket, react to game status at once",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T00:52:12Z"
+        },
+        {
+          "sha": "779a21c8d6d6ccaea318ff3bf08df8fbfaf425cd",
+          "title": "Merge feature/bridge-websocket: HTTP fallback and status watcher for main's WebSocket bridge",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T04:28:13Z"
+        },
+        {
+          "sha": "f6c4d9734c70d55ae78124d683c22f0d587b4975",
+          "title": "Bridge: skip the library-wide chart search when the catalog path exists",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T20:27:06Z"
+        },
+        {
+          "sha": "180b37e5542b58c2c21e27c546a763d7dda87d20",
+          "title": "Merge fix/bridge-direct-song-lookup: skip the library-wide chart search when the catalog path exists",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T20:28:44Z"
+        },
+        {
+          "sha": "ad592e4c96d24b3ca93071dd1b903473165e1a95",
+          "title": "Bridge: set command deadlines on the local clock",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T21:11:28Z"
+        },
+        {
+          "sha": "c24dc807f57e11f74d241edc027c7503698c8863",
+          "title": "Bridge: queue nicknames as player names and scores back to the queue (controlProtocol 3)",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-19T22:13:18Z"
+        },
+        {
+          "sha": "0482d7a7a2d20a978a78cbd6a819ce03957d63d3",
+          "title": "Merge pull request #4 from simplykapsel/feat/usdx-names-and-scores",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-23T19:09:34Z"
+        },
+        {
+          "sha": "a04eb840b00e2c4da352cc6d01b9ba69a2606f28",
+          "title": "Bridge: point the build's gameSource at the Lisia-Nora org",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:20:15Z"
+        },
+        {
+          "sha": "54454f8bc8152f4cae2b9fa9b09bdbef76283927",
+          "title": "Merge pull request #5 from Lisia-Nora/chore/org-move",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:28:47Z"
+        },
+        {
+          "sha": "e0bf4e86f1ca2575a94456bf7df6bae641bf9af8",
+          "title": "Add the shared README header with the fox logo; rebuild the launcher icon up to 256 px",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:50:45Z"
+        },
+        {
+          "sha": "9be48126d68baa9e228a90ba783b91935a703153",
+          "title": "Repo style: drop the archived Turnieje from the branch rule",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:52:43Z"
+        },
+        {
+          "sha": "f78a332d592b7ab926846a3e77ef1a1b3977108a",
+          "title": "Merge pull request #6 from Lisia-Nora/docs/readme-style",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:04:54Z"
+        },
+        {
+          "sha": "4c7f9ba4ee12b4f2c7886bc48cde24a2223dfc56",
+          "title": "Package: ship only the operator guide, not developer docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:08:01Z"
+        },
+        {
+          "sha": "9fb87a9ef15b1a3ca34e257c9aad1df47fcb1dc9",
+          "title": "Merge pull request #7 from Lisia-Nora/chore/package-without-docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:17:09Z"
+        },
+        {
+          "sha": "7069400ce71e13706b76e267ff7cc039ae184606",
+          "title": "Repo style: write everything on GitHub in English",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:18Z"
+        },
+        {
+          "sha": "106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+          "title": "Merge pull request #8 from Lisia-Nora/docs/english-everywhere",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:53Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "a04eb840b00e2c4da352cc6d01b9ba69a2606f28",
+          "title": "Bridge: point the build's gameSource at the Lisia-Nora org",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:20:15Z"
+        },
+        {
+          "sha": "54454f8bc8152f4cae2b9fa9b09bdbef76283927",
+          "title": "Merge pull request #5 from Lisia-Nora/chore/org-move",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:28:47Z"
+        },
+        {
+          "sha": "e0bf4e86f1ca2575a94456bf7df6bae641bf9af8",
+          "title": "Add the shared README header with the fox logo; rebuild the launcher icon up to 256 px",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:50:45Z"
+        },
+        {
+          "sha": "9be48126d68baa9e228a90ba783b91935a703153",
+          "title": "Repo style: drop the archived Turnieje from the branch rule",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:52:43Z"
+        },
+        {
+          "sha": "f78a332d592b7ab926846a3e77ef1a1b3977108a",
+          "title": "Merge pull request #6 from Lisia-Nora/docs/readme-style",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:04:54Z"
+        },
+        {
+          "sha": "4c7f9ba4ee12b4f2c7886bc48cde24a2223dfc56",
+          "title": "Package: ship only the operator guide, not developer docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:08:01Z"
+        },
+        {
+          "sha": "9fb87a9ef15b1a3ca34e257c9aad1df47fcb1dc9",
+          "title": "Merge pull request #7 from Lisia-Nora/chore/package-without-docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:17:09Z"
+        },
+        {
+          "sha": "7069400ce71e13706b76e267ff7cc039ae184606",
+          "title": "Repo style: write everything on GitHub in English",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:18Z"
+        },
+        {
+          "sha": "106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+          "title": "Merge pull request #8 from Lisia-Nora/docs/english-everywhere",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:53Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
     }
   ],
   "unavailableForks": []
