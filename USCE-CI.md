@@ -58,6 +58,18 @@ revision. Candidate build jobs run separately from publication, without shared
 dependency caches or repository write access. Missing or ambiguous results do
 not count as passing checks. A human reviews the results before merging.
 
+Dispatch `candidate-validation.yml` at the protected `ci-validation-v5` tag
+and supply the candidate revision as its `ref` input. Both the build workflow
+and status publisher come from the tag. Before starting any builds the resolver
+checks those files against the default branch. For example, an older Windows
+workflow can compile a candidate but omit files its installer now requires.
+
+When the resolver reports a stale validator, update the exact tag name in the
+two workflows, their checks and this guide in a reviewed PR. Extend the
+`Immutable candidate validation runner` ruleset to protect the new tag before
+creating it at the reviewed default-branch commit. Dispatch a fresh validation
+using that tag. Keep earlier tags at their original commits.
+
 Required validation, resolved discussions and the published approval policy
 apply to maintainers too.
 

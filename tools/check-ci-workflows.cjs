@@ -27,7 +27,7 @@ assert(!workflow('usce-agents.yml').includes('pull_request_target:'), 'Optional 
 assert(!workflow('candidate-validation.yml').includes('pull_request:'), 'Candidate validation is manual only');
 assert(workflow('candidate-validation.yml').includes('use-caches: false'), 'Candidates must not use shared caches');
 assert(workflow('platform-builds.yml').includes("process.env.USE_CACHES !== 'false'"), 'Candidate cache isolation guard missing');
-assert(workflow('platform-builds.yml').includes("context.ref !== 'refs/tags/ci-validation-v4'"), 'Protected candidate tag guard missing');
+assert(workflow('platform-builds.yml').includes("context.ref !== 'refs/tags/ci-validation-v5'"), 'Protected candidate tag guard missing');
 const videoTriggers = /^on:\n  workflow_call:\n  pull_request:\n    types: \[opened, synchronize, reopened, ready_for_review\]\n    paths:\n((?:      - "[^"\n]+"\n)+)\npermissions:/m.exec(workflow('video.yml'));
 assert(videoTriggers, 'Video validation must run on filtered PRs and by reusable workflow call');
 const videoPaths = [...videoTriggers[1].matchAll(/"([^"]+)"/g)].map(([, pattern]) => pattern);

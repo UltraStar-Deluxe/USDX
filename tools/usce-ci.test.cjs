@@ -117,6 +117,37 @@ test('only a verified capacity failure with all other PR checks green can leave 
   }
 });
 
+test('candidate builds require a protected tag with current trusted validation files', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const vm = require('node:vm');
+  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/candidate-validation.yml'), 'utf8');
+  const script = workflow.split('          script: |')[1].split('\n  platforms:')[0];
+  const files = ['.github/workflows/candidate-validation.yml', '.github/workflows/platform-builds.yml', 'tools/usce-ci.cjs'];
+  async function resolve({tag = 'refs/tags/ci-validation-v5', protectedRef = 'true', staleFile} = {}) {
+    const outputs = [];
+    const github = {rest: {repos: {
+      getCommit: async ({ref}) => ({data: {sha: ref === 'main' ? 'reviewed-sha' : 'candidate-sha'}}),
+      getContent: async ({ref, path}) => {
+        assert(['reviewed-sha', 'tag-sha'].includes(ref));
+        return {data: {sha: ref === 'reviewed-sha' && path === staleFile ? 'changed' : path}};
+      }
+    }}};
+    await vm.runInNewContext(`(async () => {${script}\n})()`, {
+      github, context: {repo: context.repo, ref: tag, sha: 'tag-sha', payload: {repository: {default_branch: 'main'}}},
+      process: {env: {REF_PROTECTED: protectedRef, CANDIDATE_REF: 'candidate'}},
+      core: {setOutput: (name, value) => outputs.push([name, value])}
+    });
+    return outputs;
+  }
+  assert.deepEqual(await resolve(), [['sha', 'candidate-sha']]);
+  await assert.rejects(resolve({tag: 'refs/heads/main'}), /protected ci-validation-v5/);
+  await assert.rejects(resolve({protectedRef: 'false'}), /protected ci-validation-v5/);
+  for (const staleFile of files) {
+    await assert.rejects(resolve({staleFile}), error => error.message.includes(staleFile));
+  }
+});
+
 test('candidate publisher requires every platform and whitespace on the resolved revision', async () => {
   const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/candidate-validation.yml'), 'utf8');
   const body = text.slice(text.lastIndexOf('          script: |') + '          script: |'.length)

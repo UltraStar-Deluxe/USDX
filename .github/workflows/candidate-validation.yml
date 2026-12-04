@@ -23,10 +23,20 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           CANDIDATE_REF: ${{ inputs.ref }}
+          REF_PROTECTED: ${{ github.ref_protected }}
         with:
           script: |
-            if (context.ref !== 'refs/tags/ci-validation-v4') {
-              throw Error('Select the protected ci-validation-v4 tag for candidate validation');
+            if (context.ref !== 'refs/tags/ci-validation-v5' || process.env.REF_PROTECTED !== 'true') {
+              throw Error('Select the protected ci-validation-v5 tag for candidate validation');
+            }
+            // Compare reviewed files before launching the build. Execute only the tagged versions.
+            const main = await github.rest.repos.getCommit({...context.repo, ref: context.payload.repository.default_branch});
+            for (const path of ['.github/workflows/candidate-validation.yml', '.github/workflows/platform-builds.yml', 'tools/usce-ci.cjs']) {
+              const blobs = await Promise.all([context.sha, main.data.sha].map(ref =>
+                github.rest.repos.getContent({...context.repo, ref, path})));
+              if (blobs[0].data.sha !== blobs[1].data.sha) {
+                throw Error(`The protected validator differs from the default branch at ${path}. Rotate the validation tag as described in USCE-CI.md.`);
+              }
             }
             const result = await github.rest.repos.getCommit({...context.repo, ref: process.env.CANDIDATE_REF});
             core.setOutput('sha', result.data.sha);
