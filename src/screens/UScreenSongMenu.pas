@@ -404,7 +404,7 @@ begin
           if PlaylistMedley.Song[I] = ScreenSong.Interaction then
             SongAlreadyAdded := true;
         if ScreenSong.PartyMedleySelection and not SongAlreadyAdded and
-          (Length(PlaylistMedley.Song) < 5) and
+          (Length(PlaylistMedley.Song) < ScreenSong.PartyMedleySongCount) and
           not ScreenSong.EnsureMedleyData(ScreenSong.Interaction, msCalculated) then
           ScreenPopupError.ShowPopup(Language.Translate('PARTY_MEDLEY_NO_SECTION'));
 
@@ -414,14 +414,18 @@ begin
           not SongAlreadyAdded;
         if ScreenSong.PartyMedleySelection and ScreenSong.MakeMedley then
           Button[0].Visible := Button[0].Visible and
-            (Length(PlaylistMedley.Song) < 5);
+            (Length(PlaylistMedley.Song) < ScreenSong.PartyMedleySongCount);
         Button[1].Visible := (Length(PlaylistMedley.Song)>0);
         Button[2].Visible := (Length(PlaylistMedley.Song)>0) or
           (CatSongs.Song[ScreenSong.Interaction].Medley.Source > msNone);
         if ScreenSong.PartyMedleySelection and ScreenSong.MakeMedley then
-          Button[2].Visible := (Length(PlaylistMedley.Song) = 5);
+          Button[2].Visible := (Length(PlaylistMedley.Song) = ScreenSong.PartyMedleySongCount);
         Button[3].Visible := (not ScreenSong.MakeMedley) and (MSongs > 1);
         Button[4].Visible := true;
+
+        if ScreenSong.PartyMedleySelection and ScreenSong.MakeMedley and
+          (Length(PlaylistMedley.Song) = ScreenSong.PartyMedleySongCount) then
+          Interaction := 2;
 
         SelectsS[0].Visible := false;
         SelectsS[1].Visible := false;
@@ -907,12 +911,22 @@ begin
 
               if ScreenSong.MakeMedley then
               begin
-                ScreenSong.Mode := smMedley;
-                ScreenSong.MakeMedley := false;
-                ScreenSong.PartyMedleySelection := false;
-                PlaylistMedley.CurrentMedleySong := 0;
-
-                FadeTo(@ScreenSing);
+                if ScreenSong.PartyMedleySelection then
+                begin
+                  ScreenSong.Mode := smMedley;
+                  ScreenSong.MakeMedley := false;
+                  ScreenSong.PartyMedleySelection := false;
+                  PlaylistMedley.CurrentMedleySong := 0;
+                  FadeTo(@ScreenSing);
+                end
+                else
+                begin
+                  case Ini.OnSongClick of
+                    0: FadeTo(@ScreenSing);
+                    1: ScreenSong.SelectPlayers;
+                    2: FadeTo(@ScreenSing);
+                  end;
+                end;
               end
               else
                 ScreenSong.StartMedley(0, msCalculated);
@@ -923,7 +937,7 @@ begin
 
           6: //Button 4
             begin
-              ScreenSong.StartMedley(5, msCalculated);
+              ScreenSong.StartMedley(ScreenSong.PartyMedleySongCount, msCalculated);
               Visible := False;
             end;
 

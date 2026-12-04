@@ -759,6 +759,14 @@ begin
   if (CurRound > High(Rounds)) then
     CurRound := -1; //< last round played
 
+  if CurRound = -1 then
+  begin
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+    if ScreenSong.Mode = smMedley then
+      ScreenSong.Mode := smPartyClassic;
+  end;
+
   Result := CurRound;
 
   // some lines concerning the next round

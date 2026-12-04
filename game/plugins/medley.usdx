@@ -46,7 +46,7 @@ function plugin_init()
 end
 
 function PrepareSelection()
-  Usdx.Party.PrepareMedleySelection()
+  Usdx.Party.PrepareMedleySelection(5)
   return true
 end
 
@@ -58,11 +58,11 @@ function BeforeSing()
 end
 
 function StartSurprise()
-  Usdx.Party.StartMedley(5, true)
+  Usdx.Party.StartMedley(true)
   return false
 end
 
 function StartSurprise2()
-  Usdx.Party.StartMedley(5, false)
+  Usdx.Party.StartMedley(false)
   return false
 end
