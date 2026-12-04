@@ -1,31 +1,46 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009",
-  "sha": "fee9c5303d00a4652dcccc640251ba9f5d050458",
-  "meaning": "Assessed upstream tip. Records ancestry and keeps the USCE implementation.",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/e2e79b31f8d82a8d457ff6ceb79eb46b1e1ea009...fee9c5303d00a4652dcccc640251ba9f5d050458",
+  "from": "fee9c5303d00a4652dcccc640251ba9f5d050458",
+  "sha": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+  "meaning": "Adopted the USDX audio cleanup while retaining USCE release metadata, microphone reconnect, and channel controls",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/fee9c5303d00a4652dcccc640251ba9f5d050458...a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
   "commits": [
     {
-      "sha": "aa87e79106f3a0bd57263bcc58b8a71b12bea11b",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/aa87e79106f3a0bd57263bcc58b8a71b12bea11b",
-      "authoredAt": "2026-12-01T14:37:36Z",
-      "subject": "Fix Syntax Error in fpc.m4",
-      "disposition": "Already handled by UltraStar-CE/USCE#498. USCE validates the option in configure.ac with Autoconf conditionals and removes the problematic test from fpc.m4."
+      "sha": "427c6f7c6cc17447e9d194eddf66c3a56865f81b",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/427c6f7c6cc17447e9d194eddf66c3a56865f81b",
+      "authoredAt": "2026-11-25T23:07:23Z",
+      "subject": "chore(audio): remove BASSlib"
     },
     {
-      "sha": "7485f89c4a8dd3d7941fddf11a403a7a6e58226c",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/7485f89c4a8dd3d7941fddf11a403a7a6e58226c",
-      "authoredAt": "2026-12-03T14:23:49Z",
-      "subject": "Don't pass -WM flag to FPC if the --with-macos-deployment-target is not used",
-      "disposition": "Already handled by UltraStar-CE/USCE#498. configure.ac defaults the target to empty and adds -WM only with an explicit target and a Darwin compiler."
+      "sha": "76b3e212b6ebcdacdec4e8ba9f9b859f422ec146",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/76b3e212b6ebcdacdec4e8ba9f9b859f422ec146",
+      "authoredAt": "2026-11-29T16:31:56Z",
+      "subject": "chore(audio): remove input source selection, input volume meter and PortMixer"
     },
     {
-      "sha": "fee9c5303d00a4652dcccc640251ba9f5d050458",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/fee9c5303d00a4652dcccc640251ba9f5d050458",
-      "authoredAt": "2026-12-03T15:18:58Z",
-      "subject": "Merge pull request #1501 from UltraStar-Deluxe/fpc-m4",
-      "disposition": "The merge first-parent patch is limited to the two accounted-for fpc.m4 guards. The second parent has the same fpc.m4 file as the merged tip."
+      "sha": "6ec43a0ed757f74c392fdb4847b12b5979b0fa5b",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/6ec43a0ed757f74c392fdb4847b12b5979b0fa5b",
+      "authoredAt": "2026-11-29T16:48:06Z",
+      "subject": "chore: remove some more BASSlib leftovers"
+    },
+    {
+      "sha": "0831490befc6c7ab90d735c559f80fd585453189",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/0831490befc6c7ab90d735c559f80fd585453189",
+      "authoredAt": "2026-12-04T13:05:04Z",
+      "subject": "release v2026.12.0"
+    },
+    {
+      "sha": "928c4843ab1007d8da6307c95ea3c42c0ed0113e",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/928c4843ab1007d8da6307c95ea3c42c0ed0113e",
+      "authoredAt": "2026-12-04T13:18:32Z",
+      "subject": "set dev version again"
+    },
+    {
+      "sha": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+      "authoredAt": "2026-12-04T13:50:11Z",
+      "subject": "Merge pull request #1494 from UltraStar-Deluxe/chore/remove-bass"
     }
   ]
 }

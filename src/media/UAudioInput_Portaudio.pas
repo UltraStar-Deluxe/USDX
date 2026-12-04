@@ -41,9 +41,6 @@ uses
 implementation
 
 uses
-  {$IFDEF UsePortmixer}
-  portmixer,
-  {$ENDIF}
   portaudio,
 {$IFDEF LINUX}
   Dynlibs,
@@ -75,9 +72,6 @@ type
   TPortaudioInputDevice = class(TAudioInputDevice)
     private
       RecordStream: PPaStream;
-      {$IFDEF UsePortmixer}
-      Mixer: PPxMixer;
-      {$ENDIF}
       PaDeviceIndex:  TPaDeviceIndex;
 {$IF Defined(LINUX) or Defined(DARWIN)}
       CaptureIdentity, CaptureModel: UTF8String;
@@ -99,9 +93,6 @@ type
       function Stop():  boolean; override;
 
       function DetermineInputLatency(Info: PPaDeviceInfo): TPaTime;
-
-      function GetVolume(): single;        override;
-      procedure SetVolume(Volume: single); override;
   end;
 
 function MicrophoneCallback(input: pointer; output: pointer; frameCount: culong;
@@ -296,9 +287,6 @@ var
   PCM: integer;
   Verified: boolean;
 {$ENDIF}
-  {$IFDEF UsePortmixer}
-  SourceIndex: integer;
-  {$ENDIF}
 begin
   Result := false;
 
@@ -358,30 +346,6 @@ begin
                   floatToStr(inputParams.suggestedLatency * 1000) +
                   'ms)', 'Portaudio');
 
-  {$IFDEF UsePortmixer}
-    // open default mixer
-    Mixer := Px_OpenMixer(RecordStream, 0);
-    if (Mixer = nil) then
-    begin
-      Log.LogError('Error opening mixer: ' + Pa_GetErrorText(Error), 'TPortaudioInputDevice.Open');
-    end
-    else
-    begin
-      // save current source selection and select new source
-      SourceIndex := Ini.InputDeviceConfig[CfgIndex].Input-1;
-      if (SourceIndex = -1) then
-      begin
-        // nothing to do if default source is used
-        SourceRestore := -1;
-      end
-      else
-      begin
-        // store current source-index and select new source
-        SourceRestore := Px_GetCurrentInputSource(Mixer); // -1 in error case
-        Px_SetCurrentInputSource(Mixer, SourceIndex);
-      end;
-    end;
-  {$ENDIF}
 
   Result := true;
 end;
@@ -447,21 +411,6 @@ function TPortaudioInputDevice.Close(): boolean;
 var
   Error: TPaError;
 begin
-  {$IFDEF UsePortmixer}
-    if (Mixer <> nil) then
-    begin
-      // restore source selection
-      if (SourceRestore >= 0) then
-      begin
-        Px_SetCurrentInputSource(Mixer, SourceRestore);
-      end;
-
-      // close mixer
-      Px_CloseMixer(Mixer);
-      Mixer := nil;
-    end;
-  {$ENDIF}
-
   Error := Pa_CloseStream(RecordStream);
   if (Error <> paNoError) then
   begin
@@ -565,30 +514,6 @@ begin
 end;
 {$ENDIF}
 
-function TPortaudioInputDevice.GetVolume(): single;
-begin
-  Result := 0;
-  {$IFDEF UsePortmixer}
-    if (Mixer <> nil) then
-      Result := Px_GetInputVolume(Mixer);
-  {$ENDIF}
-end;
-
-procedure TPortaudioInputDevice.SetVolume(Volume: single);
-begin
-  {$IFDEF UsePortmixer}
-    if (Mixer <> nil) then
-    begin
-      // clip to valid range
-      if (Volume > 1.0) then
-        Volume := 1.0
-      else if (Volume < 0) then
-        Volume := 0;
-      Px_SetInputVolume(Mixer, Volume);
-    end;
-  {$ENDIF}
-end;
-
 
 { TAudioInput_Portaudio }
 
@@ -618,12 +543,6 @@ var
   unifiedDeviceName: UTF8String;
   {$IF Defined(LINUX) or Defined(DARWIN)}
   Attachment:   UTF8String;
-  {$ENDIF}
-  {$IFDEF UsePortmixer}
-  mixer:        PPxMixer;
-  sourceCnt:    integer;
-  sourceIndex:  integer;
-  sourceName:   UTF8String;
   {$ENDIF}
 const
   MIN_TEST_LATENCY = 100 / 1000; // min. test latency of 100 ms to avoid removal of working devices
@@ -743,32 +662,6 @@ begin
         FloatToStr(paDevice.AudioFormat.SampleRate)+'Hz ('+
         FloatTostr(inputParams.suggestedLatency)+'sec)' ,
         'Portaudio.EnumDevices');
-
-    // portaudio does not provide a source-type check
-    paDevice.MicSource := -1;
-    paDevice.SourceRestore := -1;
-
-    // add a virtual default source (will not change mixer-settings)
-    SetLength(paDevice.Source, 1);
-    paDevice.Source[0].Name := DEFAULT_SOURCE_NAME;
-
-    {$IFDEF UsePortmixer}
-      // use default mixer
-      mixer := Px_OpenMixer(stream, 0);
-
-      // get input count
-      sourceCnt := Px_GetNumInputSources(mixer);
-      SetLength(paDevice.Source, sourceCnt+1);
-
-      // get input names
-      for sourceIndex := 1 to sourceCnt do
-      begin
-        sourceName := Px_GetInputSourceName(mixer, sourceIndex-1);
-        paDevice.Source[sourceIndex].Name := ConvertPaStringToUTF8(sourceName);
-      end;
-
-      Px_CloseMixer(mixer);
-    {$ENDIF}
 
 {$IF Defined(LINUX) or Defined(DARWIN)}
     paDevice.CaptureIdentity := VerifiedCaptureIdentity(stream, paDeviceInfo,

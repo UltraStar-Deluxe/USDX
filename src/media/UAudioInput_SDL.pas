@@ -29,6 +29,9 @@ uses
   ULog,
   UPulseCaptureIdentity,
   UMediaCore_SDL,
+  {$IFDEF MSWINDOWS}
+  UWindowsCaptureIdentity,
+  {$ENDIF}
   {$IFDEF LINUX}
   UUSBCaptureIdentity,
   Process, fpjson, jsonparser,
@@ -62,8 +65,6 @@ type
       function Start(): boolean; override;
       function Stop():  boolean; override;
 
-      function GetVolume(): single;        override;
-      procedure SetVolume(Volume: single); override;
   end;
 
 procedure MicrophoneCallback(inputDevice: TSDLInputDevice; input: pointer; len: cint); cdecl;
@@ -185,12 +186,21 @@ begin
   Instance := '';
   Tagged := false;
   Driver := SDL_GetCurrentAudioDriver;
-  if (Driver = 'pulseaudio') or (Driver = 'alsa') or (Driver = 'pipewire') then
+  if (Driver = 'pulseaudio') or (Driver = 'alsa') or (Driver = 'pipewire') or (Driver = 'wasapi') then
   begin
     Previous := SDL_GetHint(StreamHint);
-    Inc(CaptureTagCounter);
-    Tag := 'USCE-' + IntToHex(PtrUInt(@CaptureTagCounter), SizeOf(Pointer)*2) +
-      '-' + IntToHex(GetTickCount64, 16) + '-' + IntToHex(CaptureTagCounter, 8);
+    if Driver = 'wasapi' then
+    begin
+      // WASAPI opens synchronously on this thread. Reuse its bounded reply slot.
+      Tag := 'USCE-WASAPI-' + IntToHex(SDL_ThreadID, 8);
+      SDL_SetHint(PChar(Tag), '');
+    end
+    else
+    begin
+      Inc(CaptureTagCounter);
+      Tag := 'USCE-' + IntToHex(PtrUInt(@CaptureTagCounter), SizeOf(Pointer)*2) +
+        '-' + IntToHex(GetTickCount64, 16) + '-' + IntToHex(CaptureTagCounter, 8);
+    end;
     Tagged := SDL_SetHint(StreamHint, PChar(Tag));
   end;
   try
@@ -200,6 +210,13 @@ begin
     if Tagged then SDL_SetHint(StreamHint, PChar(Previous));
   end;
   if (Result = 0) or not Tagged then Exit;
+  {$IFDEF MSWINDOWS}
+  if Driver = 'wasapi' then
+  begin
+    Key := SDL_GetHint(PChar(Tag)); // MMDevice ID reported by the stream we actually opened
+    Instance := WindowsCaptureUSB(Key, Serial, Model);
+  end;
+  {$ENDIF}
   if Driver = 'pulseaudio' then GetPulseCaptureIdentity(Tag, Key, Serial, Model, Instance);
   {$IFDEF LINUX}
   if Driver = 'alsa' then
@@ -248,6 +265,9 @@ var
   I, CaptureLatencyMs: integer;
   Candidate, Family, Key, Serial, Model, Instance: UTF8String;
   Match, BestMatch, ExactMatch: TMatch;
+  {$IFDEF MSWINDOWS}
+  WindowsMatch: TWindowsCaptureMatch;
+  {$ENDIF}
   {$IFDEF LINUX}
   Peers: array of UTF8String;
   Device: TAudioInputDevice;
@@ -266,7 +286,7 @@ var
        (USBPort(USBInstance) = USBPort(Other.USBInstance)));
   end;
 
-  function SourceClaimed(const CandidateName, CandidateKey, CandidateInstance: UTF8String): boolean;
+  function SourceClaimed(const CandidateName, CandidateKey, CandidateInstance, CandidateModel: UTF8String): boolean;
   var
     Device: TAudioInputDevice;
     Other: TSDLInputDevice;
@@ -276,6 +296,18 @@ var
       if (Device is TSDLInputDevice) and (Device <> Self) then
       begin
         Other := TSDLInputDevice(Device);
+        {$IFDEF MSWINDOWS}
+        if Identity <> '' then
+        begin
+          if Other.CaptureActive and ((Other.OpenedIdentity = CandidateKey) or
+             ((Other.OpenedIdentity = '') and (Other.OpenedName = CandidateName))) then Exit(true);
+          if Other.CaptureAssigned and OtherWindowsCaptureHasPriority(WindowsMatch,
+              MatchWindowsCapture(Other.Identity, Other.USBInstance, Other.USBModel,
+                CandidateKey, CandidateInstance, CandidateModel),
+              SDLName, Other.SDLName, CandidateName) then Exit(true);
+          Continue;
+        end;
+        {$ENDIF}
         // A card can expose several independently assigned capture endpoints.
         SharedHardware := (SDLName <> Other.SDLName) and SharesCaptureHardware(Other);
         SeparateEndpoint := SharedHardware and (CandidateName = SDLName);
@@ -306,6 +338,12 @@ begin
 
   if DevID = 0 then
   begin
+    {$IFDEF MSWINDOWS}
+    // Stock SDL does not identify a WASAPI stream. After removal the same
+    // friendly name might now be the other singer's mic; require a fresh scan.
+    if (Reconnect or Removed) and (SDLName <> '') and (Identity = '') and
+       (UTF8String(SDL_GetCurrentAudioDriver) = 'wasapi') then Exit;
+    {$ENDIF}
     FillChar(spec, SizeOf(spec), 0);
     with spec do
     begin
@@ -327,7 +365,7 @@ begin
       DevID := SDL_OpenAudioDevice(nil, 1, @spec, @spec, 0)
     else if not Reconnect and (Identity = '') and (USBModel = '') and (USBInstance = '') then
     begin
-      if not SourceClaimed(SDLName, '', '') then
+      if not SourceClaimed(SDLName, '', '', '') then
         DevID := SDL_OpenAudioDevice(PChar(SDLName), 1, @spec, @spec, 0);
     end
     else
@@ -364,24 +402,43 @@ begin
         else
         begin
           Candidate := SDL_GetAudioDeviceName(I, 1);
-          if (Candidate = SDLName) or (CaptureNameFamily(Candidate) <> Family) then Continue;
+          if Candidate = SDLName then Continue;
+          {$IFDEF MSWINDOWS}
+          if Identity = '' then
+          {$ENDIF}
+            if CaptureNameFamily(Candidate) <> Family then Continue;
         end;
         CandidateSpec := RequestedSpec;
         CandidateID := OpenIdentifiedCapture(PChar(Candidate), CandidateSpec, Key, Serial, Model, Instance);
         if CandidateID = 0 then Continue;
 
-        Match := SameFamily;
-        if Candidate = SDLName then Match := SameName;
-        if (Model <> '') and (Model = USBModel) then Match := SameModel;
-        if (Instance <> '') and (USBPort(Instance) = USBPort(USBInstance)) then Match := SamePort;
-        if (Instance <> '') and (Instance = USBInstance) then Match := SameAttachment;
-        if (Key <> '') and (Key = Identity) then Match := SameIdentity;
+        {$IFDEF MSWINDOWS}
+        if Identity <> '' then
+        begin
+          WindowsMatch := MatchWindowsCapture(Identity, USBInstance, USBModel, Key, Instance, Model);
+          case WindowsMatch of
+            wcmNone: begin SDL_CloseAudioDevice(CandidateID); Continue end;
+            wcmModel: Match := SameModel;
+            wcmUSB: Match := SameAttachment;
+            wcmEndpoint: Match := SameIdentity;
+          end;
+        end
+        else
+        {$ENDIF}
+        begin
+          Match := SameFamily;
+          if Candidate = SDLName then Match := SameName;
+          if (Model <> '') and (Model = USBModel) then Match := SameModel;
+          if (Instance <> '') and (USBPort(Instance) = USBPort(USBInstance)) then Match := SamePort;
+          if (Instance <> '') and (Instance = USBInstance) then Match := SameAttachment;
+          if (Key <> '') and (Key = Identity) then Match := SameIdentity;
+        end;
         // Prefer the original name for equally strong matches, then a stable name order.
         if (Match < BestMatch) or
            ((Match = BestMatch) and (Candidate <> SDLName) and
             ((OpenedName = SDLName) or (CompareStr(Candidate, OpenedName) >= 0))) or
            ((USBModel <> '') and (Model <> '') and (Model <> USBModel)) or
-           SourceClaimed(Candidate, Key, Instance) then
+           SourceClaimed(Candidate, Key, Instance, Model) then
         begin
           SDL_CloseAudioDevice(CandidateID);
           Continue;
@@ -401,9 +458,11 @@ begin
       Log.LogStatus('InputDevice "' + Name + '" opened: ' + SDLAudioSpecToStr(spec) +
         ', ' + IntToStr(spec.samples) + ' samples (' +
         IntToStr(Round(spec.samples * 1000 / spec.freq)) + ' ms) per callback', 'SDL');
-      // Keep the original verified identity if a same-model substitute was needed.
+      {$IFNDEF MSWINDOWS}
+      // Linux attachment IDs include the current USB connection number.
       if (OpenedInstance <> '') and ((Identity = '') or (OpenedIdentity = Identity)) then
         USBInstance := OpenedInstance;
+      {$ENDIF}
       Removed := false;
       SDL_PauseAudioDevice(DevID, 0);
     end;
@@ -416,7 +475,9 @@ function TSDLInputDevice.Stop(): boolean;
 begin
   CaptureWanted := false;
   RetryPending := false;
-  Removed := false;
+  {$IFDEF MSWINDOWS}
+  if DevID <> 0 then Removed := not CaptureActive;
+  {$ENDIF}
   if DevID <> 0 then SDL_CloseAudioDevice(DevID);
   DevID := 0;
   Result := true;
@@ -437,7 +498,7 @@ begin
 
     SDL_CloseAudioDevice(DevID);
     DevID := 0;
-    Removed := false;
+    Removed := true;
     ResetCaptureAnalysis;
     NextReconnectAttempt := 0;
     Log.LogStatus('SDL input "' + Name + '" disconnected. Waiting for a matching device.', 'SDL');
@@ -468,15 +529,6 @@ begin
   for Device in AudioInputProcessor.DeviceList do
     if (Device is TSDLInputDevice) and (TSDLInputDevice(Device).DevID = DeviceID) then
       TSDLInputDevice(Device).Removed := true;
-end;
-
-function TSDLInputDevice.GetVolume(): single;
-begin
-  Result := 0;
-end;
-
-procedure TSDLInputDevice.SetVolume(Volume: single);
-begin
 end;
 
 function TAudioInput_SDL.GetName: String;
@@ -574,10 +626,6 @@ begin
     device.USBInstance := Instance;
     device.CaptureSerial := Serial;
 
-    device.MicSource := -1;
-    device.SourceRestore := -1;
-    SetLength(device.Source, 1);
-    device.Source[0].Name := DEFAULT_SOURCE_NAME;
 
     // create audio-format info and resize capture-buffer array
     device.AudioFormat := TAudioFormatInfo.Create(

@@ -88,43 +88,17 @@ esac
 AC_ARG_WITH([cfg-dummy1], [
 External Libraries:])
 
-# add portmixer option
+# add portaudio option
 AC_ARG_WITH([portaudio],
     [AS_HELP_STRING([--with-portaudio],
       [enable audio capture with PortAudio (Mac/Linux only) @<:@default=check@:>@])],
     [with_portaudio=$withval], [with_portaudio="check"])
-
-AC_ARG_WITH([portmixer],
-    [AS_HELP_STRING([--with-portmixer],
-      [enable portmixer audio-mixer support (Mac/Linux only) @<:@default=check@:>@])],
-    [with_portmixer=$withval], [with_portmixer="check"])
-
-# audio backend on Windows: BASS (to be removed soon) or SDL
-AC_ARG_WITH([bass],
-    [AS_HELP_STRING([--with-bass],
-      [use BASS for audio playback and capture instead of SDL (Windows only) @<:@default=yes on Windows@:>@])],
-    [with_bass=$withval], [with_bass="check"])
-
-if [[ x$is_windows == xyes ]]; then
-    if [[ x$with_bass == xcheck ]]; then
-        with_bass=yes
-    fi
-elif [[ x$with_bass == xyes ]]; then
-    AC_MSG_ERROR([BASS option only available on Windows])
-else
-    with_bass=no
-fi
-AC_SUBST_DEFINE(HAVE_BASS, $with_bass)
 
 if [[ x$is_windows == xyes ]]; then
     if [[ x$with_portaudio != xcheck ]]; then
         AC_MSG_ERROR([PortAudio option not available on Windows])
     fi
     with_portaudio=no
-    if [[ x$with_portmixer != xcheck ]]; then
-        AC_MSG_ERROR([PortMixer option not available on Windows])
-    fi
-    with_portmixer=no
 fi
 
 # add projectM option
@@ -521,9 +495,6 @@ PKG_HAVE([portaudio], [portaudio-2.0], no)
 PKG_VERSION([portaudio], [portaudio-2.0])
 AC_SUBST_DEFINE(HAVE_PORTAUDIO, $portaudio_HAVE)
 
-# find portmixer
-PKG_HAVE([portmixer], [portmixer], no)
-AC_SUBST_DEFINE(HAVE_PORTMIXER, $portmixer_HAVE)
 
 AC_SUBST(PFLAGS_EXTRA)
 

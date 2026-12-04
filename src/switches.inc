@@ -64,7 +64,6 @@
   // enable debug-mode. For development only!
   {.$DEFINE DEBUG}
   {$DEFINE CONSOLE}
-  {.$DEFINE HaveBASS}
   {$DEFINE UTF8_FILENAMES}
 {$ELSEIF Defined(UNIX)}
   // include defines but no constants
@@ -82,18 +81,12 @@
 {$IFEND}
 
 // audio config
-{$IF Defined(HaveBASS)}
-  {$DEFINE UseBASSPlayback}
-  {$DEFINE UseBASSInput}
-{$ELSEIF Defined(HavePortaudio)}
+{$IF Defined(HavePortaudio)}
   {$IFDEF DARWIN}
     {$DEFINE UsePortaudioPlayback}
   {$ENDIF}
   {$DEFINE UseSDLPlayback}
   {$DEFINE UsePortaudioInput}
-  {$IFDEF HavePortmixer}
-    {$DEFINE UsePortmixer}
-  {$ENDIF}
 {$ELSE}
   {$DEFINE UseSDLPlayback}
   {$DEFINE UseSDLInput}
@@ -119,10 +112,6 @@
 
 {$IF Defined(UseFFmpegVideo) or Defined(UseFFmpegDecoder)}
   {$DEFINE UseFFmpeg}
-{$IFEND}
-
-{$IF Defined(UseBASSInput) or Defined(UseBASSPlayback)}
-  {$DEFINE UseBASS}
 {$IFEND}
 
 {$IF Defined(UsePortaudioInput) or Defined(UsePortaudioPlayback)}
