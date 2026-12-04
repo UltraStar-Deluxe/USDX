@@ -136,7 +136,9 @@ LIBS       ?= @LIBS@
 LDFLAGS    ?= @LDFLAGS@
 linkflags  := $(LDFLAGS) $(sort $(LIBS))
 ifneq ($(linkflags),)
+ifneq ($(EXEEXT),.exe)
 PLINKFLAGS := -k"$(linkflags)"
+endif
 endif
 
 PFLAGS_ALL = $(PFLAGS) $(PDEFINES) $(PLINKFLAGS) $(PLDFLAGS) $(PINC_FLAGS) $(PUNIT_FLAGS) $(PCUNIT_FLAGS) $(PFLAGS_CPU) $(PFLAGS_WINDOWS_GUI) $(PFLAGS_MACOS_DEPLOYMENT_TARGET)
