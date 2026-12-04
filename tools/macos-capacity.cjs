@@ -17,7 +17,7 @@ async function onlyMacCapacityFailed({github, repo, jobs}) {
   const failed = platforms.filter(job => !['success', 'skipped'].includes(job.conclusion));
   if (!failed.length || failed.some(job => !macs.includes(job) ||
       !Number.isSafeInteger(job.id) || job.id <= 0 || job.runner_id !== 0 || job.runner_name !== '' ||
-      job.labels?.length !== 1 || job.labels[0] !== 'macos-15' || !Array.isArray(job.steps) || job.steps.length !== 0)) return false;
+      job.labels?.length !== 1 || !['macos-15', 'macos-26', 'xcode-27'].includes(job.labels[0]) || !Array.isArray(job.steps) || job.steps.length !== 0)) return false;
   for (const job of failed) {
     const notes = await github.paginate(github.rest.checks.listAnnotations,
       {...repo, check_run_id: job.id, per_page: 100});

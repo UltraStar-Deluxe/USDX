@@ -19,6 +19,10 @@ assert.match(workflow('usce-automation-check.yml'), /^on:\n  workflow_call:\nper
   'Automation checks must run through the same PR gate');
 assert(!workflow('main.yml').includes('workflow_dispatch:'), 'Normal builds must not expose manual-only jobs');
 assert(!workflow('main.yml').includes('schedule:'), 'Unchanged code must not receive daily rebuilds');
+for (const file of ['main.yml', 'linux-arm.yml', 'candidate-validation.yml', 'release-candidate.yml']) {
+  assert.match(workflow(file), /^concurrency:\n  group: [^\n]+\n  cancel-in-progress: false\n  queue: max\n/m,
+    `${file}: keep running validation and queue pending runs`);
+}
 assert(!workflow('usce-agents.yml').includes('pull_request_target:'), 'Optional API jobs must not run on PRs');
 assert(!workflow('candidate-validation.yml').includes('pull_request:'), 'Candidate validation is manual only');
 assert(workflow('candidate-validation.yml').includes('use-caches: false'), 'Candidates must not use shared caches');

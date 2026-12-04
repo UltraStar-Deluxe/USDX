@@ -208,7 +208,12 @@ jobs:
   build_mac:
     needs: resolve
     name: Build for MacOS (${{ matrix.arch == 'arm64' && 'ARM' || 'x86' }})
-    runs-on: macos-15
+    # Actions expressions have no modulo operator. Cover the initial run and 50 reruns.
+    runs-on: >-
+      ${{ inputs.release-version != '' && 'macos-15' ||
+          contains(fromJSON('[2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50]'), github.run_attempt) && 'macos-26' ||
+          contains(fromJSON('[3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51]'), github.run_attempt) && 'xcode-27' ||
+          'macos-15' }}
     strategy:
       fail-fast: false
       matrix:
@@ -234,6 +239,7 @@ jobs:
         uses: ./.github/actions/bundle-themes
       - name: Set Deployment Target
         run: |
+          echo "MAC_HOST_OS=$(sw_vers -productVersion | cut -d. -f1)" >> "$GITHUB_ENV"
           if [[ "${{ matrix.arch }}" == arm64 ]]; then
             echo "DEPLOYMENT_TARGET=$DEPLOYMENT_TARGET_ARM64" >> "$GITHUB_ENV"
             echo "FPC_CPU_TARGET=aarch64" >> "$GITHUB_ENV"
@@ -249,7 +255,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.MAC_PREFIX }}
-          key: mac-source-v1-${{ matrix.arch }}-${{ env.DEPLOYMENT_TARGET }}-${{ hashFiles('dists/macos/tasks.sh', 'dists/macos/*.patch') }}
+          key: mac-source-v1-${{ env.MAC_HOST_OS }}-${{ matrix.arch }}-${{ env.DEPLOYMENT_TARGET }}-${{ hashFiles('dists/macos/tasks.sh', 'dists/macos/*.patch') }}
       - name: Build Dependencies
         if: steps.cache-dependencies.outputs.cache-hit != 'true'
         run: |
@@ -262,7 +268,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: fpc
-          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
+          key: mac-fpc-${{ env.MAC_HOST_OS }}-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
       - name: Build FPC
         if: steps.restore-fpc.outputs.cache-hit != 'true'
         run: |
@@ -274,7 +280,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: fpc
-          key: mac-fpc-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
+          key: mac-fpc-${{ env.MAC_HOST_OS }}-${{ hashFiles('dists/macos/make_fpc.sh') }}-${{ env.DEPLOYMENT_TARGET_ARM64 }}-${{ env.DEPLOYMENT_TARGET_X86_64 }}
       - name: Test native library notifications
         env:
           USCE_FPC: ${{ github.workspace }}/fpc/bin/fpc

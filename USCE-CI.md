@@ -29,12 +29,24 @@ changes additionally require automation tests. Failed, cancelled or missing
 required workflows block the gate. Passing results from an earlier revision
 do not count.
 
-Every code PR requires a successful native Apple Silicon build on `macos-15`.
+Every code PR requires a successful native Apple Silicon build. Normal builds start
+on `macos-15`. Successive attempts use `macos-26`, then `xcode-27`, then repeat
+the sequence. Release builds use `macos-15` on every attempt.
 When GitHub confirms it could not assign a Mac and the other required jobs
 passed, the Build workflow shows `Waiting for native macOS`. The required
 check stays expected, so the PR cannot merge. Choose **Re-run failed jobs**
 to retry the Mac on the same revision. Windows and Linux keep their results.
 The wait uses no runner between attempts.
+
+A scheduled workflow checks open PRs and the latest code build on `main`
+twice an hour. It leaves queued and running builds alone. After a confirmed
+allocation failure, the next attempt can start at least 50 minutes after the
+previous attempt started and at least 30 minutes after GitHub reported the
+failure. The second delay doubles on later attempts, up to 24 hours.
+A documentation-only update to `main` keeps the preceding code build eligible.
+
+New validation runs queue separately or wait in the workflow's pending queue.
+They leave running jobs and earlier queued jobs in place.
 
 The required check can stay expected throughout an outage lasting 24 hours
 or longer. Compiler, test and package failures go directly to the required

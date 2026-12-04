@@ -53,6 +53,7 @@ permissions:
 concurrency:
   group: build-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || 'branch' }}
   cancel-in-progress: false
+  queue: max
 jobs:
   scope:
     name: Select PR checks

@@ -150,7 +150,14 @@ test('macOS uses the upstream runner, targets and shared compiler cache', () => 
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/platform-builds.yml'), 'utf8');
   const mac = workflow.split('\n  build_mac:\n')[1].split('\n  build_linux:\n')[0];
   assert.match(mac, /name: Build for MacOS \(\$\{\{ matrix\.arch == 'arm64' && 'ARM' \|\| 'x86' \}\}\)/);
-  assert.match(mac, /runs-on: macos-15\n/);
+  assert.match(mac, /runs-on: >-\s+\$\{\{ inputs\.release-version != '' && 'macos-15' \|\|/);
+  const attempts = new Map();
+  for (const [, list, label] of mac.matchAll(/contains\(fromJSON\('([^']+)'\), github\.run_attempt\) && '([^']+)'/g)) {
+    for (const attempt of JSON.parse(list)) attempts.set(attempt, label);
+  }
+  for (let attempt = 1; attempt <= 51; attempt++) {
+    assert.equal(attempts.get(attempt) || 'macos-15', ['macos-15', 'macos-26', 'xcode-27'][(attempt - 1) % 3]);
+  }
   assert.match(mac, /inputs\.release-version != '' && '\["arm64","x86_64"\]' \|\| '\["arm64"\]'/);
   assert.match(mac, /FPC_CPU_TARGET=aarch64.*\n.*MAC_ARTIFACT_ARCH=ARM/);
   assert.match(mac, /FPC_CPU_TARGET=x86_64.*\n.*MAC_ARTIFACT_ARCH=x86/);

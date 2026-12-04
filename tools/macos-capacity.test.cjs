@@ -33,7 +33,7 @@ async function classify({jobs = [arm, ...other], notes = [acquisition], data = r
 }
 
 test('only unassigned native Macs qualify when the other platform builds succeeded', async () => {
-  for (const macs of [[arm], [arm, intel], [{...arm, conclusion: 'success'}, intel]]) {
+  for (const macs of [[arm], [{...arm, labels: ['macos-26']}], [{...arm, labels: ['xcode-27']}], [arm, intel], [{...arm, conclusion: 'success'}, intel]]) {
     assert.equal(await classify({jobs: [...macs, ...other, {name: 'Still classifying', status: 'in_progress'}]}), true);
   }
   for (const job of [{runner_id: 9}, {runner_name: 'Runner'}, {steps: undefined}, {steps: [{name: 'Checkout'}]},

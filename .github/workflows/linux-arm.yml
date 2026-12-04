@@ -8,7 +8,8 @@ permissions:
   contents: read
 concurrency:
   group: linux-arm-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
 jobs:
   arm64:
     name: Build for Linux ARM64
