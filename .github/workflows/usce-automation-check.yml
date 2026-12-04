@@ -1,17 +1,6 @@
 name: USCE automation checks
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      # ci-automation-paths:start
-      - "tools/**"
-      - ".github/workflows/**"
-      - ".github/actions/**"
-      - "!**/*.md"
-      - "!**/*.MD"
-      - "!**/*.rst"
-      - "!**/*.txt"
-      # ci-automation-paths:end
+  workflow_call:
 permissions:
   contents: read
 jobs:

@@ -17,11 +17,9 @@ Documentation, repository banners and translation-only changes run
 whitespace validation without starting platform builds or automation tests.
 We do not rebuild unchanged code on a daily schedule.
 
-The shared path definitions are in `tools/ci-build-paths.json`. A consistency
-check keeps workflow filters and the required validation gate aligned. GitHub
-evaluates path filters against at most 3,000 changed files. An unusually large
-PR may need splitting if GitHub omits a required build trigger. The gate reports
-that condition rather than treating the missing build as a pass.
+The Build workflow reads the full PR diff and selects jobs using the path
+definitions in `tools/ci-build-paths.json`. A rename is checked against both
+the old and the new path.
 
 ## Required validation
 
@@ -31,9 +29,17 @@ changes additionally require automation tests. Failed, cancelled or missing
 required workflows block the gate. Passing results from an earlier revision
 do not count.
 
-The gate waits up to 150 minutes for required workflows, allowing two hours
-of building plus runner startup time. A new PR revision starts its own build
-without cancelling a build already running for an earlier revision.
+Every code PR requires a successful native Apple Silicon build on `macos-15`.
+When GitHub confirms it could not assign a Mac and the other required jobs
+passed, the Build workflow shows `Waiting for native macOS`. The required
+check stays expected, so the PR cannot merge. Choose **Re-run failed jobs**
+to retry the Mac on the same revision. Windows and Linux keep their results.
+The wait uses no runner between attempts.
+
+The required check can stay expected throughout an outage lasting 24 hours
+or longer. Compiler, test and package failures go directly to the required
+check. GitHub allows up to 50 reruns in the first 30 days of a workflow run.
+After that, the PR needs a fresh build.
 
 Automated candidates receive equivalent validation on their exact source
 revision. Candidate build jobs run separately from publication, without shared

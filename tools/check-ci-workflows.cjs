@@ -4,17 +4,19 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const scope = require('./ci-build-paths.json');
 const root = path.resolve(__dirname, '..');
-for (const [file, kind, count] of [['main.yml', 'build', 2], ['usce-automation-check.yml', 'automation', 1]]) {
-  const text = fs.readFileSync(path.join(root, '.github/workflows', file), 'utf8');
-  const blocks = [...text.matchAll(new RegExp(`# ci-${kind}-paths:start\\n([\\s\\S]*?)\\s*# ci-${kind}-paths:end`, 'g'))];
-  assert.equal(blocks.length, count, `${file}: missing path filters`);
-  for (const block of blocks) {
-    const patterns = block[1].split('\n').map(line => line.trim()).filter(Boolean)
-      .map(line => JSON.parse(line.replace(/^-\s*/, '')));
-    assert.deepEqual(patterns, scope[kind], `${file}: path filters differ from the merge gate`);
-  }
-}
 const workflow = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
+const build = workflow('main.yml');
+const push = /^  push:\n([\s\S]*?)^  pull_request:/m.exec(build)[1];
+const patterns = [...push.matchAll(/^      - "([^"\n]+)"$/gm)].map(([, pattern]) => pattern);
+assert.deepEqual(patterns, scope.build, 'Main branch push filters differ from PR build scope');
+assert.match(build, /^  pull_request:\n    types: \[opened, synchronize, reopened, ready_for_review\]\npermissions:/m,
+  'Every PR must reach the required gate, regardless of changed paths');
+assert(build.includes("format('PR #{0} @ {1} -> {2}', github.event.number, github.sha, github.base_ref)"),
+  'Native runner recovery needs the original PR merge revision and base');
+assert.match(build, /  platforms:\n    needs: scope\n    if: .*github\.event_name == 'push' \|\| needs\.scope\.outputs\.platforms == 'true'/,
+  'Platform builds must cover selected PRs and ordinary pushes to main');
+assert.match(workflow('usce-automation-check.yml'), /^on:\n  workflow_call:\npermissions:/m,
+  'Automation checks must run through the same PR gate');
 assert(!workflow('main.yml').includes('workflow_dispatch:'), 'Normal builds must not expose manual-only jobs');
 assert(!workflow('main.yml').includes('schedule:'), 'Unchanged code must not receive daily rebuilds');
 assert(!workflow('usce-agents.yml').includes('pull_request_target:'), 'Optional API jobs must not run on PRs');

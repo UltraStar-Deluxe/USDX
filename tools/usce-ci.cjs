@@ -13,7 +13,7 @@ function matches(path, pattern) {
     } else if (pattern[i] === '*') expression += '[^/]*';
     else expression += pattern[i].replace(/[\\^$+?.()|{}\[\]]/g, '\\$&');
   }
-  return new RegExp(expression + '$').test(path);
+  return new RegExp(expression + '$', 's').test(path);
 }
 
 function selected(path, patterns) {
@@ -37,62 +37,6 @@ function workflowJob(jobs, name) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-async function waitForBuilds({github, context, core, files, now = Date.now,
-  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
-  timeoutMs = 150 * 60 * 1000, pollMs = 20000}) {
-  const head = context.payload.pull_request.head.sha;
-  if (!/^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR head SHA');
-  const required = requiredWorkflows(files);
-  if (!required.length) {
-    core.info('Whitespace passed. No code or build-system changes; platform builds are not required.');
-    return;
-  }
-  const started = now();
-  const previous = new Map();
-  while (now() - started < timeoutMs) {
-    let complete = true;
-    for (const workflow of required) {
-      const response = await github.rest.actions.listWorkflowRuns({...context.repo,
-        workflow_id: workflow, event: 'pull_request', head_sha: head, per_page: 100});
-      const run = response.data.workflow_runs
-        .filter(run => run.head_sha === head && run.event === 'pull_request')
-        .sort((a, b) => b.id - a.id)[0];
-      const state = run ? `${run.status}/${run.conclusion || ''}` : 'not started';
-      if (previous.get(workflow) !== state) {
-        core.info(`${workflow}: ${state}`);
-        previous.set(workflow, state);
-      }
-      if (!run && files.length > 3000 && now() - started >= 60000) {
-        throw Error(`GitHub did not start required ${workflow} for this PR with over 3,000 changed files. ` +
-          'Its path filter can omit files beyond that limit. Split the change into smaller PRs; validation has not passed.');
-      }
-      if (!run || run.status !== 'completed') { complete = false; continue; }
-      if (run.conclusion !== 'success') {
-        let details = '';
-        try {
-          const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
-            {...context.repo, run_id: run.id, per_page: 100, filter: 'latest'});
-          details = jobs.filter(job => job.conclusion && job.conclusion !== 'success' &&
-              job.conclusion !== 'skipped').map(job => {
-            const failedSteps = (job.steps || []).filter(step => step.conclusion === 'failure');
-            const location = failedSteps.length ? ' at ' + failedSteps.map(step => step.name).join(', ')
-              : job.conclusion === 'cancelled' && !(job.steps || []).length
-                ? ' before any steps ran; check job annotations for runner allocation errors' : '';
-            return `${job.name}: ${job.conclusion}${location}`;
-          }).join('; ');
-        } catch (error) {
-          core.info(`Could not read failed-job details: ${error.message}`);
-        }
-        throw Error(`Required ${workflow} finished with ${run.conclusion}: ${run.html_url || run.id}` +
-          (details ? `\nUnsuccessful jobs: ${details}` : ''));
-      }
-    }
-    if (complete) { core.info('Whitespace and every required build workflow passed.'); return; }
-    await sleep(pollMs);
-  }
-  throw Error('Required build workflows did not finish for this exact PR revision. No merge approval is reported.');
-}
-
 function pullRequestFiles(base, head, cwd) {
   if (!/^[a-f0-9]{40}$/.test(base)) throw Error('Invalid PR base SHA');
   if (!/^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR head SHA');
@@ -105,11 +49,4 @@ function pullRequestFiles(base, head, cwd) {
     options).split('\0').filter(Boolean);
 }
 
-async function validatePullRequest({github, context, core}) {
-  const base = context.payload.pull_request.base.sha;
-  const head = context.payload.pull_request.head.sha;
-  const files = pullRequestFiles(base, head);
-  return waitForBuilds({github, context, core, files});
-}
-
-module.exports = {matches, selected, requiredWorkflows, waitForBuilds, validatePullRequest, pullRequestFiles, workflowJob};
+module.exports = {selected, requiredWorkflows, pullRequestFiles, workflowJob};
