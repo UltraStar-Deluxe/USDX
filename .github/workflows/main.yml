@@ -14,6 +14,7 @@ jobs:
     runs-on: windows-2022
     env:
       FPC_VERSION: 3.2.2
+      FPC_SHA256: 8c255390544b051388b577eb61c6191a04883264afe0e3369b3600a56daf7bde
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -39,10 +40,14 @@ jobs:
             patch
             unzip
       - name: Install Dependencies
+        timeout-minutes: 20
         run: |
-          curl.exe -L --max-time 60 -o fpc-installer.exe "https://sourceforge.net/projects/freepascal/files/Win32/3.2.2/fpc-3.2.2.win32.and.win64.exe/download"
-          curl.exe -L --max-time 60 -o nsis-3.05-setup.exe "https://sourceforge.net/projects/nsis/files/NSIS%203/3.05/nsis-3.05-setup.exe/download"
-          Start-Process -FilePath ".\\fpc-installer.exe" -ArgumentList "/TYPE=full /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART" -Wait
+          $PSNativeCommandUseErrorActionPreference = $true
+          curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o fpc-installer.exe "https://downloads.freepascal.org/fpc/dist/$env:FPC_VERSION/i386-win32/fpc-$env:FPC_VERSION.win32.and.win64.exe"
+          if ((Get-FileHash fpc-installer.exe -Algorithm SHA256).Hash -ne $env:FPC_SHA256) { throw "FPC installer checksum mismatch" }
+          curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o nsis-3.05-setup.exe "https://sourceforge.net/projects/nsis/files/NSIS%203/3.05/nsis-3.05-setup.exe/download"
+          $fpc = Start-Process -FilePath ".\\fpc-installer.exe" -ArgumentList "/TYPE=full /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($fpc.ExitCode -ne 0) { throw "FPC installer failed with exit code $($fpc.ExitCode)" }
           ./nsis-3.05-setup.exe /S
       - name: Cache DLLs
         id: cache-dlls
