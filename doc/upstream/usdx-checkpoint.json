@@ -1,46 +1,22 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "fee9c5303d00a4652dcccc640251ba9f5d050458",
-  "sha": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
-  "meaning": "Adopted the USDX audio cleanup while retaining USCE release metadata, microphone reconnect, and channel controls",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/fee9c5303d00a4652dcccc640251ba9f5d050458...a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+  "from": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
+  "sha": "ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
+  "meaning": "Already covered by the USCE Windows build: official FPC installer URL, SHA-256 verification, retries, timeouts, and installer exit-code checks. USCE also verifies NSIS.",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/a6ac27d6fd7aa1269c0d10999864366b0fe319e0...ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
   "commits": [
     {
-      "sha": "427c6f7c6cc17447e9d194eddf66c3a56865f81b",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/427c6f7c6cc17447e9d194eddf66c3a56865f81b",
-      "authoredAt": "2026-11-25T23:07:23Z",
-      "subject": "chore(audio): remove BASSlib"
+      "sha": "e547d7ed1c414cd1a16571f48f43ea297030bc5a",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/e547d7ed1c414cd1a16571f48f43ea297030bc5a",
+      "authoredAt": "2026-12-04T19:23:25Z",
+      "subject": "ci(windows): fetch FPC from freepascal.org with checksum and timeouts"
     },
     {
-      "sha": "76b3e212b6ebcdacdec4e8ba9f9b859f422ec146",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/76b3e212b6ebcdacdec4e8ba9f9b859f422ec146",
-      "authoredAt": "2026-11-29T16:31:56Z",
-      "subject": "chore(audio): remove input source selection, input volume meter and PortMixer"
-    },
-    {
-      "sha": "6ec43a0ed757f74c392fdb4847b12b5979b0fa5b",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/6ec43a0ed757f74c392fdb4847b12b5979b0fa5b",
-      "authoredAt": "2026-11-29T16:48:06Z",
-      "subject": "chore: remove some more BASSlib leftovers"
-    },
-    {
-      "sha": "0831490befc6c7ab90d735c559f80fd585453189",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/0831490befc6c7ab90d735c559f80fd585453189",
-      "authoredAt": "2026-12-04T13:05:04Z",
-      "subject": "release v2026.12.0"
-    },
-    {
-      "sha": "928c4843ab1007d8da6307c95ea3c42c0ed0113e",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/928c4843ab1007d8da6307c95ea3c42c0ed0113e",
-      "authoredAt": "2026-12-04T13:18:32Z",
-      "subject": "set dev version again"
-    },
-    {
-      "sha": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
-      "authoredAt": "2026-12-04T13:50:11Z",
-      "subject": "Merge pull request #1494 from UltraStar-Deluxe/chore/remove-bass"
+      "sha": "ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
+      "authoredAt": "2026-12-04T21:25:21Z",
+      "subject": "Merge pull request #1508 from UltraStar-Deluxe/fix/ci-windows-fpc-download"
     }
   ]
 }
