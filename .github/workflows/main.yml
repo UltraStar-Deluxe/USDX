@@ -1,4 +1,5 @@
 name: Build
+run-name: "${{ github.event_name == 'pull_request' && format('PR #{0} @ {1} -> {2}', github.event.number, github.sha, github.base_ref) || format('Build {0}', github.sha) }}"
 on:
   push:
     branches: [main]
@@ -47,56 +48,76 @@ on:
       # ci-build-paths:end
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      # ci-build-paths:start
-      - "src/**"
-      - "test/**"
-      - "tools/**"
-      - ".github/workflows/**"
-      - ".github/actions/**"
-      - "dists/**"
-      - "installer/**"
-      - "icons/**"
-      - "res/**"
-      - "game/plugins/**"
-      - "**/*.pas"
-      - "**/*.dpr"
-      - "**/*.lpr"
-      - "**/*.lpi"
-      - "**/*.inc"
-      - "**/*.c"
-      - "**/*.cpp"
-      - "**/*.h"
-      - "**/*.m"
-      - "**/*.mm"
-      - "**/*.rc"
-      - "**/*.res"
-      - "**/*.lua"
-      - "**/*.usdx"
-      - "**/*.py"
-      - "**/*.sh"
-      - "**/*.cmake"
-      - "**/Makefile*"
-      - "configure.ac"
-      - "LICENSE"
-      - "VERSION"
-      - ".gitmodules"
-      - "!**/*.md"
-      - "!**/*.MD"
-      - "!**/*.rst"
-      - "!**/*.txt"
-      - "**/CMakeLists.txt"
-      - "release-plan.json"
-      - "themes.json"
-      - "!doc/**"
-      # ci-build-paths:end
 permissions:
   contents: read
 concurrency:
   group: build-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || 'branch' }}
   cancel-in-progress: false
 jobs:
+  scope:
+    name: Select PR checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      lint: ${{ steps.paths.outputs.lint }}
+      platforms: ${{ steps.paths.outputs.platforms }}
+      automation: ${{ steps.paths.outputs.automation }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: paths
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {base, head} = context.payload.pull_request;
+            // The merge checkout fetched both parents, including heads from forks.
+            // Load the classifier and its path rules only from the event's base.
+            require('node:child_process').execFileSync('git', ['checkout', '--quiet', '--detach', base.sha]);
+            const {pullRequestFiles, requiredWorkflows} = require('./tools/usce-ci.cjs');
+            const files = pullRequestFiles(base.sha, head.sha);
+            const required = requiredWorkflows(files);
+            core.setOutput('lint', files.some(file => !file.startsWith('doc/')));
+            core.setOutput('platforms', required.includes('main.yml'));
+            core.setOutput('automation', required.includes('usce-automation-check.yml'));
+
+  lint:
+    name: Whitespace and bundled theme
+    needs: scope
+    if: needs.scope.outputs.lint == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Whitespace errors
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git -c core.whitespace=blank-at-eol diff --check --no-ext-diff "$BASE_SHA...$HEAD_SHA" -- . ':!src/lib' ':!src/webSDK'
+      - name: Read pinned Modern revision
+        id: modern-pin
+        run: python3 tools/bundle-themes.py pin >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: UltraStar-CE/Themes
+          ref: ${{ steps.modern-pin.outputs.sha }}
+          path: .release-themes/source
+          persist-credentials: false
+      - name: Check bundled Modern against the pinned source
+        run: python3 tools/bundle-themes.py check-modern
+
+  automation:
+    name: Automation
+    needs: scope
+    if: needs.scope.outputs.automation == 'true'
+    uses: ./.github/workflows/usce-automation-check.yml
+
   platforms:
+    needs: scope
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.scope.outputs.platforms == 'true') }}
     name: Platforms
     permissions:
       contents: read
@@ -105,3 +126,71 @@ jobs:
     with:
       ref: ${{ github.sha }}
       use-caches: true
+
+  capacity:
+    name: Identify native macOS allocation failure
+    needs: [scope, lint, automation, platforms]
+    if: >-
+      ${{ always() && github.event_name == 'pull_request' &&
+          needs.scope.result == 'success' && needs.scope.outputs.platforms == 'true' &&
+          (needs.platforms.result == 'failure' || needs.platforms.result == 'cancelled' || needs.platforms.result == 'abandoned') &&
+          needs.scope.outputs.lint == 'true' && needs.lint.result == 'success' &&
+          ((needs.scope.outputs.automation == 'true' && needs.automation.result == 'success') ||
+           (needs.scope.outputs.automation == 'false' && needs.automation.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      waiting: ${{ steps.inspect.outputs.waiting }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/macos-capacity.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        id: inspect
+        with:
+          script: |
+            const {runMacCapacityFailed} = require('./tools/macos-capacity.cjs');
+            const waiting = await runMacCapacityFailed({
+              github, repo: context.repo, run_id: context.runId,
+              run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT)
+            });
+            core.setOutput('waiting', waiting === true);
+
+  gate:
+    # Keep the protected check expected while GitHub has no native Mac.
+    # Even a skipped push job must have a different name from the PR gate.
+    name: >-
+      ${{ github.event_name != 'pull_request' && 'Push build summary' ||
+          needs.capacity.result == 'success' && needs.capacity.outputs.waiting == 'true' && 'Waiting for native macOS' ||
+          'Check trailing whitespace' }}
+    needs: [scope, lint, automation, platforms, capacity]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require validation results
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const jobs = JSON.parse(process.env.RESULTS);
+            if (jobs.scope.result !== 'success') throw Error('Could not determine required PR checks');
+            for (const name of ['lint', 'automation', 'platforms']) {
+              const required = jobs.scope.outputs[name];
+              const result = jobs[name].result;
+              if (required === 'true' && result === 'success') continue;
+              if (required === 'false' && result === 'skipped') continue;
+              if (name === 'platforms' && required === 'true' && ['failure', 'cancelled', 'abandoned'].includes(result) &&
+                  jobs.capacity.result === 'success' && jobs.capacity.outputs.waiting === 'true') {
+                core.notice('GitHub could not assign a native macOS runner. Re-run failed jobs to try again on the same revision.');
+                continue;
+              }
+              throw Error(`${name}: required=${required}, result=${result}`);
+            }

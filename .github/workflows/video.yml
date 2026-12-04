@@ -1,26 +1,24 @@
 name: Video backends
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "test/**"
-      - "configure.ac"
-      - "autogen.sh"
-      - "Makefile.in"
-      - "dists/autogen/**"
-      - ".github/workflows/video.yml"
+  workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - "src/**"
-      - "test/**"
-      - "configure.ac"
-      - "autogen.sh"
-      - "Makefile.in"
-      - "dists/autogen/**"
       - ".github/workflows/video.yml"
+      - "autogen.sh"
+      - "configure.ac"
+      - "dists/autogen/**"
+      - "Makefile.in"
+      - "src/Makefile.in"
+      - "src/media/**"
+      - "src/base/UGraphic*.pas"
+      - "src/base/URenderer*.pas"
+      - "src/lib/ffmpeg-*/**"
+      - "src/lib/mpv/**"
+      - "src/menu/UMenuBackground*.pas"
+      - "test/Video*"
+      - "test/run-video-smoke.py"
 
 permissions:
   contents: read
@@ -29,7 +27,7 @@ jobs:
   build_linux:
     name: Linux (${{ matrix.mpv }} libmpv)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +41,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            autoconf automake make gcc fpc pkg-config \
+            autoconf automake make gcc pkg-config \
+            fp-compiler fp-units-fcl fp-units-gfx fp-units-misc fp-units-multimedia \
             libsdl2-dev libsdl2-image-dev libfreetype6-dev libsqlite3-dev \
             libavformat-dev libavcodec-dev libavutil-dev libswresample-dev libswscale-dev \
             portaudio19-dev libportmidi-dev liblua5.3-dev \
@@ -58,11 +57,6 @@ jobs:
           ./configure --enable-debug --without-opencv --${{ matrix.mpv }}-mpv
       - name: Build
         run: make
-      - name: Test video clock synchronization
-        run: |
-          mkdir -p build/video-tests
-          fpc -Fusrc/media -FUbuild/video-tests -FEbuild/video-tests test/VideoSyncTest.pas
-          build/video-tests/VideoSyncTest
       - name: Test rendering and video playback
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'

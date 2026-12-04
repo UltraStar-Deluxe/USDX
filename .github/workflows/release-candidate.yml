@@ -35,8 +35,12 @@ jobs:
     with:
       ref: ${{ github.sha }}
       release-version: ${{ needs.plan.outputs.version }}
+  video:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    uses: ./.github/workflows/video.yml
   draft:
-    needs: [plan, build]
+    needs: [plan, build, video]
     runs-on: ubuntu-latest
     permissions:
       contents: write
