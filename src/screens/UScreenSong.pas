@@ -4484,7 +4484,8 @@ begin
   begin
     if Party.bPartyGame then
     begin
-      if CatSongs.Song[I].Main or CatSongs.Song[I].isDuet then
+      if CatSongs.Song[I].Main or CatSongs.Song[I].isDuet or
+        not CatSongs.Song[I].Visible then
         Continue;
     end
     else

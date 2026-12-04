@@ -921,6 +921,11 @@ begin
                 end
                 else
                 begin
+                  ScreenSong.Mode := smMedley;
+                  ScreenSong.MakeMedley := false;
+                  ScreenSong.PartyMedleySelection := false;
+                  PlaylistMedley.CurrentMedleySong := 0;
+
                   case Ini.OnSongClick of
                     0: FadeTo(@ScreenSing);
                     1: ScreenSong.SelectPlayers;
@@ -937,7 +942,7 @@ begin
 
           6: //Button 4
             begin
-              ScreenSong.StartMedley(ScreenSong.PartyMedleySongCount, msCalculated);
+              ScreenSong.StartMedley(5, msCalculated);
               Visible := False;
             end;
 
