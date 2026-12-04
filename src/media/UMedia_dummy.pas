@@ -73,6 +73,11 @@ type
       // IAudioInput
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
       function FinalizeRecord: boolean;
+      // no selectable backend: only used when no real audio input works
+      function GetBackendIds(): TAudioInputBackendIds;
+      function SelectBackend(const Id: UTF8String): boolean;
+      function GetLastError(): UTF8String;
+      function GetFoundDeviceCount(): integer;
       procedure CaptureStart;
       procedure CaptureStop;
       procedure GetFFTData(var data: TFFTData);
@@ -259,6 +264,26 @@ end;
 function TAudio_Dummy.FinalizeRecord: boolean;
 begin
   Result := true;
+end;
+
+function TAudio_Dummy.GetBackendIds(): TAudioInputBackendIds;
+begin
+  Result := nil;
+end;
+
+function TAudio_Dummy.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := false;
+end;
+
+function TAudio_Dummy.GetLastError(): UTF8String;
+begin
+  Result := '';
+end;
+
+function TAudio_Dummy.GetFoundDeviceCount(): integer;
+begin
+  Result := 0;
 end;
 
 procedure TAudio_Dummy.CaptureStart;

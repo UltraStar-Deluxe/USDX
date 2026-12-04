@@ -80,13 +80,13 @@
 {$IFEND}
 
 // audio config
+// SDL is always used for playback and is always available as audio input.
+// PortAudio is an additional input the user can select (Options > Record).
+{$DEFINE UseSDLPlayback}
+{$DEFINE UseSDLInput}
 {$IF Defined(HavePortaudio)}
-  {$DEFINE UseSDLPlayback}
   {.$DEFINE UsePortaudioPlayback}
   {$DEFINE UsePortaudioInput}
-{$ELSE}
-  {$DEFINE UseSDLPlayback}
-  {$DEFINE UseSDLInput}
 {$IFEND}
 
 // ffmpeg config

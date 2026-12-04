@@ -91,15 +91,8 @@ External Libraries:])
 # add portaudio option
 AC_ARG_WITH([portaudio],
     [AS_HELP_STRING([--with-portaudio],
-      [enable audio capture with PortAudio (Mac/Linux only) @<:@default=check@:>@])],
+      [enable PortAudio as an additional, selectable audio input @<:@default=check@:>@])],
     [with_portaudio=$withval], [with_portaudio="check"])
-
-if [[ x$is_windows == xyes ]]; then
-    if [[ x$with_portaudio != xcheck ]]; then
-        AC_MSG_ERROR([PortAudio option not available on Windows])
-    fi
-    with_portaudio=no
-fi
 
 # add projectM option
 AC_ARG_WITH([libprojectM], 

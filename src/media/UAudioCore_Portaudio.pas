@@ -43,6 +43,7 @@ type
     private
       InitCount: integer; ///< keeps track of the number of Initialize/Terminate calls
     public
+      LastErrorText: UTF8String; // set if Initialize() failed
       constructor Create();
       class function GetInstance(): TAudioCore_Portaudio;
       function Initialize(): boolean;
@@ -120,7 +121,8 @@ begin
   Err := Pa_Initialize();
   if (Err <> paNoError) then
   begin
-    Log.LogError(Pa_GetErrorText(Err), 'TAudioCore_Portaudio.Initialize');
+    LastErrorText := Pa_GetErrorText(Err);
+    Log.LogError(LastErrorText, 'TAudioCore_Portaudio.Initialize');
     Result := false;
     Exit;
   end;

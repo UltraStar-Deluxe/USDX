@@ -128,6 +128,7 @@ type
 
       AudioFormat:     TAudioFormatInfo; // capture format info (e.g. 44.1kHz SInt16 stereo)
       CaptureChannel:  array of TCaptureBuffer; // sound-buffer references used for mono or stereo channel's capture data
+      LastError:       UTF8String; // reason of the last failed Start(), shown to the user
 
       destructor Destroy; override;
 
@@ -191,6 +192,7 @@ type
     protected
       ScanMode: TAudioInputScanMode;
       SeenDeviceNames: array of UTF8String;
+      LastError: UTF8String;
 
       procedure PrepareDeviceScan(AScanMode: TAudioInputScanMode);
       function IsDeviceAssigned(const name: UTF8String): boolean;
@@ -200,6 +202,12 @@ type
       function GetName: String;           virtual; abstract;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; virtual; abstract;
       function FinalizeRecord: boolean;   virtual;
+
+      function GetBackendIds(): TAudioInputBackendIds; virtual; abstract;
+      function SelectBackend(const Id: UTF8String): boolean; virtual; abstract;
+      function GetLastError(): UTF8String;
+      // devices the backend reported in the last scan, probed or not
+      function GetFoundDeviceCount(): integer;
 
       procedure CaptureStart;
       procedure CaptureStop;
@@ -213,6 +221,8 @@ type
 implementation
 
 uses
+  UGraphic,
+  ULanguage,
   ULog,
   UNote;
 
@@ -686,6 +696,7 @@ var
   channelCount:   integer;
   channelIndex:   integer;
   i:              integer;
+  seedCfg:        TInputDeviceConfig;
 begin
   // Input devices - append detected soundcards
   for deviceIndex := 0 to High(DeviceList) do
@@ -741,6 +752,17 @@ begin
         // will be selected.
         // It is better to force the user to configure the mics himself.
         deviceCfg.ChannelToPlayerMap[channelIndex] := CHANNEL_OFF;
+      end;
+
+      // Same device known under another audio input backend (e.g. after
+      // switching from PortAudio to SDL): take over its player assignment.
+      if Ini.FindInputDeviceConfigInOtherBackends(deviceCfg.Name, seedCfg) then
+      begin
+        for channelIndex := 0 to Min(channelCount, Length(seedCfg.ChannelToPlayerMap))-1 do
+          deviceCfg.ChannelToPlayerMap[channelIndex] := seedCfg.ChannelToPlayerMap[channelIndex];
+        deviceCfg.Latency := seedCfg.Latency;
+        Log.LogStatus('Took over the player assignment of "' + deviceCfg.Name +
+            '" from another audio input backend', 'UpdateInputDeviceConfig');
       end;
     end;
   end;
@@ -932,6 +954,18 @@ procedure TAudioInputBase.PrepareDeviceScan(AScanMode: TAudioInputScanMode);
 begin
   ScanMode := AScanMode;
   SeenDeviceNames := nil;
+  LastError := '';
+end;
+
+function TAudioInputBase.GetLastError(): UTF8String;
+begin
+  Result := LastError;
+end;
+
+function TAudioInputBase.GetFoundDeviceCount(): integer;
+begin
+  // every enumerated input device passes UnifyDeviceName() before probing
+  Result := Length(SeenDeviceNames);
 end;
 
 function TAudioInputBase.IsDeviceAssigned(const name: UTF8String): boolean;
@@ -978,9 +1012,12 @@ var
   DeviceCfg:    PInputDeviceConfig;
   DeviceUsed:   boolean;
   Player:       integer;
+  FailedDevices: UTF8String;
 begin
   if (Started) then
     CaptureStop();
+
+  FailedDevices := '';
 
   // reset buffers
   for S := 0 to High(AudioInputProcessor.Sound) do
@@ -1014,12 +1051,22 @@ begin
     // start device if used
     if (DeviceUsed) then
     begin
-      //Log.BenchmarkStart(2);
-      Device.Start();
-      //Log.BenchmarkEnd(2);
-      //Log.LogBenchmark('Device.Start', 2) ;
+      Device.LastError := '';
+      if not Device.Start() then
+      begin
+        Log.LogError('Could not start "' + Device.Name + '": ' + Device.LastError, 'TAudioInputBase.CaptureStart');
+        if (FailedDevices <> '') then
+          FailedDevices := FailedDevices + ', ';
+        FailedDevices := FailedDevices + '"' + Device.Name + '"';
+        if (Device.LastError <> '') then
+          FailedDevices := FailedDevices + ' (' + Device.LastError + ')';
+      end;
     end;
   end;
+
+  // The other players keep working; tell the user which mic is silent.
+  if (FailedDevices <> '') and assigned(ScreenPopupError) then
+    ScreenPopupError.ShowPopup(Format(Language.Translate('AUDIO_INPUT_ERROR_DEVICE_START'), [FailedDevices]));
 
   Started := true;
 end;

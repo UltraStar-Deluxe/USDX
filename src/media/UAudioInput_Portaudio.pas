@@ -47,6 +47,7 @@ uses
   UUnicodeUtils,
   UTextEncoding,
   UIni,
+  ULanguage,
   ULog,
   UMain,
   URecord;
@@ -55,9 +56,13 @@ type
   TAudioInput_Portaudio = class(TAudioInputBase)
     private
       AudioCore: TAudioCore_Portaudio;
+      Initialized: boolean;
+      HostApiType: TPaHostApiTypeId; // selected by SelectBackend()
       function EnumDevices(): boolean;
     public
       function GetName: string; override;
+      function GetBackendIds(): TAudioInputBackendIds; override;
+      function SelectBackend(const Id: UTF8String): boolean; override;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; override;
       function FinalizeRecord: boolean; override;
   end;
@@ -157,7 +162,8 @@ begin
       @MicrophoneCallback, pointer(Self));
   if (Error <> paNoError) then
   begin
-    Log.LogError('Error opening stream: ' + Pa_GetErrorText(Error), 'TPortaudioInputDevice.Open');
+    LastError := Pa_GetErrorText(Error);
+    Log.LogError('Error opening stream: ' + LastError, 'TPortaudioInputDevice.Open');
     Exit;
   end;
 
@@ -182,7 +188,8 @@ begin
   Error := Pa_StartStream(RecordStream);
   if (Error <> paNoError) then
   begin
-    Log.LogError('Error starting stream: ' + Pa_GetErrorText(Error), 'TPortaudioInputDevice.Start');
+    LastError := Pa_GetErrorText(Error);
+    Log.LogError('Error starting stream: ' + LastError, 'TPortaudioInputDevice.Start');
     Close();
     RecordStream := nil;
     Exit;
@@ -262,11 +269,13 @@ const
 begin
   Result := false;
 
-  // choose the best available Audio-API
-  paApiIndex := AudioCore.GetPreferredApiIndex();
-  if (paApiIndex = -1) then
+  // use exactly the host API the user selected, never silently another one
+  paApiIndex := Pa_HostApiTypeIdToHostApiIndex(HostApiType);
+  if (paApiIndex < 0) then
   begin
-    Log.LogError('No working Audio-API found', 'TAudioInput_Portaudio.EnumDevices');
+    LastError := Language.Translate('AUDIO_INPUT_ERROR_HOSTAPI_MISSING');
+    Log.LogError('PortAudio host API ' + IntToStr(HostApiType) +
+        ' is not available in this PortAudio library', 'TAudioInput_Portaudio.EnumDevices');
     Exit;
   end;
 
@@ -390,14 +399,57 @@ begin
   Result := true;
 end;
 
+function TAudioInput_Portaudio.GetBackendIds(): TAudioInputBackendIds;
+begin
+  // Static list, so the options screen does not have to start PortAudio
+  // (with ASIO that loads every installed ASIO driver). If a host API is
+  // missing in the PortAudio library, selecting it fails with a message.
+{$IF Defined(MSWINDOWS)}
+  SetLength(Result, 2);
+  Result[0] := AUDIO_INPUT_PORTAUDIO_WASAPI;
+  Result[1] := AUDIO_INPUT_PORTAUDIO_ASIO;
+{$ELSEIF Defined(DARWIN)}
+  SetLength(Result, 1);
+  Result[0] := AUDIO_INPUT_PORTAUDIO_COREAUDIO;
+{$ELSEIF Defined(UNIX)}
+  SetLength(Result, 2);
+  Result[0] := AUDIO_INPUT_PORTAUDIO_ALSA;
+  Result[1] := AUDIO_INPUT_PORTAUDIO_JACK;
+{$ELSE}
+  Result := nil;
+{$IFEND}
+end;
+
+function TAudioInput_Portaudio.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := true;
+  if (Id = AUDIO_INPUT_PORTAUDIO_WASAPI) then
+    HostApiType := paWASAPI
+  else if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
+    HostApiType := paASIO
+  else if (Id = AUDIO_INPUT_PORTAUDIO_ALSA) then
+    HostApiType := paALSA
+  else if (Id = AUDIO_INPUT_PORTAUDIO_JACK) then
+    HostApiType := paJACK
+  else if (Id = AUDIO_INPUT_PORTAUDIO_COREAUDIO) then
+    HostApiType := paCoreAudio
+  else
+    Result := false;
+end;
+
 function TAudioInput_Portaudio.InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
 begin
   Result := false;
+  LastError := '';
   AudioCore := TAudioCore_Portaudio.GetInstance();
 
   // initialize portaudio
   if (not AudioCore.Initialize()) then
-     Exit;
+  begin
+    LastError := AudioCore.LastErrorText;
+    Exit;
+  end;
+  Initialized := true;
   PrepareDeviceScan(ScanMode);
   Result := EnumDevices();
 end;
@@ -405,8 +457,10 @@ end;
 function TAudioInput_Portaudio.FinalizeRecord: boolean;
 begin
   CaptureStop;
-  if assigned(AudioCore) then
+  // FinalizeMedia finalizes every input module, also ones never initialized
+  if Initialized and assigned(AudioCore) then
      AudioCore.Terminate();
+  Initialized := false;
   Result := inherited FinalizeRecord();
 end;
 
