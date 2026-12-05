@@ -1,22 +1,76 @@
 {
   "repository": "UltraStar-Deluxe/USDX",
   "branch": "master",
-  "from": "a6ac27d6fd7aa1269c0d10999864366b0fe319e0",
-  "sha": "ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
-  "meaning": "Already covered by the USCE Windows build: official FPC installer URL, SHA-256 verification, retries, timeouts, and installer exit-code checks. USCE also verifies NSIS.",
-  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/a6ac27d6fd7aa1269c0d10999864366b0fe319e0...ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
+  "from": "ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
+  "sha": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+  "meaning": "Assessed upstream tip, not a claim that changes have been incorporated",
+  "comparison": "https://github.com/UltraStar-Deluxe/USDX/compare/ed489ac0c962a6e44a2a1adbae9673d7db3fb91a...1592d0c8075aa86b83f50f101cf7020dbbeb1319",
   "commits": [
     {
-      "sha": "e547d7ed1c414cd1a16571f48f43ea297030bc5a",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/e547d7ed1c414cd1a16571f48f43ea297030bc5a",
-      "authoredAt": "2026-12-04T19:23:25Z",
-      "subject": "ci(windows): fetch FPC from freepascal.org with checksum and timeouts"
+      "sha": "f4fa7d0bb21a4dda7c290cd83548114a73203ae8",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/f4fa7d0bb21a4dda7c290cd83548114a73203ae8",
+      "authoredAt": "2026-12-03T14:14:14Z",
+      "subject": "Remove remnants of ProjectM C wrapper library"
     },
     {
-      "sha": "ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
-      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/ed489ac0c962a6e44a2a1adbae9673d7db3fb91a",
-      "authoredAt": "2026-12-04T21:25:21Z",
-      "subject": "Merge pull request #1508 from UltraStar-Deluxe/fix/ci-windows-fpc-download"
+      "sha": "cd81e90b917df0e8f1f30ba92d2bb476cf7d91e9",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/cd81e90b917df0e8f1f30ba92d2bb476cf7d91e9",
+      "authoredAt": "2026-12-03T14:16:41Z",
+      "subject": "Remove compiler flags for old SDL1 bindings"
+    },
+    {
+      "sha": "b55b00f24ab4cd71d1abcabe08185b5fb0ab5b9f",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/b55b00f24ab4cd71d1abcabe08185b5fb0ab5b9f",
+      "authoredAt": "2026-12-03T14:43:20Z",
+      "subject": "Don't test for GNU linker flags on non-GNU platforms"
+    },
+    {
+      "sha": "b84bef17689c6bc95e3c652938e2169cd104df02",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/b84bef17689c6bc95e3c652938e2169cd104df02",
+      "authoredAt": "2026-12-03T14:45:18Z",
+      "subject": "Windows: Prepend in-tree .pc file locations to PKG_CONFIG_PATH variable instead of append"
+    },
+    {
+      "sha": "67da7d9c3fcd455b5d90ef6070ab9b36fa858e3a",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/67da7d9c3fcd455b5d90ef6070ab9b36fa858e3a",
+      "authoredAt": "2026-12-04T14:23:13Z",
+      "subject": "Don't pass external linker flags on Windows"
+    },
+    {
+      "sha": "3ac5e4f26c7dadb45ab3707d4bec5daac5e85f2d",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/3ac5e4f26c7dadb45ab3707d4bec5daac5e85f2d",
+      "authoredAt": "2026-12-05T13:56:53Z",
+      "subject": "Remove stale reference to PIPELINE.md in README"
+    },
+    {
+      "sha": "1ebf505bf3de2f421c3cf8811ab009bd89d089b4",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/1ebf505bf3de2f421c3cf8811ab009bd89d089b4",
+      "authoredAt": "2026-12-05T14:05:31Z",
+      "subject": "Reverse uninstallation order of assets"
+    },
+    {
+      "sha": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "url": "https://github.com/UltraStar-Deluxe/USDX/commit/1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "authoredAt": "2026-12-05T15:26:47Z",
+      "subject": "Merge pull request #1509 from UltraStar-Deluxe/buildsystem"
     }
-  ]
+  ],
+  "assessment": {
+    "assessedAt": "2026-12-05",
+    "assessedAgainst": "659b37be299805c88b07ff3c96204b4e82d8f08f",
+    "source": "https://github.com/UltraStar-Deluxe/USDX/pull/1509",
+    "adoption": "https://github.com/UltraStar-CE/USCE/pull/520",
+    "ancestryStatus": "USCE #520 landed. Preserve the assessed original upstream tip as a merge parent.",
+    "outcomes": {
+      "f4fa7d0bb21a": "Old projectM C wrapper settings are already absent.",
+      "cd81e90b917d": "Old SDL1 include directory is already absent.",
+      "b55b00f24ab4": "Ported GNU linker probe guards in USCE #520.",
+      "b84bef17689c": "Windows configure already prepends the in-tree pkg-config path.",
+      "67da7d9c3fcd": "Ported removal of native Windows external-linker flags in USCE #520.",
+      "3ac5e4f26c7d": "README already has no PIPELINE.md link.",
+      "1ebf505bf3de": "Adapted uninstall order in USCE #520 to work with parallel make.",
+      "1592d0c8075a": "Upstream merge groups the seven reviewed changes."
+    },
+    "adoptionMerge": "659b37be299805c88b07ff3c96204b4e82d8f08f"
+  }
 }
