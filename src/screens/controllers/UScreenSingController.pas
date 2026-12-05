@@ -73,7 +73,7 @@ type
 type
   TScreenSingController = class(TMenu)
   private
-    StartNote, EndNote:     TPos;
+    StartNote:              TPos;
     fCountIn: boolean;
     fStartTime, fFirstNote: real;
 
@@ -219,7 +219,6 @@ uses
   Math;
 
 const
-  MAX_MESSAGE = 3;
   MINIMUM_START_TIME = 3;
 
 // method for input parsing. if false is returned, getnextwindow

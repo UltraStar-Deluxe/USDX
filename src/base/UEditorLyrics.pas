@@ -70,7 +70,6 @@ type
 
       procedure SetX(Value: real);
       procedure SetY(Value: real);
-      function GetClientX: real;
       procedure SetAlign(Value: integer);
       function GetSize: real;
       procedure SetSize(Value: real);
@@ -79,7 +78,6 @@ type
       procedure SetFontStyle(Value: integer);
       procedure AddWord(Text: UTF8String);
       procedure Refresh;
-      function GetCharIndexAtX(const WordIndex: integer; const X: real): integer;
       function GetCharIndexAtXInternal(const WordIndex: integer; const X, BaseX: real;
         const CursorIndex: integer; const CursorWidth: real): integer;
     public
@@ -105,7 +103,6 @@ type
     published
       property X: real write SetX;
       property Y: real write SetY;
-      property ClientX: real read GetClientX;
       property Align: integer write SetAlign;
       property Size: real read GetSize write SetSize;
       property Selected: integer read SelectedI write SetSelected;
@@ -145,11 +142,6 @@ end;
 procedure TEditorLyrics.SetY(Value: real);
 begin
   YR := Value;
-end;
-
-function TEditorLyrics.GetClientX: real;
-begin
-  Result := Word[0].X;
 end;
 
 procedure TEditorLyrics.SetAlign(Value: integer);
@@ -263,11 +255,6 @@ begin
   CursorVisible := false;
   CursorWordIndex := -1;
   CursorCharIndex := 0;
-end;
-
-function TEditorLyrics.GetCharIndexAtX(const WordIndex: integer; const X: real): integer;
-begin
-  Result := GetCharIndexAtXInternal(WordIndex, X, Word[WordIndex].X, -1, 0);
 end;
 
 function TEditorLyrics.GetCharIndexAtXInternal(const WordIndex: integer; const X, BaseX: real;

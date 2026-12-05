@@ -144,7 +144,6 @@ uses
   ULuaRenderer   in 'lua\ULuaRenderer.pas',
   ULuaLog        in 'lua\ULuaLog.pas',
   ULuaText       in 'lua\ULuaText.pas',
-  ULuaTexture    in 'lua\ULuaTexture.pas',
   UHookableEvent in 'lua\UHookableEvent.pas',
   ULuaCore       in 'lua\ULuaCore.pas',
   ULuaUsdx       in 'lua\ULuaUsdx.pas',
@@ -351,8 +350,6 @@ uses
 
   SysUtils;
 
-const
-  sLineBreakWin = AnsiString(#13#10);//Windows-Style Linebreak. Older USDX versions don't support other formats.
 var
   I: Integer;
   Report: string;

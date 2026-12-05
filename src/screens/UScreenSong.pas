@@ -129,15 +129,9 @@ type
       SongCurrent:  real;
       SongTarget:   real;
 
-      HighSpeed:    boolean;
-      CoverFull:    boolean;
       CoverTime:    real;
 
-      CoverX:       integer;
-      CoverY:       integer;
       CoverW:       integer;
-      is_jump:      boolean; // Jump to Song Mod
-      is_jump_title:boolean; //Jump to SOng MOd-YTrue if search for Title
 
       //Scores
       TextScore:       integer;
@@ -260,7 +254,6 @@ type
       function Draw: boolean; override;
       function FinishedMusic: boolean;
 
-      procedure WriteMessage(msg: UTF8String);
       procedure FadeMessage();
       procedure CloseMessage();
 
@@ -359,7 +352,6 @@ uses
   Math;
 
 const
-  MAX_TIME = 30;
   MAX_MESSAGE = 3;
   MAX_TIME_MOUSE_SELECT = 800;
   CHANGE_SOUND_THROTTLE_MS = 200;
@@ -4414,23 +4406,6 @@ procedure TScreenSong.StartMedley(NumSongs: integer; MinSource: TMedleySource);
     PlaylistMedley.Song[Length(PlaylistMedley.Song)-1] := SongNr;
   end;
 
-  function SongAdded(SongNr: integer): boolean;
-  var
-    i: integer;
-    skipped :boolean;
-  begin
-    skipped := false;
-    for i := 0 to High(PlaylistMedley.Song) do
-    begin
-      if (SongNr=PlaylistMedley.Song[i]) then
-      begin
-        skipped:=true;
-        break;
-      end;
-    end;
-    Result:=skipped;
-  end;
-
   function GetMedleyCandidateSongs(MinS: TMedleySource): TVisArr;
   var
     I: integer;
@@ -4660,20 +4635,6 @@ begin
 
 end;
 
-
-procedure TScreenSong.WriteMessage(msg: UTF8String);
-begin
-
-  MessageTime := SDL_GetTicks();
-
-  Statics[InfoMessageBG].Texture.Alpha := 1;
-  Text[InfoMessageText].Alpha := 1;
-
-  Statics[InfoMessageBG].Visible := true;
-  Text[InfoMessageText].Visible := true;
-  Text[InfoMessageText].Text := msg;
-
-end;
 
 procedure TScreenSong.FadeMessage();
 var

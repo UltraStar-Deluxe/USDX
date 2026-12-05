@@ -273,13 +273,6 @@ type
     ButtonCollection: AThemeButtonCollection;
   end;
 
-  TThemeBox = record
-    X: integer;
-    Y: integer;
-    W: integer;
-    H: integer;
-  end;
-
   TThemeSingPlayer = record
     Name: TThemeText;
     Score: TThemeText;
@@ -539,7 +532,6 @@ type
     StaticSongBackground: TThemeStatic;
     StaticSongListBackground: TThemeStatic;
     TextTimeText:         TThemeText;
-    TextSongText:         TThemeText;
     SongDescription:      TThemeButton;
     FindSong:             TThemeButton;
     RepeatSongList:       TThemeButton;
@@ -1611,7 +1603,6 @@ begin
       ThemeLoadStatic(Jukebox.StaticSongListBackground, 'JukeboxSongListBackground');
       //ThemeLoadText(Jukebox.TextTimeText, 'JukeboxTimeText');
       //ThemeLoadText(Jukebox.TextTimeDesc, 'JukeboxTimeDesc');
-      //ThemeLoadText(Jukebox.TextSongText, 'JukeboxTextSong');
       ThemeLoadButton(Jukebox.SongDescription, 'JukeboxSongDescription');
       ThemeLoadButton(Jukebox.FindSong, 'JukeboxFind');
       ThemeLoadButton(Jukebox.RepeatSongList, 'JukeboxRepeat');
