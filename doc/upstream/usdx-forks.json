@@ -21104,6 +21104,489 @@
         "usceReferences": [],
         "reason": ""
       }
+    },
+    {
+      "repository": "Bypus/USVC",
+      "branch": "usce/vocal-removal",
+      "head": "a325a951ce9596c38628482339a37f4df73a6d10",
+      "upstreamHead": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "comparisonBase": "b07c420f930ef743972becc8c761aaff15c8dd59",
+      "comparisonKind": "outside-usce",
+      "ahead": 3,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/b07c420f930ef743972becc8c761aaff15c8dd59...a325a951ce9596c38628482339a37f4df73a6d10",
+      "novelCommits": [
+        {
+          "sha": "6af0a4e54db2aec7296853885def00e86d459618",
+          "title": "feat(audio): remove the vocals live for songs without an instrumental track",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:38:47Z"
+        },
+        {
+          "sha": "662fdac004487cce86e77b2474943241505578ec",
+          "title": "feat(audio): optional AI vocal removal (Demucs) made on demand",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:47:06Z"
+        },
+        {
+          "sha": "a325a951ce9596c38628482339a37f4df73a6d10",
+          "title": "feat(installer): optional AI vocal removal component",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:48:22Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 0,
+      "ignoredUpstreamCommitCount": 0,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "6af0a4e54db2aec7296853885def00e86d459618",
+          "title": "feat(audio): remove the vocals live for songs without an instrumental track",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:38:47Z"
+        },
+        {
+          "sha": "662fdac004487cce86e77b2474943241505578ec",
+          "title": "feat(audio): optional AI vocal removal (Demucs) made on demand",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:47:06Z"
+        },
+        {
+          "sha": "a325a951ce9596c38628482339a37f4df73a6d10",
+          "title": "feat(installer): optional AI vocal removal component",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:48:22Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "6af0a4e54db2aec7296853885def00e86d459618",
+          "title": "feat(audio): remove the vocals live for songs without an instrumental track",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:38:47Z"
+        },
+        {
+          "sha": "662fdac004487cce86e77b2474943241505578ec",
+          "title": "feat(audio): optional AI vocal removal (Demucs) made on demand",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:47:06Z"
+        },
+        {
+          "sha": "a325a951ce9596c38628482339a37f4df73a6d10",
+          "title": "feat(installer): optional AI vocal removal component",
+          "author": "Bypus",
+          "authoredAt": "2026-12-05T12:48:22Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
+    },
+    {
+      "repository": "complexlogic/USDX",
+      "branch": "buildsystem",
+      "head": "89b3885a639b72c697a45f7132cedc04c9a84fa9",
+      "upstreamHead": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "comparisonBase": "b07c420f930ef743972becc8c761aaff15c8dd59",
+      "comparisonKind": "outside-usce",
+      "ahead": 8,
+      "behind": 1006,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/b07c420f930ef743972becc8c761aaff15c8dd59...89b3885a639b72c697a45f7132cedc04c9a84fa9",
+      "novelCommits": [
+        {
+          "sha": "89b3885a639b72c697a45f7132cedc04c9a84fa9",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-12-05T14:05:59Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 0,
+      "ignoredUpstreamCommitCount": 7,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "89b3885a639b72c697a45f7132cedc04c9a84fa9",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-12-05T14:05:59Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "89b3885a639b72c697a45f7132cedc04c9a84fa9",
+          "title": "update",
+          "author": "complexlogic",
+          "authoredAt": "2026-12-05T14:05:59Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
+    },
+    {
+      "repository": "Lisia-Nora/LisiaNora-USDX",
+      "branch": "main",
+      "head": "010e1b293bcab4e18ad426e2cd35995eb1b4560e",
+      "upstreamHead": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "comparisonBase": "b07c420f930ef743972becc8c761aaff15c8dd59",
+      "comparisonKind": "outside-usce",
+      "ahead": 44,
+      "behind": 1013,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/b07c420f930ef743972becc8c761aaff15c8dd59...010e1b293bcab4e18ad426e2cd35995eb1b4560e",
+      "novelCommits": [
+        {
+          "sha": "87834742cd6551b1d696cfdc36e34bac7f33a525",
+          "title": "Merge upstream release v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:10:17Z"
+        },
+        {
+          "sha": "2a3f4d9e0636f7f182213bc94294d30aef9433ef",
+          "title": "Move to USDX 2026.12.0; document upstream updates via develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:11:31Z"
+        },
+        {
+          "sha": "956fe9893a63b239db563b55e4ff1d0de0da9607",
+          "title": "Merge pull request #9 from Lisia-Nora/chore/upstream-v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:57:53Z"
+        },
+        {
+          "sha": "2742a0b3b90324b034db02beb881c98c63730e2a",
+          "title": "Release every merge: develop as a test build, main as the latest release, with short notes",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:02:49Z"
+        },
+        {
+          "sha": "eef05c84b53e8c6582ec69757181b9732d68282b",
+          "title": "Merge pull request #10 from Lisia-Nora/ci/auto-releases",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:37:53Z"
+        },
+        {
+          "sha": "010e1b293bcab4e18ad426e2cd35995eb1b4560e",
+          "title": "Merge pull request #11 from Lisia-Nora/develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:47:12Z"
+        }
+      ],
+      "ignoredKnownHistoryCommitCount": 38,
+      "ignoredUpstreamCommitCount": 0,
+      "ignoredOldCommitCount": 0,
+      "commits": [
+        {
+          "sha": "8371a68e50e72a3b2e5905029ec87f7e91fe41ef",
+          "title": "Prepare Windows x64 development workflow for USDX 2026.9.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:24:14Z"
+        },
+        {
+          "sha": "1c7154e9eb8f0f921133bcbbb67fb244303c5ec2",
+          "title": "Download Lazarus installer directly from SourceForge mirrors",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:26:55Z"
+        },
+        {
+          "sha": "c6ada6f7ff98f30d0ad4abf0aa5c1f68fa0f122f",
+          "title": "Use verified direct mirror for Lazarus CI installer",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T07:29:43Z"
+        },
+        {
+          "sha": "74f79c7670b67633184a28b51d858931ef1da29a",
+          "title": "Select songs from the queue through a local session-bound bridge",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:12:23Z"
+        },
+        {
+          "sha": "908ee2edb342ed5e15987750337a0919594adc9a",
+          "title": "Require player setup before singing a remotely selected song",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:28:30Z"
+        },
+        {
+          "sha": "ef5bfe33e5e0b47dd4258176dba729fd33d67520",
+          "title": "Merge pull request #1 from simplykapsel/feature/queue-song-selection",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T08:47:11Z"
+        },
+        {
+          "sha": "44899090a43fc3762a1604e2f0f39b1a3f74057c",
+          "title": "Preserve confirmed players when selecting songs from the queue",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T10:03:36Z"
+        },
+        {
+          "sha": "234370bc0f61f1db7682aa88a3e32f59cd7286b5",
+          "title": "Merge pull request #2 from simplykapsel/fix/reuse-configured-players",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T10:07:23Z"
+        },
+        {
+          "sha": "11386e99eb4d455d521121b380f639d27ae23776",
+          "title": "Condense Windows build and queue protocol documentation",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T11:05:56Z"
+        },
+        {
+          "sha": "a43bbeea2738e09ffb1571f50538088b603c9596",
+          "title": "Merge pull request #3 from simplykapsel/docs/windows-release-workflow",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T11:09:37Z"
+        },
+        {
+          "sha": "dbdbf16a51bd348f311f0fd411201aac76e94794",
+          "title": "Merge remote-tracking branch 'origin/main'",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T12:48:54Z"
+        },
+        {
+          "sha": "276d71d09c2fdef1d411396fa0d3a7217588e67a",
+          "title": "Move Windows bridge and branded launcher into USDX",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T13:01:12Z"
+        },
+        {
+          "sha": "ea31021a2520980185243597ac718c2b8c220ee9",
+          "title": "Compare canonical Windows paths in bridge tests",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-22T13:10:06Z"
+        },
+        {
+          "sha": "543d7e376f9d8c73f13b5abe28d68aac0ea5fc7e",
+          "title": "Recover moved queue songs and configure players before selection",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T18:33:54Z"
+        },
+        {
+          "sha": "d5f839bd64eca58d82be0f813e8441815d6baa9f",
+          "title": "Default portable launcher to its bundled songs directory",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T18:51:53Z"
+        },
+        {
+          "sha": "52821969a31125e9b0d3cb6a964f8e3fb2f5dd5e",
+          "title": "Control song playback from the queue with confirmed Start and Reset",
+          "author": "simplykapsel",
+          "authoredAt": "2026-09-24T19:21:41Z"
+        },
+        {
+          "sha": "f361a78b37d23d0edc9bd0bbc2aacc26b4b0e6f8",
+          "title": "Preserve local launcher profiles and configured song directories",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:16:11Z"
+        },
+        {
+          "sha": "393c635d8b7eb5b5d03942657a21e2cb303d1428",
+          "title": "Merge UltraStar Deluxe v2026.11.0 and build the portable client with UCRT64",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:19:27Z"
+        },
+        {
+          "sha": "d037cadae697a20f1588c6f66c6f7d01255b6f09",
+          "title": "Report game changes over WebSocket and resume pending commands safely",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:25:16Z"
+        },
+        {
+          "sha": "ab044d323c077153d7dcc2428d8da34c651ca8ea",
+          "title": "Pass the canonical song library path to the Windows game",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:38:26Z"
+        },
+        {
+          "sha": "6f1924c25d7dd0e879951dce50525ca39a9f8ede",
+          "title": "Fall back to a verified Lua mirror when building Windows dependencies",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-12T03:44:49Z"
+        },
+        {
+          "sha": "cf63e1fcf22e719e487acdcf0858fd493337f143",
+          "title": "Find queue songs in every song directory the game uses",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T00:43:58Z"
+        },
+        {
+          "sha": "e4a0feaf14a71754d951ca9c0e8201e3dc5d98aa",
+          "title": "Bridge: take commands over the queue's WebSocket, react to game status at once",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T00:52:12Z"
+        },
+        {
+          "sha": "779a21c8d6d6ccaea318ff3bf08df8fbfaf425cd",
+          "title": "Merge feature/bridge-websocket: HTTP fallback and status watcher for main's WebSocket bridge",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T04:28:13Z"
+        },
+        {
+          "sha": "f6c4d9734c70d55ae78124d683c22f0d587b4975",
+          "title": "Bridge: skip the library-wide chart search when the catalog path exists",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T20:27:06Z"
+        },
+        {
+          "sha": "180b37e5542b58c2c21e27c546a763d7dda87d20",
+          "title": "Merge fix/bridge-direct-song-lookup: skip the library-wide chart search when the catalog path exists",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T20:28:44Z"
+        },
+        {
+          "sha": "ad592e4c96d24b3ca93071dd1b903473165e1a95",
+          "title": "Bridge: set command deadlines on the local clock",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-18T21:11:28Z"
+        },
+        {
+          "sha": "c24dc807f57e11f74d241edc027c7503698c8863",
+          "title": "Bridge: queue nicknames as player names and scores back to the queue (controlProtocol 3)",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-19T22:13:18Z"
+        },
+        {
+          "sha": "0482d7a7a2d20a978a78cbd6a819ce03957d63d3",
+          "title": "Merge pull request #4 from simplykapsel/feat/usdx-names-and-scores",
+          "author": "simplykapsel",
+          "authoredAt": "2026-11-23T19:09:34Z"
+        },
+        {
+          "sha": "a04eb840b00e2c4da352cc6d01b9ba69a2606f28",
+          "title": "Bridge: point the build's gameSource at the Lisia-Nora org",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:20:15Z"
+        },
+        {
+          "sha": "54454f8bc8152f4cae2b9fa9b09bdbef76283927",
+          "title": "Merge pull request #5 from Lisia-Nora/chore/org-move",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:28:47Z"
+        },
+        {
+          "sha": "e0bf4e86f1ca2575a94456bf7df6bae641bf9af8",
+          "title": "Add the shared README header with the fox logo; rebuild the launcher icon up to 256 px",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:50:45Z"
+        },
+        {
+          "sha": "9be48126d68baa9e228a90ba783b91935a703153",
+          "title": "Repo style: drop the archived Turnieje from the branch rule",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T17:52:43Z"
+        },
+        {
+          "sha": "f78a332d592b7ab926846a3e77ef1a1b3977108a",
+          "title": "Merge pull request #6 from Lisia-Nora/docs/readme-style",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:04:54Z"
+        },
+        {
+          "sha": "4c7f9ba4ee12b4f2c7886bc48cde24a2223dfc56",
+          "title": "Package: ship only the operator guide, not developer docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:08:01Z"
+        },
+        {
+          "sha": "9fb87a9ef15b1a3ca34e257c9aad1df47fcb1dc9",
+          "title": "Merge pull request #7 from Lisia-Nora/chore/package-without-docs",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:17:09Z"
+        },
+        {
+          "sha": "7069400ce71e13706b76e267ff7cc039ae184606",
+          "title": "Repo style: write everything on GitHub in English",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:18Z"
+        },
+        {
+          "sha": "106a2ebd756f8bb6970ace26db9e69db98cbcea4",
+          "title": "Merge pull request #8 from Lisia-Nora/docs/english-everywhere",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-03T18:27:53Z"
+        },
+        {
+          "sha": "87834742cd6551b1d696cfdc36e34bac7f33a525",
+          "title": "Merge upstream release v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:10:17Z"
+        },
+        {
+          "sha": "2a3f4d9e0636f7f182213bc94294d30aef9433ef",
+          "title": "Move to USDX 2026.12.0; document upstream updates via develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:11:31Z"
+        },
+        {
+          "sha": "956fe9893a63b239db563b55e4ff1d0de0da9607",
+          "title": "Merge pull request #9 from Lisia-Nora/chore/upstream-v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:57:53Z"
+        },
+        {
+          "sha": "2742a0b3b90324b034db02beb881c98c63730e2a",
+          "title": "Release every merge: develop as a test build, main as the latest release, with short notes",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:02:49Z"
+        },
+        {
+          "sha": "eef05c84b53e8c6582ec69757181b9732d68282b",
+          "title": "Merge pull request #10 from Lisia-Nora/ci/auto-releases",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:37:53Z"
+        },
+        {
+          "sha": "010e1b293bcab4e18ad426e2cd35995eb1b4560e",
+          "title": "Merge pull request #11 from Lisia-Nora/develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:47:12Z"
+        }
+      ],
+      "newCommits": [
+        {
+          "sha": "87834742cd6551b1d696cfdc36e34bac7f33a525",
+          "title": "Merge upstream release v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:10:17Z"
+        },
+        {
+          "sha": "2a3f4d9e0636f7f182213bc94294d30aef9433ef",
+          "title": "Move to USDX 2026.12.0; document upstream updates via develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:11:31Z"
+        },
+        {
+          "sha": "956fe9893a63b239db563b55e4ff1d0de0da9607",
+          "title": "Merge pull request #9 from Lisia-Nora/chore/upstream-v2026.12.0",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T19:57:53Z"
+        },
+        {
+          "sha": "2742a0b3b90324b034db02beb881c98c63730e2a",
+          "title": "Release every merge: develop as a test build, main as the latest release, with short notes",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:02:49Z"
+        },
+        {
+          "sha": "eef05c84b53e8c6582ec69757181b9732d68282b",
+          "title": "Merge pull request #10 from Lisia-Nora/ci/auto-releases",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:37:53Z"
+        },
+        {
+          "sha": "010e1b293bcab4e18ad426e2cd35995eb1b4560e",
+          "title": "Merge pull request #11 from Lisia-Nora/develop",
+          "author": "simplykapsel",
+          "authoredAt": "2026-12-04T20:47:12Z"
+        }
+      ],
+      "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      }
     }
   ],
   "unavailableForks": []
