@@ -1586,6 +1586,7 @@ begin
       Text[TextInfo].Text := Language.Translate('EDIT_INFO_NOTE_SET_TO_' + Names[NoteType]);
     end;
   UpdateLineBaseNote(CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine);
+  ShowInteractiveBackground;
   GoldenRec.KillAll;
 
   // update lyrics
@@ -2237,6 +2238,7 @@ begin
         CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].NoteType := ntFreestyle;
       end;
       UpdateLineBaseNote(CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine);
+      ShowInteractiveBackground;
       GoldenRec.KillAll;
 
       // update lyrics
@@ -2261,6 +2263,7 @@ begin
         CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].NoteType := ntGolden;
       end;
       UpdateLineBaseNote(CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine);
+      ShowInteractiveBackground;
       GoldenRec.KillAll;
       Exit;
     end;
