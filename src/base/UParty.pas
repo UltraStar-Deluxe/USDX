@@ -759,6 +759,14 @@ begin
   if (CurRound > High(Rounds)) then
     CurRound := -1; //< last round played
 
+  if CurRound = -1 then
+  begin
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+    if ScreenSong.Mode = smMedley then
+      ScreenSong.Mode := smPartyClassic;
+  end;
+
   Result := CurRound;
 
   // some lines concerning the next round
@@ -828,6 +836,11 @@ begin
     ExecuteDefault := true
   else if (CurRound >= 0) then
   begin
+    if bPartyGame and (ScreenSong.Mode = smMedley) then
+      ScreenSong.Mode := smPartyClassic;
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+
     // we set screen song to party mode
     // plugin should not have to do this if it
     // don't want default procedure to be executed

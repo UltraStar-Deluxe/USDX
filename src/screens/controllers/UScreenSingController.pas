@@ -383,7 +383,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.TimeBarVisible := not ScreenSing.Settings.TimeBarVisible;
@@ -407,7 +408,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.ScoresVisible := not ScreenSing.Settings.ScoresVisible;
@@ -432,7 +434,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.OscilloscopeVisible := not ScreenSing.Settings.OscilloscopeVisible;
@@ -445,7 +448,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           if (ScreenSing.Settings.NotesVisible[0]) then begin
@@ -464,7 +468,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.LyricsVisible := not ScreenSing.Settings.LyricsVisible;
@@ -477,7 +482,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.AvatarsVisible := not ScreenSing.Settings.AvatarsVisible;
@@ -498,7 +504,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           ScreenSing.Settings.InputVisible := not ScreenSing.Settings.InputVisible;
@@ -511,7 +518,8 @@ begin
       begin
         if (SDL_ModState = KMOD_LSHIFT) then
         begin
-          if (ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley) then
+          if ((ScreenSong.Mode <> smNormal) and (ScreenSong.Mode <> smMedley)) or
+            ((ScreenSong.Mode = smMedley) and Party.bPartyGame) then
             Exit;
 
           if (ScreenSing.Settings.NotesVisible[0]) then begin
@@ -1702,6 +1710,10 @@ begin
           PlaylistMedley.Stats[len].Player[I].ScoreGolden := round(
             PlaylistMedley.Stats[len].Player[I].ScoreGolden / len);
         end;
+
+        if Party.bPartyGame then
+          for I := 0 to num - 1 do
+            Player[I] := PlaylistMedley.Stats[len].Player[I];
 
         Party.CallAfterSing;
         FadeOut:=true;

@@ -77,17 +77,25 @@ function ULuaParty_GetTeams(L: Plua_State): Integer; cdecl;
   set in the table given as first argument}
 function ULuaParty_SetTeams(L: Plua_State): Integer; cdecl;
 
+{ Party.PrepareMedleySelection(Count) - prepare the song screen to build a medley }
+function ULuaParty_PrepareMedleySelection(L: Plua_State): Integer; cdecl;
+
+{ Party.StartMedley(IncludeCurrent) - start a random medley playlist }
+function ULuaParty_StartMedley(L: Plua_State): Integer; cdecl;
+
 const
-  ULuaParty_Lib_f: array [0..4] of lual_reg = (
+  ULuaParty_Lib_f: array [0..6] of lual_reg = (
     (name:'Register'; func:ULuaParty_Register),
     (name:'GameFinished'; func:ULuaParty_GameFinished),
     (name:'SetRoundRanking'; func:ULuaParty_SetRoundRanking),
     (name:'GetTeams'; func:ULuaParty_GetTeams),
-    (name:'SetTeams'; func:ULuaParty_SetTeams)
+    (name:'SetTeams'; func:ULuaParty_SetTeams),
+    (name:'PrepareMedleySelection'; func:ULuaParty_PrepareMedleySelection),
+    (name:'StartMedley'; func:ULuaParty_StartMedley)
   );
 
 implementation
-uses ULuaCore, ULuaUtils, UParty, SysUtils;
+uses ULuaCore, ULuaUtils, UParty, UGraphic, UNote, USong, SysUtils;
 
 
 { Party.Register - register party mode at party manager
@@ -319,6 +327,7 @@ function ULuaParty_SetTeams(L: Plua_State): Integer; cdecl;
         // pop value from stack so key is on top
         lua_pop(L, 1);
       end;
+
     end;
   end;
 
@@ -386,6 +395,38 @@ begin
 
   // clear stack from table
   lua_pop(L, lua_gettop(L));
+end;
+
+function ULuaParty_PrepareMedleySelection(L: Plua_State): Integer; cdecl;
+var
+  NumSongs: Integer;
+begin
+  NumSongs := luaL_checkinteger(L, 1);
+  lua_pop(L, lua_gettop(L));
+
+  SetLength(PlaylistMedley.Song, 0);
+  PlaylistMedley.NumMedleySongs := 0;
+  ScreenSong.Mode := smPartyFree;
+  ScreenSong.PartyMedleySelection := true;
+  ScreenSong.MakeMedley := true;
+  ScreenSong.PartyMedleySongCount := NumSongs;
+
+  lua_pushBoolean(L, true);
+  Result := 1;
+end;
+
+function ULuaParty_StartMedley(L: Plua_State): Integer; cdecl;
+var
+  NumSongs: Integer;
+  IncludeCurrent: Boolean;
+begin
+  luaL_checktype(L, 1, LUA_TBOOLEAN);
+  IncludeCurrent := lua_toboolean(L, 1);
+  NumSongs := ScreenSong.PartyMedleySongCount;
+
+  lua_pop(L, lua_gettop(L));
+  lua_pushBoolean(L, ScreenSong.StartPartyMedley(NumSongs, IncludeCurrent));
+  Result := 1;
 end;
 
 end.

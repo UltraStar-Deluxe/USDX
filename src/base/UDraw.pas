@@ -1276,7 +1276,8 @@ begin
   for I := 1 to PlayersPlay do
   begin
 
-    if (ScreenSong.Mode = smNormal) or (ScreenSong.Mode = smMedley) then
+    if (ScreenSong.Mode = smNormal) or
+      ((ScreenSong.Mode = smMedley) and not Party.bPartyGame) then
       Difficulty := Player[I - 1].Level
     else
       Difficulty := Ini.Difficulty;

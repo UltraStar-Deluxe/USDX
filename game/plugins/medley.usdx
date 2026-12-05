@@ -1,0 +1,68 @@
+--[[
+ * UltraStar Deluxe - Karaoke Game
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *]]
+
+function plugin_init()
+  register('party mode: medley', '1.00', 'USDX Team', 'http://www.UltrastarDeluxe.org');
+
+  require('Usdx.Party')
+  require('Usdx.ScreenSing')
+
+  local Medley = {
+    Name = 'Medley',
+    CanParty = true,
+    BeforeSongSelect = 'PrepareSelection'
+  }
+  Usdx.Party.Register(Medley)
+
+  local Blind = {
+    Name = 'MedleyBlind',
+    CanParty = true,
+    BeforeSongSelect = 'PrepareSelection',
+    BeforeSing = 'BeforeSing'
+  }
+  Usdx.Party.Register(Blind)
+
+  local Surprise = {
+    Name = 'MedleySurprise',
+    CanParty = true,
+    AfterSongSelect = 'StartSurprise'
+  }
+  Usdx.Party.Register(Surprise)
+
+  local Surprise2 = {
+    Name = 'MedleySurprise2',
+    CanParty = true,
+    BeforeSongSelect = 'StartSurprise2'
+  }
+  Usdx.Party.Register(Surprise2)
+
+  return true;
+end
+
+function PrepareSelection()
+  Usdx.Party.PrepareMedleySelection(5)
+  return true
+end
+
+function BeforeSing()
+  local Settings = {}
+  Settings['NotesVisible'] = {}
+  ScreenSing.SetSettings(Settings)
+  return true
+end
+
+function StartSurprise()
+  Usdx.Party.StartMedley(true)
+  return false
+end
+
+function StartSurprise2()
+  Usdx.Party.StartMedley(false)
+  return false
+end
