@@ -316,7 +316,9 @@ install-data-recursive:
 uninstall: uninstall-all
 
 .PHONY: uninstall-all
-uninstall-all: uninstall-data uninstall-exec uninstall-plugins
+uninstall-all:
+	$(MAKE) uninstall-plugins
+	$(MAKE) uninstall-data uninstall-exec
 
 .PHONY: uninstall-data
 uninstall-data:
