@@ -55,6 +55,7 @@ function GetVisibleNoteLine(const Track: TLines; Beat, BPM: real; ShowFreestyle:
 
 //Draw Editor NoteLines
 procedure EditDrawBackgroundVoices(X, YBaseNote, W, H: real; SelectedTrack, VoiceCount: integer);
+function EditNotePitchOffset(const Note: TLineFragment; BaseNote: integer): Int64;
 procedure EditDrawLine(X, YBaseNote, W, H: real; Track: integer; NumLines: integer = 10);
 procedure EditDrawBorderedBox(X, Y, W, H: integer; FillR: real = 0.9; FillG: real = 0.9; FillB: real = 0.9; FillAlpha: real = 0.5);
 procedure EditDrawBeatDelimiters(X, Y, W, H: real; Track: integer);
@@ -1289,6 +1290,15 @@ begin
               end;
 end;
 
+function EditNotePitchOffset(const Note: TLineFragment; BaseNote: integer): Int64;
+begin
+  Result := Int64(Note.Tone) - BaseNote;
+  // Keep unpitched notes inside the editor's ten-line grid without changing their saved tones.
+  // BaseNote is on the eighth line, with two semitones per line.
+  if IsUnpitchedNote(Note.NoteType) then
+    Result := EnsureRange(Result, -3, 13);
+end;
+
 procedure EditDrawLine(X, YBaseNote, W, H: real; Track: integer; NumLines: integer);
 var
   Rec:   TRecR;
@@ -1376,7 +1386,7 @@ begin
         // left part
         Rec.Left  := (StartBeat - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * TempR + X + 0.5;
         Rec.Right := Rec.Left + NotesW[0];
-        Rec.Top := YBaseNote - (Tone-BaseNote)*Space/2 - NotesH[0];
+        Rec.Top := YBaseNote - EditNotePitchOffset(Notes[Count], BaseNote) * Space / 2 - NotesH[0];
         Rec.Bottom := Rec.Top + 2 * NotesH[0];
         if NoteType in [ntRap, ntRapGolden] then
         begin
