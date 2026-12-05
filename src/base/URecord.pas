@@ -209,6 +209,7 @@ type
       function GetLastError(): UTF8String;
       // devices the backend reported in the last scan, probed or not
       function GetFoundDeviceCount(): integer;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean; virtual;
 
       procedure CaptureStart;
       procedure CaptureStop;
@@ -1014,6 +1015,13 @@ function TAudioInputBase.GetFoundDeviceCount(): integer;
 begin
   // every enumerated input device passes UnifyDeviceName() before probing
   Result := Length(SeenDeviceNames);
+end;
+
+function TAudioInputBase.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+begin
+  // unknown until the backend is started
+  Reason := '';
+  Result := false;
 end;
 
 function TAudioInputBase.IsDeviceAssigned(const name: UTF8String): boolean;

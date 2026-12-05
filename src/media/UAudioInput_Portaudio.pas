@@ -68,6 +68,7 @@ type
       function GetName: string; override;
       function GetBackendIds(): TAudioInputBackendIds; override;
       function SelectBackend(const Id: UTF8String): boolean; override;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean; override;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; override;
       function FinalizeRecord: boolean; override;
   end;
@@ -466,21 +467,43 @@ begin
 {$IFEND}
 end;
 
-function TAudioInput_Portaudio.SelectBackend(const Id: UTF8String): boolean;
+function HostApiTypeOf(const Id: UTF8String; out HostApi: TPaHostApiTypeId): boolean;
 begin
   Result := true;
   if (Id = AUDIO_INPUT_PORTAUDIO_WASAPI) then
-    HostApiType := paWASAPI
+    HostApi := paWASAPI
   else if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
-    HostApiType := paASIO
+    HostApi := paASIO
   else if (Id = AUDIO_INPUT_PORTAUDIO_ALSA) then
-    HostApiType := paALSA
+    HostApi := paALSA
   else if (Id = AUDIO_INPUT_PORTAUDIO_JACK) then
-    HostApiType := paJACK
+    HostApi := paJACK
   else if (Id = AUDIO_INPUT_PORTAUDIO_COREAUDIO) then
-    HostApiType := paCoreAudio
+    HostApi := paCoreAudio
   else
     Result := false;
+end;
+
+function TAudioInput_Portaudio.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := HostApiTypeOf(Id, HostApiType);
+end;
+
+function TAudioInput_Portaudio.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+var
+  HostApi: TPaHostApiTypeId;
+begin
+  Reason := '';
+  Result := false;
+  // Only while PortAudio runs (for another host API) its host API list is
+  // known. Starting PortAudio just to check would e.g. load every ASIO driver.
+  if not Initialized or not HostApiTypeOf(Id, HostApi) then
+    Exit;
+  if (Pa_HostApiTypeIdToHostApiIndex(HostApi) < 0) then
+  begin
+    Reason := Language.Translate('AUDIO_INPUT_ERROR_HOSTAPI_MISSING');
+    Result := true;
+  end;
 end;
 
 function TAudioInput_Portaudio.InitializeRecord(ScanMode: TAudioInputScanMode): boolean;

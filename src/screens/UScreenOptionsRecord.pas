@@ -82,6 +82,7 @@ type
       // (starting a backend can take seconds, e.g. ASIO)
       SwitchDueTime: cardinal;   // 0 = no switch pending
       SwitchNextFrame: boolean;  // "switching..." is shown, switch on the next frame
+      FailedAudioInputId: UTF8String; // last switch target that failed, see ContinueAfterFailedSwitch
       CardIndex: integer;        // card slide data when there is no device
 
       // indices for widget-updates
@@ -105,6 +106,7 @@ type
       procedure UpdateDeviceWidgets;
       procedure ApplyAudioInputSwitch;
       procedure BuildAudioInputList;
+      procedure ContinueAfterFailedSwitch(Direction: integer);
       procedure SelectActiveAudioInput;
       function ValidateSettings: boolean;
       procedure LeaveScreen;
@@ -461,6 +463,8 @@ begin
           if (Interactions[SelInteraction].Typ = iSelectS) then
           begin
             AudioPlayback.PlaySound(SoundLib.Option);
+            if (SelInteraction = ord(iAudioInputSlide)) then
+              ContinueAfterFailedSwitch(1);
             InteractInc;
           end;
           if (SelInteraction = ord(iAudioInputSlide)) then
@@ -473,6 +477,8 @@ begin
           if (Interactions[SelInteraction].Typ = iSelectS) then
           begin
             AudioPlayback.PlaySound(SoundLib.Option);
+            if (SelInteraction = ord(iAudioInputSlide)) then
+              ContinueAfterFailedSwitch(-1);
             InteractDec;
           end;
           if (SelInteraction = ord(iAudioInputSlide)) then
@@ -605,6 +611,7 @@ begin
   Interaction := 0;
   SwitchDueTime := 0;
   SwitchNextFrame := false;
+  FailedAudioInputId := '';
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenOptionsRecord');
@@ -654,6 +661,36 @@ begin
   end;
 end;
 
+{**
+ * After a failed switch the slide shows the running backend again. A
+ * Left/Right towards the backend that failed then moves on from that one, so
+ * a backend that does not work never blocks the ones behind it (e.g. WASAPI
+ * before ASIO). The other direction moves normally from the running backend.
+ *}
+procedure TScreenOptionsRecord.ContinueAfterFailedSwitch(Direction: integer);
+var
+  i: integer;
+begin
+  if (FailedAudioInputId = '') then
+    Exit;
+  for i := 0 to High(AudioInputIds) do
+  begin
+    if (AudioInputIds[i] = FailedAudioInputId) then
+    begin
+      // only towards the failed entry; at the end of the list stay put, so
+      // the failed one can be retried
+      if ((i - AudioInputIndex) * Direction > 0) and
+         (i + Direction >= 0) and (i + Direction <= High(AudioInputIds)) then
+      begin
+        AudioInputIndex := i;
+        UpdateSelectSlideOptions(SelectAudioInputID, AudioInputLabels, AudioInputIndex);
+      end;
+      break;
+    end;
+  end;
+  FailedAudioInputId := '';
+end;
+
 // sets the backend slide to the backend that is running now
 procedure TScreenOptionsRecord.SelectActiveAudioInput;
 begin
@@ -693,7 +730,10 @@ begin
   // the old backend must be completely stopped before the new one starts
   StopPreview();
   if not SwitchAudioInput(AudioInputIds[AudioInputIndex], ErrorMsg) then
+  begin
+    FailedAudioInputId := AudioInputIds[AudioInputIndex];
     ScreenPopupError.ShowPopup(ErrorMsg);
+  end;
 
   // after a failed switch another backend may run
   SelectActiveAudioInput;

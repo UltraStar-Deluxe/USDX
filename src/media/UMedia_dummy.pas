@@ -78,6 +78,7 @@ type
       function SelectBackend(const Id: UTF8String): boolean;
       function GetLastError(): UTF8String;
       function GetFoundDeviceCount(): integer;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
       procedure CaptureStart;
       procedure CaptureStop;
       procedure GetFFTData(var data: TFFTData);
@@ -284,6 +285,12 @@ end;
 function TAudio_Dummy.GetFoundDeviceCount(): integer;
 begin
   Result := 0;
+end;
+
+function TAudio_Dummy.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+begin
+  Reason := '';
+  Result := false;
 end;
 
 procedure TAudio_Dummy.CaptureStart;
