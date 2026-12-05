@@ -219,7 +219,7 @@ fi
 # check for libraries
 # -----------------------------------------
 if [[ x$is_windows == xyes ]]; then
-    PKG_CONFIG_PATH=$PKG_CONFIG_PATH:dists/windows/prefix/$(uname -m)/lib/pkgconfig
+    PKG_CONFIG_PATH=dists/windows/prefix/$(uname -m)/lib/pkgconfig:$PKG_CONFIG_PATH
     CMAKE_PREFIX=dists/windows/prefix/$(uname -m)
 fi
 
@@ -560,9 +560,6 @@ else
 fi
 AC_CONFIG_FILES([src/$CONFIG_INC_NAME:src/config.inc.in])
 
-if [[ x$libprojectM_USE_CWRAPPER = xyes ]]; then
-    AC_CONFIG_FILES([src/lib/projectM/cwrapper/Makefile])
-fi
 if [[ x$opencv_USE_CWRAPPER = xyes ]]; then
     AC_CONFIG_FILES([src/lib/openCV3/Makefile])
 fi
