@@ -116,14 +116,14 @@ deciding to merge.
 
 Known branches are compared with their last recorded head. Newly discovered
 branches are compared with USCE main, excluding commits already in its history.
-The complete commit inventory is paginated before applying the six-month author-date cutoff; eligible commits and the number excluded are recorded. Excerpts are only a summary.
+The complete commit inventory is paginated before applying the three-calendar-month author-date cutoff. Discovery records eligible commits and the number excluded.
 Prior heads and decisions remain in assessment history. Commits reachable from current USDX are excluded even if USCE adapted their changes. Shared commits are presented once across the batch and previous inventories. Full recorded source-head ancestry, including cross-fork aliases, is excluded even when an old inventory stored only excerpts. A branch containing only previously seen history produces no proposal. A new push elsewhere
 in a fork does not make its old branch history new development.
 
 Assessors check rebased/adapted equivalents against USCE source and existing
 PRs, record covered/superseded/rejected work with evidence, and link unresolved
 work to existing follow-ups. These semantic decisions are not inferred from
-commit titles or ancestry. Commits older than six calendar months are excluded using their original author date, including recently rebased commits. Old-only branches produce no proposal. Reports should
+commit titles or ancestry. Commits older than three calendar months are excluded using their original author date, including recently rebased commits. Old-only branches produce no proposal. Reports should
 provide recommendations and concrete follow-ups rather than another reading list.
 
 ### Concrete follow-through
@@ -132,10 +132,14 @@ The local daily upstream follow-through task consumes discovery records and
 processes open intake PRs first and prepares the actual outputs: worthwhile source changes become focused regular
 PRs with preserved authorship and appropriate checks; relevant reports become
 attributed issues; product decisions become specific questions for @dgruss.
+Port merged upstream changes by default. Where USCE already has an equivalent or
+better fix, record the existing code or PR and explain the practical difference.
+Advance the upstream ancestry through the reviewed PR process once the relevant
+ports land and the exceptions are recorded.
 Draft is for incomplete work, not a default for automated proposals. Existing
 outputs are reused, and the assessment links those outputs rather than handing
 the maintainer a reading list. Covered or excluded work creates no new action.
-Before presenting results, replace the intake body with actual output links and evidence-backed dispositions. Previously assessed source heads in linked theme/engine proposals also count as prior work. Rebased or adapted equivalents require source/patch inspection, not title matching. The six-month commit-age cutoff and the fixed new-issue watch cutoff apply.
+Before presenting results, replace the intake body with actual output links and evidence-backed dispositions. Previously assessed source heads in linked theme/engine proposals also count as prior work. Rebased or adapted equivalents require source and patch inspection. The three-calendar-month commit-age cutoff and the fixed new-issue watch cutoff apply.
 
 The local registry at outputs/upstream-assessment/registry.json remembers source
 heads, decisions and output links while repository checkpoints await merge.
