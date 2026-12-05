@@ -581,9 +581,7 @@ begin
   MouseX := X;
   MouseY := Y;
   // transfer mousecords to the 800x600 raster we use to draw
-  X := Round((X / (ScreenW / Screens)) * RenderW);
-  if (X > RenderW) then
-    X := X - RenderW;
+  X := Round((X / ScreenW) * RenderW);
   Y := Round((Y / ScreenH) * RenderH);
   if Assigned(DelayMeasurement) then
   begin

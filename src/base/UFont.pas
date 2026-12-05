@@ -1017,8 +1017,8 @@ begin
   // code using gluProject(). That was simlified by 2808a6c443ebe817c5a5fd51cf770504f6899452
   // and has been further simplifed for our use case.
 
-  if ((ScaleX <> 0) and (ScreenWPerScreen <> 0)) then
-    WidthScale := RenderW / (ScreenWPerScreen * ScaleX)
+  if ((ScaleX <> 0) and (ScreenW <> 0)) then
+    WidthScale := RenderW / (ScreenW * ScaleX)
   else
     WidthScale := 1;
   if ((ScaleY <> 0) and (ScreenH <> 0)) then

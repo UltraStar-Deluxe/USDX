@@ -1221,6 +1221,8 @@ function SDL_GL_GetCurrentWindow: PSDL_Window cdecl; external SDL_LibName {$IFDE
    *}
 function SDL_GL_GetCurrentContext: TSDL_GLContext cdecl; external SDL_LibName {$IFDEF DELPHI} {$IFDEF MACOS} name '_SDL_GL_GetCurrentContext' {$ENDIF} {$ENDIF};
 
+procedure SDL_GL_GetDrawableSize(window: PSDL_Window; w, h: PInt); cdecl; external SDL_LibName;
+
   {**
    *  Set the swap interval for the current OpenGL context.
    *  

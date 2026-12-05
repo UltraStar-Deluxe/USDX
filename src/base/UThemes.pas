@@ -613,7 +613,7 @@ type
     PlayerLayoutArea: TPlayerSlotRect;
     PlayerLayoutExtraColsBias: integer;
     HorizontalBars: boolean;
-    LayoutPlayers: integer;
+    LayoutPlayers, LayoutScreens: integer;
 
     PlayerStatic:     array[1..UIni.IMaxPlayerCount] of AThemeStatic;
     PlayerTexts:      array[1..UIni.IMaxPlayerCount] of AThemeText;
@@ -5208,7 +5208,8 @@ begin
   if PlayerCount < 0 then
     PlayerCount := UIni.IPlayersVals[Ini.Players];
   Score.LayoutPlayers := PlayerCount;
-  ScreenCount := Ini.Screens + 1;
+  ScreenCount := Max(1, Screens);
+  Score.LayoutScreens := ScreenCount;
   LayoutPlayerCount := GetScreenPlayerCount(PlayerCount, ScreenCount, 1);
   LayoutBounds := GetThemePlayerScoreLayoutBounds(BaseBounds, Score.PlayerLayoutArea, LayoutPlayerCount);
   for LayoutPlayerIndex := 0 to LayoutPlayerCount - 1 do

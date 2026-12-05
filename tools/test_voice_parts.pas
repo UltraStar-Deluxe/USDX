@@ -3,6 +3,8 @@ program TestVoiceParts;
 uses SysUtils, UVoiceParts;
 var N, Columns, Rows, Voice, LeftCount, RightCount: integer;
     Assigned, Fitted: TVoiceScreenMasks;
+    Counts: array[0..3] of integer;
+    Screen: integer;
 procedure Check(Condition: boolean);
 begin
   if not Condition then Halt(1);
@@ -52,5 +54,14 @@ begin
   Assigned[0] := 3;
   Fitted := FitVoiceScreens(Assigned, 2);
   Check(Fitted[0] = 3);
+  FillChar(Counts, SizeOf(Counts), 0);
+  for N := 0 to High(Assigned) do Assigned[N] := 0;
+  Assigned[23] := 8;
+  Fitted := FitVoiceScreens(Assigned, 4);
+  Check(Fitted[23] = 8);
+  for N := 0 to High(Fitted) do
+    for Screen := 0 to 3 do
+      if Fitted[N] = 1 shl Screen then Inc(Counts[Screen]);
+  for Screen := 0 to 3 do Check(Counts[Screen] = 6);
   WriteLn('Voice marker and layout tests passed');
 end.

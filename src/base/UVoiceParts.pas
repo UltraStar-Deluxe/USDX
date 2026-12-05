@@ -48,14 +48,14 @@ end;
 
 function FitVoiceScreens(const Assigned: TVoiceScreenMasks; ScreenCount: integer): TVoiceScreenMasks;
 var
-  Count: array[0..1] of integer;
-  Voice, Screen: integer;
+  Count: array of integer;
+  Voice, Screen, Candidate: integer;
   ScreenBit: byte;
 begin
   Result := nil;
   SetLength(Result, Length(Assigned));
-  Count[0] := 0;
-  Count[1] := 0;
+  ScreenCount := EnsureRange(ScreenCount, 1, SizeOf(byte) * 8);
+  SetLength(Count, ScreenCount);
   // Reserve places for singers' assigned parts before showing unused parts.
   for Screen := 0 to ScreenCount - 1 do
   begin
@@ -72,7 +72,8 @@ begin
     if Assigned[Voice] = 0 then
     begin
       Screen := 0;
-      if (ScreenCount = 2) and (Count[1] < Count[0]) then Screen := 1;
+      for Candidate := 1 to High(Count) do
+        if Count[Candidate] < Count[Screen] then Screen := Candidate;
       if Count[Screen] = SongVoicesPerScreen then Break;
       Result[Voice] := 1 shl Screen;
       Inc(Count[Screen]);

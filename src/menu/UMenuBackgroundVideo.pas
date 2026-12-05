@@ -214,18 +214,13 @@ end;
 procedure TMenuBackgroundVideo.Draw;
 begin
   if SuppressDrawing then Exit;
-  // clear just once when in dual screen mode
-  if (ScreenAct = 1) then
-  begin
-    Renderer.ClearFrameBuffer(CLEAR_DEPTH);
-    // video failure -> draw blank background
-    if (fState = nil) or (fState.Video = nil) then
-      Renderer.ClearFrameBuffer(CLEAR_COLOR);
-  end;
+  Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+  if (fState = nil) or (fState.Video = nil) then
+    Renderer.ClearFrameBuffer(CLEAR_COLOR);
 
   if (fState <> nil) and (fState.Video <> nil) then
   begin
-    fState.Video.GetFrame(fState.Timer.GetTime());
+    if ScreenAct = 1 then fState.Video.GetFrame(fState.Timer.GetTime());
     fState.Video.SetScreen(ScreenAct);
     fState.Video.Draw();
   end;

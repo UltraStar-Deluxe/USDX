@@ -171,6 +171,7 @@ type
       procedure StartVoice;
 
       procedure MapPlayersToPosition;
+      procedure ApplyPlayerLayout;
 
       procedure FillPlayerItems(PlayerNumber: integer);
 
@@ -211,6 +212,7 @@ const
   ID='ID_023';   //for help system
 
 procedure PrepareScoreScreen;
+procedure RefreshActiveScoreLayout;
 
 implementation
 
@@ -333,7 +335,7 @@ end;
 
 function GetScoreButtonLayout(PlayerCount, ScreenCount: integer): integer;
 begin
-  Result := EnsureRange(GetScorePlayerGrid(PlayerCount,
+  Result := EnsureRange(GetScorePlayerGrid(GetScreenPlayerCount(PlayerCount, ScreenCount, 1),
     Theme.Score.PlayerLayoutArea.W, Theme.Score.PlayerLayoutArea.H,
     Theme.Score.PlayerLayoutExtraColsBias).Cols, 1, 3);
 end;
@@ -729,12 +731,10 @@ var
 begin
   Result := True;
 
-  button_s := ButtonSend[GetScoreButtonLayout(PlayersPlay, Screens)];
+  button_s := ButtonSend[GetScoreButtonLayout(PlayersPlay, Theme.Score.LayoutScreens)];
 
   // transfer mousecords to the 800x600 raster we use to draw
-  X := Round((X / (ScreenW / Screens)) * RenderW);
-  if (X > RenderW) then
-    X := X - RenderW;
+  X := Round((X / ScreenW) * RenderW);
   Y := Round((Y / ScreenH) * RenderH);
 
   if (Button[button_s].Visible) and (InRegion(X, Y, Button[button_s].GetMouseOverArea)) then
@@ -798,7 +798,7 @@ var
   StaticNum: integer;
   ThemeStatic: TThemeStatic;
 begin
-  if Screens = 2 then
+  if Theme.Score.LayoutScreens > 1 then
   begin
     for P := low(PlayerStatic) to High(PlayerStatic) do
     begin
@@ -891,7 +891,7 @@ var
   end;
 
 begin
-  if (Screens = 2) then
+  if Theme.Score.LayoutScreens > 1 then
   begin
     for P := 1 to UIni.IMaxPlayerCount do
     begin
@@ -928,10 +928,44 @@ end;
 procedure PrepareScoreScreen;
 begin
   // Phone assignments can increase PlayersPlay after the setup screen was built.
-  if Assigned(ScreenScore) and (Theme.Score.LayoutPlayers = PlayersPlay) then Exit;
+  if Assigned(ScreenScore) and (Theme.Score.LayoutPlayers = PlayersPlay) and
+     (Theme.Score.LayoutScreens = Screens) then Exit;
   FreeAndNil(ScreenScore);
   Theme.ThemeScoreLoad(PlayersPlay);
   ScreenScore := TScreenScore.Create;
+end;
+
+procedure RefreshActiveScoreLayout;
+var
+  Previous: TScreenScore;
+begin
+  if not Assigned(ScreenScore) or (Theme.Score.LayoutScreens = Screens) then Exit;
+  if (Display.CurrentScreen <> @ScreenScore) and (Display.NextScreen <> @ScreenScore) then Exit;
+
+  // Display transitions keep a pointer to the ScreenScore variable. Replace its
+  // view while keeping the selected round and the current audio playback.
+  Previous := ScreenScore;
+  Theme.ThemeScoreLoad(PlayersPlay);
+  ScreenScore := TScreenScore.Create;
+  try
+    ScreenScore.TakeBackgroundFrom(Previous);
+    if Length(Previous.PlayerPositionMap) > 0 then
+    begin
+      ScreenScore.CurrentRound := Previous.CurrentRound;
+      ScreenScore.PreviewEnd := Previous.PreviewEnd;
+      ScreenScore.Voice := Previous.Voice;
+      ScreenScore.FinishScreenDraw := Previous.FinishScreenDraw;
+      ScreenScore.ShowFinish := Previous.ShowFinish;
+      ScreenScore.Statics[ScreenScore.StaticNavigate].Visible :=
+        Previous.Statics[Previous.StaticNavigate].Visible;
+      ScreenScore.Text[ScreenScore.TextNavigate].Visible :=
+        Previous.Text[Previous.TextNavigate].Visible;
+      ScreenScore.ApplyPlayerLayout;
+      ScreenScore.RefreshTexts;
+    end;
+  finally
+    Previous.Free;
+  end;
 end;
 
 constructor TScreenScore.Create;
@@ -994,28 +1028,22 @@ begin
 
     //NoteBar ScoreBar
     ColDark := GetPlayerColor(Ini.PlayerColor[Player - 1]);
-    Tex_Score_NoteBarLevel_Dark[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Dark'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColDark.R, ColDark.G, ColDark.B));
-    Tex_Score_NoteBarRound_Dark[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Dark_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColDark.R, ColDark.G, ColDark.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Dark := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Dark'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColDark.R, ColDark.G, ColDark.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Dark := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Dark_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColDark.R, ColDark.G, ColDark.B));
 
     //LineBonus ScoreBar
     ColLight := GetPlayerLightColor(Ini.PlayerColor[Player - 1]);
-    Tex_Score_NoteBarLevel_Light[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Light'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLight.R, ColLight.G, ColLight.B));
-    Tex_Score_NoteBarRound_Light[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Light_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLight.R, ColLight.G, ColLight.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Light := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Light'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLight.R, ColLight.G, ColLight.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Light := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Light_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLight.R, ColLight.G, ColLight.B));
 
     //GoldenNotes ScoreBar
     ColLightest := ColorSqrt(ColLight);
-    Tex_Score_NoteBarLevel_Lightest[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Lightest'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLightest.R, ColLightest.G, ColLightest.B));
-    Tex_Score_NoteBarRound_Lightest[Player] := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Lightest_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLightest.R, ColLightest.G, ColLightest.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Lightest := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Lightest'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLightest.R, ColLightest.G, ColLightest.B));
+    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Lightest := Renderer.GetTexture(Skin.GetTextureFileName('ScoreLevel_Lightest_Round'), TEXTURE_TYPE_COLORIZED, RGBFloatToInt(ColLightest.R, ColLightest.G, ColLightest.B));
 
     //textures
-    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Dark     := Tex_Score_NoteBarLevel_Dark[Player];
-    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Dark     := Tex_Score_NoteBarRound_Dark[Player];
 
-    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Light    := Tex_Score_NoteBarLevel_Light[Player];
-    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Light    := Tex_Score_NoteBarRound_Light[Player];
 
-    aPlayerScoreScreenTextures[Player].Score_NoteBarLevel_Lightest := Tex_Score_NoteBarLevel_Lightest[Player];
-    aPlayerScoreScreenTextures[Player].Score_NoteBarRound_Lightest := Tex_Score_NoteBarRound_Lightest[Player];
   end;
 
   MapPlayersToPosition;
@@ -1041,7 +1069,7 @@ begin
   StaticNavigate := AddStatic(Theme.Score.StaticNavigate);
   TextNavigate := AddText(Theme.Score.TextNavigate);
 
-  if Screens = 2 then
+  if Theme.Score.LayoutScreens > 1 then
     LoadSwapTextures;
 
   // Send buttons are chosen from the current column layout at runtime.
@@ -1056,12 +1084,12 @@ var
 begin
   for I := 1 to UIni.IMaxPlayerCount do
   begin
-    Tex_Score_NoteBarLevel_Dark[I].Free;
-    Tex_Score_NoteBarRound_Dark[I].Free;
-    Tex_Score_NoteBarLevel_Light[I].Free;
-    Tex_Score_NoteBarRound_Light[I].Free;
-    Tex_Score_NoteBarLevel_Lightest[I].Free;
-    Tex_Score_NoteBarRound_Lightest[I].Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarLevel_Dark.Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarRound_Dark.Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarLevel_Light.Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarRound_Light.Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarLevel_Lightest.Free;
+    aPlayerScoreScreenTextures[I].Score_NoteBarRound_Lightest.Free;
   end;
 
   // Cached variants own their textures; screen statics hold separate clones.
@@ -1093,9 +1121,9 @@ begin
 
   for I := 0 to PlayersPlay - 1 do
   begin
-    ScreenIndex := GetPlayerScreen(I, PlayersPlay, Screens);
+    ScreenIndex := GetPlayerScreen(I, PlayersPlay, Theme.Score.LayoutScreens);
     PlayerPositionMap[I].Screen := ScreenIndex;
-    PlayerPositionMap[I].Position := GetScoreSlotIndex(I, PlayersPlay, Screens);
+    PlayerPositionMap[I].Position := GetScoreSlotIndex(I, PlayersPlay, Theme.Score.LayoutScreens);
   end;
 end;
 
@@ -1159,11 +1187,52 @@ begin
   end;
 end;
 
+procedure TScreenScore.ApplyPlayerLayout;
+var
+  P, I: integer;
+  V: array[1..UIni.IMaxPlayerCount] of boolean;
+begin
+  MapPlayersToPosition;
+
+  FillChar(V, SizeOf(V), 0);
+  for P := 0 to PlayersPlay - 1 do
+    if PlayerPositionMap[P].Position > 0 then
+      V[PlayerPositionMap[P].Position] := true;
+
+  for P := 1 to UIni.IMaxPlayerCount do
+  begin
+    SetScoreSlotVisible(Self, P, V[P]);
+
+    // we draw that on our own
+    Statics[StaticBackLevel[P]].Visible      := false;
+    Statics[StaticBackLevelRound[P]].Visible := false;
+    Statics[StaticLevel[P]].Visible          := false;
+    Statics[StaticLevelRound[P]].Visible     := false;
+  end;
+
+  for P := 1 to PlayersPlay do
+    ApplyScoreSlotPlayerVisuals(Self, PlayerPositionMap[P - 1].Position, P);
+
+  for I := 0 to 2 do
+  begin
+    Button[I].Visible := false;
+    Button[I].Selectable := false;
+  end;
+
+  // Show Send Score Buttons
+  if ScreenSing.LocalHighscoresAllowed and not CurrentSong.isDuet and (Length(DllMan.Websites) > 0) then
+  begin
+    I := GetScoreButtonLayout(PlayersPlay, Theme.Score.LayoutScreens) - 1;
+    Button[I].Visible := true;
+    Button[I].Selectable := true;
+  end;
+
+  Interaction := -1;
+end;
+
 procedure TScreenScore.OnShow;
 var
   P: integer;  // player
-  I: integer;
-  V: array[1..UIni.IMaxPlayerCount] of boolean; // visibility array
   EntriesJson: string;
 begin
   AudioPlayback.SetVolume(EnsureRange(Ini.PreviewVolume, 0, 100) / 100);
@@ -1196,43 +1265,7 @@ begin
     Text[TextNavigate].Visible := false;
   end;
 
-  MapPlayersToPosition;
-
-  FillChar(V, SizeOf(V), 0);
-  for P := 0 to PlayersPlay - 1 do
-    if PlayerPositionMap[P].Position > 0 then
-      V[PlayerPositionMap[P].Position] := true;
-
-  for P := 1 to UIni.IMaxPlayerCount do
-  begin
-    SetScoreSlotVisible(Self, P, V[P]);
-
-    // we draw that on our own
-    Statics[StaticBackLevel[P]].Visible      := false;
-    Statics[StaticBackLevelRound[P]].Visible := false;
-    Statics[StaticLevel[P]].Visible          := false;
-    Statics[StaticLevelRound[P]].Visible     := false;
-  end;
-
-  for P := 1 to PlayersPlay do
-    ApplyScoreSlotPlayerVisuals(Self, PlayerPositionMap[P - 1].Position, P);
-
-  for I := 0 to 2 do
-  begin
-    Button[I].Visible := false;
-    Button[I].Selectable := false;
-  end;
-
-  // Show Send Score Buttons
-  if ScreenSing.LocalHighscoresAllowed and not CurrentSong.isDuet and (Length(DllMan.Websites) > 0) then
-  begin
-    I := GetScoreButtonLayout(PlayersPlay, Screens) - 1;
-    Button[I].Visible := true;
-    Button[I].Selectable := true;
-  end;
-
-  Interaction := -1;
-
+  ApplyPlayerLayout;
   RefreshTexts;
 
   if not (Ini.SavePlayback = 1) then
@@ -1385,7 +1418,7 @@ begin
 *)
 
   // we have to swap the themeobjects values on every draw
-  // to support dual screen
+  // Find the score slot on this player display.
   for PlayerCounter := 1 to PlayersPlay do
   begin
     FillPlayerItems(PlayerCounter);

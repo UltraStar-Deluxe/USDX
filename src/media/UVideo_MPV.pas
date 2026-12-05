@@ -451,7 +451,7 @@ begin
   { The first frame must be rendered before mpv publishes display dimensions.
     Start with the window's drawable area, then use the video's dimensions. }
   fTarget := Renderer.CreateRenderTarget(
-    Min(Max(16, ScreenWPerScreen), Renderer.MaxTextureSize),
+    Min(Max(16, ScreenW), Renderer.MaxTextureSize),
     Min(Max(16, ScreenH), Renderer.MaxTextureSize));
   if (fTarget = nil) or (fTarget.NativeAPI <> 'opengl') then
   begin

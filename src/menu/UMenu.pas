@@ -131,6 +131,7 @@ type
 
       // background
       procedure AddBackground(ThemedSettings: TThemeBackground);
+      procedure TakeBackgroundFrom(Previous: TMenu);
 
       // static
       function AddStatic(ThemeStatic: TThemeStatic): integer; overload;
@@ -1859,6 +1860,14 @@ begin
   Background.OnShow;
 end;
 
+procedure TMenu.TakeBackgroundFrom(Previous: TMenu);
+begin
+  if Previous.Background = nil then Exit;
+  FreeAndNil(Background);
+  Background := Previous.Background;
+  Previous.Background := nil;
+end;
+
 procedure TMenu.OnShowFinish;
 begin
   // nothing
@@ -1905,9 +1914,7 @@ begin
   end;
 
   // transfer mousecords to the 800x600 raster we use to draw
-  X := Round((X / (ScreenW / Screens)) * RenderW);
-  if (X > RenderW) then
-    X := X - RenderW;
+  X := Round((X / ScreenW) * RenderW);
   Y := Round((Y / ScreenH) * RenderH);
 
   // allways go to next screen if we don't have any interactions
@@ -2308,7 +2315,7 @@ begin
   end;
 
   Renderer.SetScissorRect(
-    Round(ScrollArea.X * ((ScreenW/RenderW) / Screens) + Renderer.ViewportX),
+    Round(ScrollArea.X * (ScreenW/RenderW) + Renderer.ViewportX),
     Round((RenderH - (ScrollArea.Y + ScrollArea.H))*(ScreenH/RenderH)),
     Round(ScrollArea.W*ScreenW/RenderW),
     Round(ScrollArea.H*ScreenH/RenderH)

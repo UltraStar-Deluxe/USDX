@@ -121,8 +121,7 @@ begin
 
   if (UseTexture) then
   begin //Draw Texture to Screen
-    if (ScreenAct = 1) then //Clear just once when in dual screen mode
-      Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+    Renderer.ClearFrameBuffer(CLEAR_DEPTH);
 
     with Tex do
     begin
@@ -139,8 +138,7 @@ begin
   end
   else
   begin //Clear Screen w/ progress Alpha + Color
-    if (ScreenAct = 1) then //Clear just once when in dual screen mode
-      Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+    Renderer.ClearFrameBuffer(CLEAR_DEPTH);
       
     Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, Color.R, Color.G, Color.B, Progress);
   end;  

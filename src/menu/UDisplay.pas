@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UDisplayRoles,
   UCommon,
   Math,
   sdl2,
@@ -59,10 +60,11 @@ type
       FadeStartTime: cardinal; // time when fading starts, 0 means that the fade texture must be initialized
       ShownScreen: PMenu; // target that has received OnShow for this transition
 
-      OpaqueFadeTex: array[0..1] of TTexture;
-      FadeTex:       array[0..1] of TTexture;
-      FadeForeground: array[0..1] of boolean;
-      TexW, TexH:    Cardinal;
+      OpaqueFadeTex: array[1..MaxPlayerDisplays] of TTexture;
+      FadeTex: array[1..MaxPlayerDisplays] of TTexture;
+      FadeForeground: array[1..MaxPlayerDisplays] of boolean;
+      FadeWidth, FadeHeight: array[1..MaxPlayerDisplays] of integer;
+      CursorScreen: integer;
  
       FPSCounter:    cardinal;
       NextFPSSwap:   cardinal;
@@ -71,6 +73,12 @@ type
       ProblemFlags: TSongProblems;
       ProblemFlagsUnavailable: boolean;
       SongProblemTexture: TTexture;
+      procedure DrawMenu(Screen: PMenu);
+      procedure DrawPopup;
+      procedure CaptureFade(View: integer);
+      procedure DrawFade(View: integer; Progress: real);
+      procedure ResizeFadeTextures(View: integer);
+      procedure DrawAuxiliaryViews;
       function InitializeNextScreen: boolean;
       function ProblemSong: TSong;
       function EnsureProblemFlags: boolean;
@@ -113,7 +121,6 @@ type
       constructor Create;
       destructor  Destroy; override;
 
-      procedure InitFadeTextures();
 
       procedure SaveScreenShot;
       procedure HandleSDLScreenshotKey(Key: cardinal; KeyModifiers: word);
@@ -134,7 +141,8 @@ type
       procedure SetCursor;
 
       { called when cursor moves, positioning of software cursor }
-      procedure MoveCursor(X, Y: double);
+      procedure MoveCursor(View: integer; X, Y: double);
+      procedure MouseLeftWindow(View: integer);
 
       { called when left or right mousebutton is pressed or released }
       procedure OnMouseButton(Pressed: boolean);
@@ -279,7 +287,6 @@ begin
   FadeFailed  := false;
   ShownScreen := nil;
 
-  InitFadeTextures();
 
   // set LastError for OSD to No Error
   OSD_LastError := 'No Errors';
@@ -300,29 +307,47 @@ begin
 end;
 
 destructor TDisplay.Destroy;
+var
+  I: integer;
 begin
   SongProblemTexture.Free;
-  FadeTex[0].Free;
-  FadeTex[1].Free;
-  OpaqueFadeTex[0].Free;
-  OpaqueFadeTex[1].Free;
+  for I := 1 to MaxPlayerDisplays do
+  begin
+    FadeTex[I].Free;
+    OpaqueFadeTex[I].Free;
+  end;
   {$IFDEF MSWINDOWS}
   UnregisterPrintScreenHotKey;
   {$ENDIF}
   inherited Destroy;
 end;
 
-procedure TDisplay.InitFadeTextures();
-var
-  i: integer;
+procedure TDisplay.ResizeFadeTextures(View: integer);
 begin
-  TexW := ScreenWPerScreen;
-  TexH := ScreenH;
-  for i := 0 to 1 do
-  begin
-    FreeAndNil(OpaqueFadeTex[i]);
-    FadeTex[i] := Renderer.CreateTexture(nil, PATH_NONE, TexW, TexH, TEXTURE_TYPE_TRANSPARENT, false);
-  end;
+  if (FadeWidth[View] = ScreenW) and (FadeHeight[View] = ScreenH) then Exit;
+  FreeAndNil(FadeTex[View]);
+  FreeAndNil(OpaqueFadeTex[View]);
+  FadeWidth[View] := ScreenW;
+  FadeHeight[View] := ScreenH;
+  FadeTex[View] := Renderer.CreateTexture(nil, PATH_NONE, ScreenW, ScreenH,
+    TEXTURE_TYPE_TRANSPARENT, false);
+end;
+
+procedure TDisplay.DrawAuxiliaryViews;
+var
+  Role: TDisplayRole;
+begin
+  for Role := drLyrics to drVideo do
+    if DisplayWindowActive(Role) and ActivateDisplayView(Ord(Role)) then
+    begin
+      Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
+      Renderer.SetClearColor(0, 0, 0, 1);
+      Renderer.ClearFrameBuffer(CLEAR_COLOR or CLEAR_DEPTH);
+      if not BlackScreen and Assigned(ScreenSing) and Assigned(CurrentScreen) and
+         (CurrentScreen^ = ScreenSing) and ScreenSing.ShowFinish then
+        ScreenSing.DrawDisplayRole(Role);
+      PresentDisplayView;
+    end;
 end;
 
 function TDisplay.InitializeNextScreen: boolean;
@@ -345,247 +370,243 @@ begin
   end;
 end;
 
-function TDisplay.Draw: boolean;
-var
-  S:               integer;
-  Snapshot: TTexture;
-  FadeStateSquare, FadeZoom: real;
-  FadeW, FadeH:    real;
-  FadeCopyW, FadeCopyH: integer;
-  DrawnScreen: PMenu;
-
+procedure TDisplay.DrawMenu(Screen: PMenu);
 begin
-  Result := true;
+  ePreDraw.CallHookChain(false);
+  Screen.Draw;
+  eDraw.CallHookChain(false);
+end;
 
-  for S := 1 to Screens do
+procedure TDisplay.DrawPopup;
+begin
+  if (ScreenPopupError <> nil) and ScreenPopupError.Visible then
+    ScreenPopupError.Draw
+  else if (ScreenPopupInfo <> nil) and ScreenPopupInfo.Visible then
+    ScreenPopupInfo.Draw
+  else if (ScreenPopupCheck <> nil) and ScreenPopupCheck.Visible then
+    ScreenPopupCheck.Draw
+  else if (DuplicateSongPopup <> nil) and DuplicateSongPopup.Visible then
+    DuplicateSongPopup.Draw
+  else if (ScreenPopupInsertUser <> nil) and ScreenPopupInsertUser.Visible then
+    ScreenPopupInsertUser.Draw
+  else if (ScreenPopupSendScore <> nil) and ScreenPopupSendScore.Visible then
+    ScreenPopupSendScore.Draw
+  else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
+    ScreenPopupScoreDownload.Draw
+  else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
+    ScreenPopupHelp.Draw;
+end;
+
+procedure TDisplay.CaptureFade(View: integer);
+begin
+  ResizeFadeTextures(View);
+  Renderer.GetError;
+  FadeForeground[View] := not BlackScreen and
+    Renderer.BeginTextureCapture(FadeTex[View], ScreenW, ScreenH);
+  if FadeForeground[View] then
   begin
-    ScreenAct := S;
-    Renderer.SetViewPort((S-1) * ScreenWPerScreen, 0, ScreenWPerScreen, ScreenH);
+    Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
+    Renderer.SetClearColor(0, 0, 0, 0);
+    Renderer.ClearFrameBuffer(CLEAR_COLOR or CLEAR_DEPTH);
+    TMenuBackground.SuppressDrawing := true;
+  end;
+  try
+    // An aborted destination may not have finished initialization.
+    if CurrentScreen.ShowFinish then DrawMenu(CurrentScreen);
+  finally
+    TMenuBackground.SuppressDrawing := false;
+    if FadeForeground[View] then Renderer.EndTextureCapture;
+  end;
+  if not FadeForeground[View] then
+  begin
+    if OpaqueFadeTex[View] = nil then
+      OpaqueFadeTex[View] := Renderer.CreateTexture(nil, PATH_NONE,
+        ScreenW, ScreenH, TEXTURE_TYPE_PLAIN, false);
+    OpaqueFadeTex[View].CopyFrameBuffer(0, 0, ScreenW, ScreenH);
+  end;
 
-    // popup check was successful... move on
-    if CheckOK then
+  if Renderer.Error then
+  begin
+    FadeFailed := true;
+    Log.LogError('Fading disabled: $' + IntToHex(Renderer.GetErrorCode(), 4), 'TDisplay.Draw');
+  end;
+end;
+
+procedure TDisplay.DrawFade(View: integer; Progress: real);
+var
+  Snapshot: TTexture;
+  Zoom: real;
+begin
+  if FadeForeground[View] then
+  begin
+    Snapshot := FadeTex[View];
+    Zoom := Progress;
+  end
+  else
+  begin
+    Snapshot := OpaqueFadeTex[View];
+    Zoom := 0;
+  end;
+  if Snapshot = nil then Exit;
+
+  with Snapshot do
+  begin
+    X := 0;
+    Y := 0;
+    W := RenderW;
+    H := RenderH;
+    Alpha := 1 - Progress;
+    if FadeForeground[View] then
     begin
-      if assigned(NextScreenWithCheck) then
-      begin
-        NextScreen := NextScreenWithCheck;
-        NextScreenWithCheck := nil;
-        CheckOk := false;
-      end
-      else
-      begin
-        // on end of game fade to black before exit
-        BlackScreen := true;
-      end;
-    end;
-
-    if (not assigned(NextScreen)) and (not BlackScreen) then
-    begin
-      ePreDraw.CallHookChain(false);
-      CurrentScreen.Draw;
-
-      // popup
-      if (ScreenPopupError <> nil) and ScreenPopupError.Visible then
-        ScreenPopupError.Draw
-      else if (ScreenPopupInfo <> nil) and ScreenPopupInfo.Visible then
-        ScreenPopupInfo.Draw
-      else if (ScreenPopupCheck <> nil) and ScreenPopupCheck.Visible then
-        ScreenPopupCheck.Draw
-      else if (DuplicateSongPopup <> nil) and DuplicateSongPopup.Visible then
-        DuplicateSongPopup.Draw
-      else if (ScreenPopupInsertUser <> nil) and ScreenPopupInsertUser.Visible then
-        ScreenPopupInsertUser.Draw
-      else if (ScreenPopupSendScore <> nil) and ScreenPopupSendScore.Visible then
-        ScreenPopupSendScore.Draw
-      else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
-        ScreenPopupScoreDownload.Draw
-      else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
-
-      // fade
-      FadeStartTime := 0;
-      ShownScreen := nil;
-      if ((Ini.ScreenFade = 1) and (not FadeFailed)) then
-        FadeEnabled := true
-      else
-        FadeEnabled := false;
-
-      eDraw.CallHookChain(false);
+      ColR := Alpha;
+      ColG := Alpha;
+      ColB := Alpha;
     end
     else
     begin
-      // disable fading if initialization failed
-      if (FadeEnabled and FadeFailed) then
+      ColR := 1;
+      ColG := 1;
+      ColB := 1;
+    end;
+    TexX1 := Zoom / 2;
+    TexY1 := 1 - Zoom / 2;
+    TexX2 := TexY1;
+    TexY2 := TexX1;
+  end;
+  Renderer.DepthTest := false;
+  Renderer.SetPremultipliedAlpha(FadeForeground[View]);
+  try
+    Renderer.DrawTexture(Snapshot);
+  finally
+    Renderer.SetPremultipliedAlpha(false);
+    Renderer.DepthTest := true;
+  end;
+end;
+
+function TDisplay.Draw: boolean;
+var
+  View: integer;
+  Target, ScreenAtStart: PMenu;
+  Transition: boolean;
+  Progress: real;
+begin
+  Result := true;
+  if CheckOK then
+  begin
+    if Assigned(NextScreenWithCheck) then
+    begin
+      NextScreen := NextScreenWithCheck;
+      NextScreenWithCheck := nil;
+      CheckOK := false;
+    end
+    else
+      BlackScreen := true;
+  end;
+
+  ScreenAtStart := CurrentScreen;
+  Target := NextScreen;
+  Transition := Assigned(Target) or BlackScreen;
+  if not Transition then
+  begin
+    FadeStartTime := 0;
+    ShownScreen := nil;
+    FadeEnabled := (Ini.ScreenFade = 1) and not FadeFailed;
+  end;
+
+  try
+    Progress := 1;
+    if Transition then
+    begin
+      if FadeEnabled and not FadeFailed then
       begin
-        FadeEnabled := false;
+        if (FadeStartTime = 0) or (not BlackScreen and (ShownScreen <> Target)) then
+        begin
+          for View := 1 to Screens do
+          begin
+            if not ActivateDisplayView(View) then Continue;
+            Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
+            CaptureFade(View);
+            if FadeFailed or (NextScreen <> Target) then Break;
+          end;
+          if NextScreen <> Target then Exit;
+          FadeStartTime := SDL_GetTicks;
+        end;
+        if not FadeFailed then Progress := Sqr((SDL_GetTicks - FadeStartTime) / FADE_DURATION);
       end;
-      
-      if not BlackScreen and (S = 1) and (ShownScreen <> NextScreen) then FadeStartTime := 0;
 
-      if (FadeEnabled and not FadeFailed) then
+      if not BlackScreen then
       begin
-        // create fading texture if we're just starting
-        if FadeStartTime = 0 then
-        begin
-          FadeCopyW := ScreenWPerScreen;
-          FadeCopyH := ScreenH;
-          if (TexW < FadeCopyW) or (TexH < FadeCopyH) then
-          begin
-            FreeAndNil(FadeTex[0]);
-            FreeAndNil(FadeTex[1]);
-            InitFadeTextures();
-          end;
-
-          Renderer.GetError();
-          FadeForeground[S-1] := not BlackScreen and
-            Renderer.BeginTextureCapture(FadeTex[S-1], TexW, TexH);
-          if FadeForeground[S-1] then
-          begin
-            Renderer.SetViewPort(0, 0, FadeCopyW, FadeCopyH);
-            Renderer.SetClearColor(0, 0, 0, 0);
-            Renderer.ClearFrameBuffer(CLEAR_COLOR or CLEAR_DEPTH);
-            TMenuBackground.SuppressDrawing := true;
-          end;
-          try
-            ePreDraw.CallHookChain(false);
-            // An aborted destination may not have finished initialization.
-            if CurrentScreen.ShowFinish then CurrentScreen.Draw;
-            eDraw.CallHookChain(false);
-          finally
-            TMenuBackground.SuppressDrawing := false;
-            if FadeForeground[S-1] then Renderer.EndTextureCapture;
-          end;
-          if not FadeForeground[S-1] then
-          begin
-            // Composited framebuffer snapshots must have opaque alpha.
-            if OpaqueFadeTex[S-1] = nil then
-              OpaqueFadeTex[S-1] := Renderer.CreateTexture(nil, PATH_NONE,
-                  TexW, TexH, TEXTURE_TYPE_PLAIN, false);
-            OpaqueFadeTex[S-1].CopyFrameBuffer((S-1) * ScreenWPerScreen, 0, FadeCopyW, FadeCopyH);
-          end;
-
-          if (Renderer.Error) then
-          begin
-            FadeFailed := true;
-            Log.LogError('Fading disabled: $' + IntToHex(Renderer.GetErrorCode(), 4), 'TDisplay.Draw');
-          end;
-
-          if not BlackScreen and (S = 1) then
-            if not InitializeNextScreen then Exit;
-
-
-          // set fade time once on second screen (or first if screens = 1)
-          if (Screens = 1) or (S = 2) then
-            FadeStartTime := SDL_GetTicks;
-        end; // end texture creation in first fading step
-
-        if not BlackScreen then
-        begin
-          ePreDraw.CallHookChain(false);
-          DrawnScreen := NextScreen;
-          DrawnScreen.Draw; // draw next screen
-          if NextScreen <> DrawnScreen then
-          begin
-            ShownScreen := nil;
-            FadeStartTime := 0;
-            Exit;
-          end;
-          eDraw.CallHookChain(false);
-        end
-        else if ScreenAct = 1 then
-        begin
-          // draw black screen
-          Renderer.SetClearColor(0, 0, 0, 1);
-          Renderer.ClearFrameBuffer(CLEAR_COLOR or CLEAR_DEPTH);
-        end;
-
-        // and draw old screen over it... slowly fading out
-        if (FadeStartTime = 0) then
-          FadeStateSquare := 0 // for first screen if screens = 2
-        else
-          FadeStateSquare := sqr((SDL_GetTicks - FadeStartTime) / FADE_DURATION);
-
-        if (FadeStateSquare < 1) then
-        begin
-          FadeW := (ScreenWPerScreen)/TexW;
-          FadeH := ScreenH/TexH;
-          if FadeForeground[S-1] then FadeZoom := FadeStateSquare
-          else FadeZoom := 0; // Older renderers still crossfade, without zooming the background.
-          if FadeForeground[S-1] then Snapshot := FadeTex[S-1]
-          else Snapshot := OpaqueFadeTex[S-1];
-          with Snapshot do
-          begin
-            X := 0;
-            Y := 0;
-            W := RenderW;
-            H := RenderH;
-            Alpha := 1 - FadeStateSquare;
-            if FadeForeground[S-1] then
-            begin
-              ColR := Alpha; ColG := Alpha; ColB := Alpha;
-            end
-            else begin ColR := 1; ColG := 1; ColB := 1; end;
-            TexX1 := (0+FadeZoom/2)*FadeW;
-            TexY1 := (1-FadeZoom/2)*FadeH;
-            TexX2 := (1-FadeZoom/2)*FadeW;
-            TexY2 := (0+FadeZoom/2)*FadeH;
-          end;
-          Renderer.DepthTest := false;
-          Renderer.SetPremultipliedAlpha(FadeForeground[S-1]);
-          try
-            Renderer.DrawTexture(Snapshot);
-          finally
-            Renderer.SetPremultipliedAlpha(false);
-          end;
-          Renderer.DepthTest := true;
-        end;
-      end
-
-      // there is no need to init next screen if it is a black screen
-      else if not BlackScreen then
-      begin
+        ActivateDisplayView(1);
+        Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
         if not InitializeNextScreen then Exit;
-      end;
-
-      if ((FadeStartTime + FADE_DURATION < SDL_GetTicks) or
-          (not FadeEnabled) or FadeFailed) and
-         ((Screens = 1) or (S = 2)) then
-      begin
-        // fade out complete...
-        FadeStartTime := 0;
-        ShownScreen := nil;
-        CurrentScreen.onHide;
-        CurrentScreen.ShowFinish := false;
-        CurrentScreen := NextScreen;
-        NextScreen := nil;
-        if not BlackScreen then
+        if Progress >= 1 then
         begin
+          FadeStartTime := 0;
+          ShownScreen := nil;
+          CurrentScreen.OnHide;
+          CurrentScreen.ShowFinish := false;
+          CurrentScreen := Target;
+          NextScreen := nil;
           CurrentScreen.OnShowFinish;
           CurrentScreen.ShowFinish := true;
           Cursor_Update := true;
-        end
-        else
-        begin
-          Result := false;
-          Break;
+          ScreenAtStart := CurrentScreen;
+          Transition := false;
         end;
       end;
-    end; // if
-
-    DrawRemoteRoomOverlay;
-
-    // Draw OSD only on first Screen if Debug Mode is enabled
-    if ((Ini.Debug = 1) or (Params.Debug)) and (S = 1) then
-    begin
-      DrawDebugInformation;
     end;
 
-    if not BlackScreen then
+    for View := 1 to Screens do
     begin
-      DrawSongProblem;
-      if S = 1 then DrawScreenshotNotice;
-      DrawCursor;
+      if not ActivateDisplayView(View) then Continue;
+      Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
+
+      if BlackScreen then
+      begin
+        Renderer.SetClearColor(0, 0, 0, 1);
+        Renderer.ClearFrameBuffer(CLEAR_COLOR or CLEAR_DEPTH);
+      end
+      else if Transition then
+        DrawMenu(Target)
+      else
+      begin
+        ePreDraw.CallHookChain(false);
+        ScreenAtStart.Draw;
+        DrawPopup;
+        eDraw.CallHookChain(false);
+      end;
+
+      if Transition and (NextScreen <> Target) then
+      begin
+        ShownScreen := nil;
+        FadeStartTime := 0;
+        Exit;
+      end;
+      if Progress < 1 then DrawFade(View, Progress);
+
+      DrawRemoteRoomOverlay;
+      if (View = 1) and ((Ini.Debug = 1) or Params.Debug) then DrawDebugInformation;
+      if not BlackScreen then
+      begin
+        DrawSongProblem;
+        if View = 1 then DrawScreenshotNotice;
+        DrawCursor;
+      end;
+      PresentDisplayView;
     end;
-  end; // for
+
+    if BlackScreen and (Progress >= 1) then
+    begin
+      ActivateDisplayView(1);
+      CurrentScreen.OnHide;
+      CurrentScreen.ShowFinish := false;
+      CurrentScreen := nil;
+      Result := false;
+    end;
+    DrawAuxiliaryViews;
+  finally
+    if ActivateDisplayView(1) then Renderer.SetViewPort(0, 0, ScreenW, ScreenH);
+  end;
 end;
 
 { sets SDL_ShowCursor depending on options set in Ini }
@@ -620,15 +641,21 @@ begin
 end;
 
 { called when cursor moves, positioning of software cursor }
-procedure TDisplay.MoveCursor(X, Y: double);
+procedure TDisplay.MoveCursor(View: integer; X, Y: double);
 begin
-  if (X <> Cursor_X) or (Y <> Cursor_Y) then
+  if (View <> CursorScreen) or (X <> Cursor_X) or (Y <> Cursor_Y) then
   begin
+    CursorScreen := View;
     Cursor_X := X;
     Cursor_Y := Y;
 
     UpdateCursorFade;
   end;
+end;
+
+procedure TDisplay.MouseLeftWindow(View: integer);
+begin
+  if CursorScreen = View then CursorScreen := 0;
 end;
 
 { called when left or right mousebutton is pressed or released }
@@ -643,11 +670,10 @@ procedure TDisplay.DrawCursor;
 var
   Alpha: single;
   Ticks: cardinal;
-  DrawX: double;
   CursorW: single;
   Texture: TTexture;
 begin
-  if ((Screens = 1) or ((ScreenAct - 1) = (Round(Cursor_X+16) div RenderW))) then
+  if ScreenAct = CursorScreen then
   begin // draw software cursor
     Ticks := SDL_GetTicks;
 
@@ -688,9 +714,6 @@ begin
 
     if (Alpha > 0) and (not Cursor_HiddenByScreen) then
     begin
-      DrawX := Cursor_X;
-      if (ScreenAct = 2) then
-        DrawX := DrawX - RenderW;
       if (Cursor_Pressed) and (Tex_Cursor_Pressed <> nil) then
         Texture := Tex_Cursor_Pressed
       else
@@ -701,7 +724,7 @@ begin
         CursorW := 32;
       with Texture do
       begin
-        X := DrawX;
+        X := Cursor_X;
         Y := Cursor_Y;
         W := CursorW;
         H := 32;

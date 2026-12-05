@@ -35,6 +35,7 @@ interface
 
 uses
   UDisplay,
+  UDisplayRoles,
   UFiles,
   UIni,
   UMenu,
@@ -51,8 +52,17 @@ type
       IResolutionEmpty:    array of UTF8String;
       ResolutionEmpty:     integer; // not used, only to prevent changing original by-ref passed variable
 
-      OldWindowMode:       integer;
+      OldWindowMode: integer;
+      UseDesktopFullscreenResolution: boolean;
+      DisplayAssignments: TDisplayRoles;
+      DisplayNames: TDisplayNames;
+      DisplaySelections: array of integer;
+      DisplaySliders: array of cardinal;
+      DisplayChoices: array of TDisplayRoles;
+      DisplayRolesChanged: boolean;
+      DetectDisplaysButton, ApplyDisplaysButton: integer;
 {$IFDEF UseMpvVideo}
+      SelectVideoBackend, SelectVideoHardware: cardinal;
       VideoBackendIndex: integer;
       VideoHardwareIndex: integer;
       VideoBackendOptions: array of UTF8String;
@@ -60,11 +70,18 @@ type
       procedure StoreVideoOptions;
 {$ENDIF}
 
+      procedure RefreshDisplayOptions;
+      procedure UpdateDisplayRole;
+      procedure ApplyDisplays;
+      procedure ApplyOptions;
+      procedure ChangeDisplayOption(Increment: boolean);
       procedure UpdateWindowMode;
       procedure UpdateResolution;
 
     public
       constructor Create; override;
+      function DisplayCount: integer;
+      procedure SetInteraction(Num: integer); override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean; Repeated: boolean = false): boolean; override;
       procedure OnShow; override;
       procedure OnHide; override;
@@ -81,27 +98,51 @@ implementation
 
 uses
   UGraphic,
+  UCommandLine,
   UHelp,
   ULanguage,
   ULog,
+  UMain,
   UUnicodeUtils,
   SysUtils;
 
-type
-  InteractionID = (
-    iFullscreenSlide,
-    iResolutionSlide,
-    iDepthSlide,
-    iVisualizerSlide,
-    iOscilloscopeSlide,
-    iPitchTraceSlide,
-    iMoveSizeSlide,
+procedure RedetectGraphicsDisplays(Data: Pointer);
+var
+  OldMenu, NewMenu: TScreenOptionsGraphics;
+begin
+  if not Assigned(Display) or (Display.CurrentScreen <> @ScreenOptionsGraphics) or
+     Assigned(Display.NextScreen) then Exit;
+  OldMenu := ScreenOptionsGraphics;
+  OldMenu.UpdateDisplayRole;
+
+  SDL_PumpEvents;
+  NewMenu := TScreenOptionsGraphics.Create;
+  if OldMenu.DisplayRolesChanged then
+    NewMenu.DisplayAssignments := ReadDisplayRoles(WriteDisplayRoles(OldMenu.DisplayAssignments),
+      OldMenu.DisplayNames, NewMenu.DisplayNames);
+  NewMenu.DisplayRolesChanged := OldMenu.DisplayRolesChanged;
+  NewMenu.OldWindowMode := OldMenu.OldWindowMode;
+  NewMenu.UseDesktopFullscreenResolution := OldMenu.UseDesktopFullscreenResolution;
 {$IFDEF UseMpvVideo}
-    iVideoBackendSlide,
-    iVideoHardwareSlide,
+  NewMenu.VideoBackendIndex := OldMenu.VideoBackendIndex;
+  NewMenu.VideoHardwareIndex := OldMenu.VideoHardwareIndex;
+  NewMenu.UpdateSelectSlideOptions(NewMenu.SelectVideoBackend, NewMenu.VideoBackendOptions, NewMenu.VideoBackendIndex);
+  NewMenu.UpdateSelectSlideOptions(NewMenu.SelectVideoHardware, NewMenu.VideoHardwareOptions, NewMenu.VideoHardwareIndex);
 {$ENDIF}
-    iBackButton
-  );
+  NewMenu.ShowFinish := OldMenu.ShowFinish;
+  NewMenu.UpdateResolution;
+  NewMenu.RefreshDisplayOptions;
+  NewMenu.Interaction := NewMenu.DetectDisplaysButton;
+  NewMenu.TakeBackgroundFrom(OldMenu);
+  ScreenOptionsGraphics := NewMenu;
+  OldMenu.Free;
+end;
+
+procedure TScreenOptionsGraphics.SetInteraction(Num: integer);
+begin
+  if Num <> SelInteraction then UpdateDisplayRole;
+  inherited SetInteraction(Num);
+end;
 
 function TScreenOptionsGraphics.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean; Repeated: boolean = false): boolean;
 begin
@@ -122,10 +163,7 @@ begin
       SDLK_ESCAPE,
       SDLK_BACKSPACE :
         begin
-{$IFDEF UseMpvVideo}
-          StoreVideoOptions;
-{$ENDIF}
-          Ini.Save;
+          ApplyOptions;
           AudioPlayback.PlaySound(SoundLib.Back);
           FadeTo(@ScreenOptions);
         end;
@@ -135,58 +173,64 @@ begin
       end;
       SDLK_RETURN:
         begin
-          if SelInteraction = ord(iBackButton) then
+          if SelInteraction = High(Interactions) then
           begin
-{$IFDEF UseMpvVideo}
-            StoreVideoOptions;
-{$ENDIF}
-            Ini.Save;
+            ApplyOptions;
             AudioPlayback.PlaySound(SoundLib.Back);
-
-            if OldWindowMode <> Ini.FullScreen then UGraphic.UpdateVideoMode()
-            else UGraphic.UpdateResolution();
-
             FadeTo(@ScreenOptions);
-          end;
+          end
+          else if SelInteraction = DetectDisplaysButton then
+          begin
+            AudioPlayback.PlaySound(SoundLib.Option);
+            MainThreadExec(@RedetectGraphicsDisplays, nil);
+          end
+          else if SelInteraction = ApplyDisplaysButton then
+          begin
+            AudioPlayback.PlaySound(SoundLib.Option);
+            ApplyDisplays;
+          end
+          else
+            UpdateDisplayRole;
         end;
       SDLK_DOWN:
         InteractNext;
       SDLK_UP :
         InteractPrev;
-      SDLK_RIGHT:
-        begin
-          if Interactions[SelInteraction].Typ = iSelectS then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Option);
-            InteractInc;
-          end;
-
-          if (Interaction = SelectWindowMode) then
-          begin
-            UpdateResolution;
-          end;
-
-        end;
-      SDLK_LEFT:
-        begin
-          if Interactions[SelInteraction].Typ = iSelectS then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Option);
-            InteractDec;
-          end;
-
-          if (Interaction = SelectWindowMode) then
-          begin
-            UpdateResolution;
-          end;
-        end;
+      SDLK_RIGHT: ChangeDisplayOption(true);
+      SDLK_LEFT: ChangeDisplayOption(false);
     end;
   end;
+end;
+
+procedure TScreenOptionsGraphics.ChangeDisplayOption(Increment: boolean);
+var
+  PreviousMode, PreviousResolution: integer;
+begin
+  if Interactions[SelInteraction].Typ <> iSelectS then Exit;
+  PreviousMode := Ini.FullScreen;
+  PreviousResolution := Ini.ResolutionFullscreen;
+  AudioPlayback.PlaySound(SoundLib.Option);
+  if Increment then InteractInc else InteractDec;
+
+  if Interactions[SelInteraction].Num = SelectWindowMode then
+  begin
+    if PreviousMode <> Ini.FullScreen then
+      UseDesktopFullscreenResolution := Ini.FullScreen = 1;
+    UpdateResolution;
+  end
+  else if (Interactions[SelInteraction].Num = SelectResolution) and
+     (PreviousResolution <> Ini.ResolutionFullscreen) then
+    UseDesktopFullscreenResolution := false;
 end;
 
 constructor TScreenOptionsGraphics.Create;
 begin
   inherited Create;
+  DisplayNames := GetDisplayNames;
+  DisplayAssignments := Ini.GetDisplayAssignments(DisplayNames);
+  SetLength(DisplaySelections, Length(DisplayAssignments));
+  SetLength(DisplaySliders, Length(DisplayAssignments));
+  SetLength(DisplayChoices, Length(DisplayAssignments));
   ResolutionEmpty := 0;
   SetLength(IResolutionEmpty, 1);
   IResolutionEmpty[0] := '---';
@@ -203,14 +247,29 @@ begin
   Description := Language.Translate('SING_OPTIONS_GRAPHICS_DESC');
   WhereAmI := Language.Translate('SING_OPTIONS_GRAPHICS_WHEREAMI');
   Load;
+  RefreshDisplayOptions;
+end;
+
+function TScreenOptionsGraphics.DisplayCount: integer;
+begin
+  Result := Length(DisplayNames);
 end;
 
 procedure TScreenOptionsGraphics.OnShow;
+var
+  W, H: integer;
 begin
   inherited;
+  DisplayRolesChanged := false;
+  UseDesktopFullscreenResolution := false;
+  DisplayAssignments := Ini.GetDisplayAssignments(DisplayNames);
+  RefreshDisplayOptions;
 
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
-
+  if CurrentWindowMode = Mode_Windowed then
+  begin
+    SDL_GetWindowSize(Screen, @W, @H);
+    if (W > 0) and (H > 0) then Ini.SetResolution(W, H, false, true);
+  end;
   UpdateWindowMode();
   UpdateResolution();
 
@@ -229,12 +288,7 @@ end;
 procedure TScreenOptionsGraphics.OnWindowResized;
 begin
   inherited;
-
-  UpdateWindowMode;
-
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
   UpdateResolution;
-
 end;
 
 procedure TScreenOptionsGraphics.UpdateWindowMode;
@@ -250,7 +304,11 @@ begin
   if Ini.Fullscreen = 2 then
     UpdateSelectSlideOptions(SelectResolution, IResolutionEmpty, ResolutionEmpty)
   else if Ini.Fullscreen = 1 then
-    UpdateSelectSlideOptions(SelectResolution, IResolutionFullScreen, Ini.ResolutionFullscreen)
+  begin
+    if UseDesktopFullscreenResolution then
+      Ini.SelectDesktopFullscreenResolution(DisplayForRole(DisplayAssignments, drPlayer1));
+    UpdateSelectSlideOptions(SelectResolution, IResolutionFullScreen, Ini.ResolutionFullscreen);
+  end
   else
     UpdateSelectSlideOptions(SelectResolution, IResolution, Ini.Resolution);
 
@@ -267,19 +325,129 @@ end;
 {$ENDIF}
 
 procedure TScreenOptionsGraphics.LoadWidgets;
+var
+  I: integer;
+  Caption: UTF8String;
 begin
-  // when editing this, also update the InteractionID enum declaration
   SelectWindowMode := AddSelectSlide('SING_OPTIONS_GRAPHICS_FULLSCREEN', Ini.Fullscreen, IFullScreenTranslated);
   SelectResolution := AddSelectSlide('SING_OPTIONS_GRAPHICS_RESOLUTION', Ini.Resolution, IResolution);
-  AddSelectSlide('SING_OPTIONS_GRAPHICS_DEPTH', Ini.Depth, IDepth);
+  AddButton('SING_OPTIONS_DISPLAY_DETECT');
+  DetectDisplaysButton := High(Interactions);
+  for I := 0 to High(DisplaySliders) do
+  begin
+    DisplaySliders[I] := AddSelectSlide('SING_OPTIONS_DISPLAY', DisplaySelections[I], ['']);
+    Caption := Format(Language.Translate('SING_OPTIONS_DISPLAY'), [I + 1]);
+    if DisplayNames[I] <> '' then Caption := Caption + ' - ' + DisplayNames[I];
+    SelectsS[DisplaySliders[I]].Text.Text := Caption;
+  end;
+  AddButton('SING_OPTIONS_DISPLAY_APPLY');
+  ApplyDisplaysButton := High(Interactions);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_VISUALIZER', Ini.VisualizerOption, IVisualizerTranslated);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_OSCILLOSCOPE', Ini.Oscilloscope, IOscilloscopeTranslated);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_PITCH_TRACE', Ini.PitchTrace, IOscilloscopeTranslated);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_MOVIE_SIZE', Ini.MovieSize, IMovieSizeTranslated);
 {$IFDEF UseMpvVideo}
-  AddSelectSlide('SING_OPTIONS_GRAPHICS_VIDEO_BACKEND', VideoBackendIndex, VideoBackendOptions);
-  AddSelectSlide('SING_OPTIONS_GRAPHICS_VIDEO_HWDEC', VideoHardwareIndex, VideoHardwareOptions);
+  SelectVideoBackend := AddSelectSlide('SING_OPTIONS_GRAPHICS_VIDEO_BACKEND', VideoBackendIndex, VideoBackendOptions);
+  SelectVideoHardware := AddSelectSlide('SING_OPTIONS_GRAPHICS_VIDEO_HWDEC', VideoHardwareIndex, VideoHardwareOptions);
 {$ENDIF}
+end;
+
+procedure TScreenOptionsGraphics.RefreshDisplayOptions;
+var
+  Values: array of UTF8String;
+  Role: TDisplayRole;
+  I, J: integer;
+  LastPlayerRole: TDisplayRole;
+
+  procedure AddRole(Value: TDisplayRole; const Caption: UTF8String);
+  var
+    Index: integer;
+  begin
+    Index := Length(Values);
+    SetLength(Values, Index + 1);
+    SetLength(DisplayChoices[I], Index + 1);
+    Values[Index] := Caption;
+    DisplayChoices[I][Index] := Value;
+  end;
+
+begin
+  for I := 0 to High(DisplayAssignments) do
+  begin
+    Values := nil;
+    DisplayChoices[I] := nil;
+    if (DisplayAssignments[I] = drPlayer1) and
+       (DisplayForRole(DisplayAssignments, drPlayer2) = -1) and
+       (CountDisplayRole(DisplayAssignments, drPlayer1) = 1) then
+      AddRole(drPlayer1, Format(Language.Translate('SING_OPTIONS_DISPLAY_PLAYER'), [1]))
+    else
+    begin
+      AddRole(drUnused, Language.Translate('SING_OPTIONS_DISPLAY_UNUSED'));
+      LastPlayerRole := NextPlayerRole(DisplayAssignments);
+      if (DisplayAssignments[I] in [drPlayer1..drPlayer4]) and
+         (DisplayForRole(DisplayAssignments, LastPlayerRole) < 0) and
+         (CountDisplayRole(DisplayAssignments, DisplayAssignments[I]) = 1) then
+        LastPlayerRole := Pred(LastPlayerRole);
+      for Role := drPlayer1 to LastPlayerRole do
+        AddRole(Role, Format(Language.Translate('SING_OPTIONS_DISPLAY_PLAYER'), [Ord(Role)]));
+      AddRole(drLyrics, Language.Translate('SING_OPTIONS_DISPLAY_LYRICS'));
+      AddRole(drVideo, Language.Translate('SING_OPTIONS_DISPLAY_VIDEO'));
+    end;
+
+    for J := 0 to High(DisplayChoices[I]) do
+      if DisplayChoices[I][J] = DisplayAssignments[I] then
+      begin
+        DisplaySelections[I] := J;
+        Break;
+      end;
+    UpdateSelectSlideOptions(DisplaySliders[I], Values, DisplaySelections[I]);
+  end;
+end;
+
+procedure TScreenOptionsGraphics.UpdateDisplayRole;
+var
+  I: integer;
+begin
+  if (SelInteraction < 0) or (SelInteraction > High(Interactions)) or
+     (Interactions[SelInteraction].Typ <> iSelectS) then Exit;
+  for I := 0 to High(DisplaySliders) do
+    if Interactions[SelInteraction].Num = DisplaySliders[I] then
+    begin
+      if Length(DisplayChoices[I]) = 0 then Exit;
+      if DisplayAssignments[I] <> DisplayChoices[I][DisplaySelections[I]] then
+      begin
+        AssignDisplayRole(DisplayAssignments, I, DisplayChoices[I][DisplaySelections[I]]);
+        DisplayRolesChanged := true;
+        if UseDesktopFullscreenResolution then UpdateResolution;
+      end;
+      RefreshDisplayOptions;
+      Exit;
+    end;
+end;
+
+procedure TScreenOptionsGraphics.ApplyDisplays;
+begin
+  UpdateDisplayRole;
+  if DisplayRolesChanged then
+  begin
+    Ini.DisplayRoles := WriteDisplayRoles(DisplayAssignments);
+    Ini.DisplayRoleNames := DisplayNames;
+    Params.LegacyScreens := 0;
+    DisplayRolesChanged := false;
+  end;
+  UGraphic.UpdateDisplayWindows;
+  if OldWindowMode <> Ini.FullScreen then UGraphic.UpdateVideoMode;
+  UGraphic.UpdateResolution;
+  OldWindowMode := Ini.FullScreen;
+  Ini.SaveDisplaySettings;
+end;
+
+procedure TScreenOptionsGraphics.ApplyOptions;
+begin
+{$IFDEF UseMpvVideo}
+  StoreVideoOptions;
+{$ENDIF}
+  ApplyDisplays;
+  Ini.Save;
 end;
 
 end.

@@ -2130,9 +2130,7 @@ end;
 
 procedure TScreenPopupHelp.ConvertMouseToRenderCoords(X, Y: integer; out RenderX, RenderY: integer);
 begin
-  RenderX := Round((X / (ScreenW / Screens)) * RenderW);
-  if (RenderX > RenderW) then
-    RenderX := RenderX - RenderW;
+  RenderX := Round((X / ScreenW) * RenderW);
   RenderY := Round((Y / ScreenH) * RenderH);
 end;
 
@@ -2455,9 +2453,9 @@ begin
   //Background:
   Renderer.DrawQuad(Rect.Left - 5, Rect.Top - 5, 0, Rect.Right + abs - Rect.Left + 5, Rect.Bottom - Rect.top + 10, 0.2, 0.2, 0.2, 0.8);
   Renderer.SetScissorRect(Rect.left-1, ScreenH-Rect.bottom-1, Rect.right-Rect.left+2, Rect.bottom-Rect.top+2);
-  Renderer.SetScissorRect(round((Rect.left-1)*(ScreenWPerScreen)/RenderW+(ScreenWPerScreen)*(ScreenAct-1)),
+  Renderer.SetScissorRect(round((Rect.left-1)*(ScreenW)/RenderW),
     round((RenderH-Rect.bottom-1)*ScreenH/RenderH),
-    round((Rect.right-Rect.left+2)*(ScreenWPerScreen)/RenderW),
+    round((Rect.right-Rect.left+2)*(ScreenW)/RenderW),
     round((Rect.bottom-Rect.top+2)*ScreenH/RenderH));
   Renderer.ScissorTest := true;
   DrawTable();

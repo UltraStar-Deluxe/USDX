@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UDisplayRoles,
   UVoiceParts,
   UPlayerLayout,
   UVoiceAssignments,
@@ -233,7 +234,8 @@ type
     procedure OnSentenceEnd(Track: integer; SentenceIndex: cardinal; OnlyPlayer: integer = -1; ShowEffects: boolean = true);     // for linebonus + singbar
     procedure ClearVoiceLyrics;
     procedure ConfigureVoiceLyrics;
-    procedure LayoutVoiceLyrics;
+    procedure LayoutVoiceLyrics(AllVoices: boolean = false);
+    procedure DrawDisplayRole(Role: TDisplayRole);
     procedure PositionVoiceLyrics(DisplayIndex: integer);
     procedure OnSentenceChange(Track: integer; SentenceIndex: cardinal);  // for golden notes
     property CountIn: boolean read fCountIn write fCountIn;
@@ -677,9 +679,9 @@ function TScreenSingController.ParseMouse(MouseButton: integer; BtnDown: boolean
 var LocalX, LocalY, StartTime, EndTime, Position: real;
 begin
   if (MouseButton = SDL_BUTTON_LEFT) and BtnDown and ShowFinish and
-     not FadeOut and Settings.TimeBarVisible and (ScreenWPerScreen > 0) then
+     not FadeOut and Settings.TimeBarVisible and (ScreenW > 0) then
   begin
-    LocalX := (MouseX mod ScreenWPerScreen) * RenderW / ScreenWPerScreen;
+    LocalX := MouseX * RenderW / ScreenW;
     LocalY := MouseY * RenderH / ScreenH;
     with Theme.Sing.StaticTimeProgress do
       if (W > 0) and (LocalX >= X) and (LocalX <= X + W) and
@@ -1551,7 +1553,17 @@ begin
   end;
 end;
 
-procedure TScreenSingController.LayoutVoiceLyrics;
+procedure TScreenSingController.DrawDisplayRole(Role: TDisplayRole);
+begin
+  case Role of
+    drLyrics: SingDrawLyrics(true);
+    drVideo:
+      if Assigned(fCurrentVideo) and not fShowVisualization and not fShowWebCam then
+        fCurrentVideo.Draw;
+  end;
+end;
+
+procedure TScreenSingController.LayoutVoiceLyrics(AllVoices: boolean);
 var
   I, J, FirstPlayer, LocalPlayers, Count, Bank, CenterBank, TrackIndex: integer;
   PlayerBanks: array of integer;
@@ -1563,7 +1575,7 @@ var
 begin
   FirstPlayer := GetFirstPlayerIndexForScreen(PlayersPlay, Screens, ScreenAct);
   LocalPlayers := GetScreenPlayerCount(PlayersPlay, Screens, ScreenAct);
-  LargeChart := Length(VoiceLyrics) > SongVoicesPerScreen;
+  LargeChart := not AllVoices and (Length(VoiceLyrics) > SongVoicesPerScreen);
   ScreenBit := 1 shl (ScreenAct - 1);
   if LargeChart then
   begin
@@ -1600,6 +1612,7 @@ begin
     Used[0] := false;
     Used[1] := false;
     AssignedElsewhere := false;
+    if not AllVoices then
     for J := 0 to PlayersPlay - 1 do
       if Player[J].Track = I then
       begin

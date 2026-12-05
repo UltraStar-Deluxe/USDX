@@ -116,6 +116,7 @@ const
 
 implementation
 uses
+  USingScores,
   math,
   UScreenSingController,
   UNote,
@@ -242,6 +243,7 @@ function ULuaScreenSing_GetScoreBGRect(L: Plua_State): Integer; cdecl;
   var
     Top: Integer;
     I: Integer;
+    Position: TScorePosition;
 begin
   Result := 1;
 
@@ -258,12 +260,10 @@ begin
   begin
     lua_pushInteger(L, I + 1);
 
-    if (ScreenSing.Scores.Players[I].Position = High(Byte)) then
-      // player has no position, prevent crash by pushing nil
-      lua_pushNil(L)
+    if ScreenSing.Scores.TryGetPlayerPosition(I, Position) then
+      with Position do lua_PushRect(L, BGX, BGY, BGW, BGH)
     else
-      with ScreenSing.Scores.Positions[ScreenSing.Scores.Players[I].Position] do
-        lua_PushRect(L, BGX, BGY, BGW, BGH);
+      lua_pushNil(L);
 
 
     lua_settable(L, -3);
@@ -278,6 +278,7 @@ function ULuaScreenSing_GetRBRect(L: Plua_State): Integer; cdecl;
   var
     Top: Integer;
     I: Integer;
+    Position: TScorePosition;
 begin
   Result := 1;
 
@@ -294,12 +295,10 @@ begin
   begin
     lua_pushInteger(L, I + 1);
 
-    if (ScreenSing.Scores.Players[I].Position = High(Byte)) then
-      // player has no position, prevent crash by pushing nil
-      lua_pushNil(L)
+    if ScreenSing.Scores.TryGetPlayerPosition(I, Position) then
+      with Position do lua_PushRect(L, RBX, RBY, RBW, RBH)
     else
-      with ScreenSing.Scores.Positions[ScreenSing.Scores.Players[I].Position] do
-        lua_PushRect(L, RBX, RBY, RBW, RBH);
+      lua_pushNil(L);
 
 
     lua_settable(L, -3);

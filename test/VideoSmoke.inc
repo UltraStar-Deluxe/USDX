@@ -808,7 +808,7 @@ begin
   if Screen = nil then raise Exception.Create('SDL window failed: ' + string(SDL_GetError()));
   Context := SDL_GL_CreateContext(Screen);
   if Context = nil then raise Exception.Create('SDL GL context failed: ' + string(SDL_GetError()));
-  RenderW:=64; RenderH:=32; ScreenW:=64; ScreenH:=32; ScreenWPerScreen:=64;
+  RenderW:=64; RenderH:=32; ScreenW:=64; ScreenH:=32;
   VertexW:=1; VertexH:=1; Screens:=1; ScreenAct:=1;
   if Profile = SDL_GL_CONTEXT_PROFILE_ES then Renderer := TRenderer_OpenGLES.Create(Context, Major, Minor)
   else if Major >= 3 then Renderer := TRenderer_OpenGL3.Create(Context, Major, Minor)

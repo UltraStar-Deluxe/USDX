@@ -248,7 +248,7 @@ begin
   ScreenOptionsThemes.Draw;
 
   Display.Draw;
-  Renderer.SwapBuffers;
+
 
   ScreenOptionsThemes.ActualTheme := self.ActualTheme;
   ScreenOptionsThemes.ActualSkin := self.ActualSkin;

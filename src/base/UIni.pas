@@ -39,6 +39,7 @@ uses
   Math,
   URecentNames,
   UCompanionViews,
+  UDisplayRoles,
   UContinuousPlayback,
   Classes,
   IniFiles,
@@ -92,6 +93,7 @@ type
 function GetNameTemplateIndexFromKey(const Key: cardinal): integer;
 function CreateNumericOptionArray(const FirstValue, LastValue: integer): TUTF8StringArray;
 function GetPlayerColorOptionCount: integer;
+function GetDisplayNames: TDisplayNames;
 function TryGetMixedPlayerColorPair(ColorIndex: integer; out LeftColor, RightColor: integer): boolean;
 
 const
@@ -125,6 +127,8 @@ type
 
       procedure LoadPaths(IniFile: TCustomIniFile);
       procedure LoadScreenModes(IniFile: TCustomIniFile);
+      procedure LoadDisplayAssignments(IniFile: TCustomIniFile; const Names: TDisplayNames);
+      procedure WriteDisplayAssignments(IniFile: TCustomIniFile);
       procedure LoadSlotDelays(IniFile: TMemIniFile);
       procedure LoadWebcamSettings(IniFile: TCustomIniFile);
 
@@ -171,13 +175,10 @@ type
       // Graphics
       MaxFramerate:   byte;
       MaxFramerateGet: byte;
-      Screens:        integer;
-      Split:          integer;
-      PositionX:      integer;
-      PositionY:      integer;
+      DisplayRoles: string;
+      DisplayRoleNames: TDisplayNames;
       Resolution:     integer;             // Resolution for windowed mode
       ResolutionFullscreen:     integer;   // Resolution for real fullscreen (changing Video mode)
-      Depth:          integer;
       VisualizerOption: integer;
       FullScreen:     integer;
       TextureSize:    integer;
@@ -302,6 +303,7 @@ type
       procedure SaveNumberOfPlayers;
       procedure SaveStatDetailCount;
       procedure SaveStatPeriod;
+      procedure SaveDisplaySettings;
       procedure SaveSingTimebarMode;
 
       procedure TranslateOptionValues;
@@ -319,6 +321,8 @@ type
       function GetResolution(out w,h: integer): string; overload;
       function GetResolution(index: integer; out ResolutionString: string): boolean; overload;
 
+      procedure SelectDesktopFullscreenResolution(DisplayIndex: integer);
+      function GetDisplayAssignments(const Names: TDisplayNames): TDisplayRoles;
       function GetResolutionFullscreen(): string; overload;
       function GetResolutionFullscreen(out w,h: integer): string; overload;
       function GetResolutionFullscreen(index: integer; out ResolutionString: string): boolean; overload;
@@ -359,10 +363,7 @@ const
   IDebug:            array[0..1] of UTF8String  = ('Off', 'On');
 
   IMaxFramerate:     array[0..11] of UTF8String  = ('10', '20', '30', '40', '50', '60', '70', '80', '90', '100', '150', '200');
-  IScreens:          array[0..1] of UTF8String  = ('1', '2');
-  ISplit:            array[0..1] of UTF8String  = ('Off', 'On');
   IFullScreen:       array[0..2] of UTF8String  = ('Off', 'On', 'Borderless');
-  IDepth:            array[0..1] of UTF8String  = ('16 bit', '32 bit');
   IVisualizer:       array[0..3] of UTF8String  = ('Off', 'WhenNoVideo', 'WhenNoVideoAndImage', 'On');
 
   IBackgroundMusic:  array[0..1] of UTF8String  = ('Off', 'On');
@@ -1482,6 +1483,65 @@ begin
   Color := ReadArrayIndex(IColor, IniFile, 'Themes', 'Color', Skin.GetDefaultColor(SkinNo));
 end;
 
+function GetDisplayNames: TDisplayNames;
+var
+  I: integer;
+  Name: PAnsiChar;
+begin
+  Result := nil;
+  SetLength(Result, Max(0, SDL_GetNumVideoDisplays));
+  for I := 0 to High(Result) do
+  begin
+    Name := SDL_GetDisplayName(I);
+    if Name <> nil then Result[I] := StrPas(Name);
+  end;
+end;
+
+function TIni.GetDisplayAssignments(const Names: TDisplayNames): TDisplayRoles;
+begin
+  Result := ReadDisplayRoles(DisplayRoles, DisplayRoleNames, Names);
+  if Assigned(Params) and (Params.LegacyScreens > 0) then
+    Result := LegacyDisplayRoles(Length(Names), DisplayForRole(Result, drPlayer1), Params.LegacyScreens);
+end;
+
+procedure TIni.LoadDisplayAssignments(IniFile: TCustomIniFile; const Names: TDisplayNames);
+var
+  X, Y, I, Primary, Players, Count: integer;
+  Bounds: TSDL_Rect;
+begin
+  DisplayRoles := IniFile.ReadString('Graphics', 'DisplayRoles', '');
+  DisplayRoleNames := ReadDisplayNames(IniFile.ReadString('Graphics', 'DisplayRoleNames', ''));
+  if Length(DisplayRoleNames) = 0 then DisplayRoleNames := Names;
+  if DisplayRoles <> '' then Exit;
+
+  Players := IniFile.ReadInteger('Graphics', 'Screens', 1);
+  X := IniFile.ReadInteger('Graphics', 'PositionX', 0);
+  Y := IniFile.ReadInteger('Graphics', 'PositionY', 0);
+  Primary := 0;
+  for I := 0 to High(Names) do
+    if (SDL_GetDisplayBounds(I, @Bounds) = 0) and
+       (X >= Bounds.x) and (Int64(X) - Bounds.x < Bounds.w) and
+       (Y >= Bounds.y) and (Int64(Y) - Bounds.y < Bounds.h) then
+    begin
+      Primary := I;
+      Break;
+    end;
+  Count := Max(Length(Names), 1);
+  // Keep the second role in the saved config if its display is disconnected.
+  if Players = 2 then Count := Max(Count, 2);
+  DisplayRoles := WriteDisplayRoles(LegacyDisplayRoles(Count, Primary, Players));
+end;
+
+procedure TIni.WriteDisplayAssignments(IniFile: TCustomIniFile);
+begin
+  IniFile.WriteString('Graphics', 'DisplayRoles', DisplayRoles);
+  IniFile.WriteString('Graphics', 'DisplayRoleNames', WriteDisplayNames(DisplayRoleNames));
+  IniFile.DeleteKey('Graphics', 'Screens');
+  IniFile.DeleteKey('Graphics', 'Split');
+  IniFile.DeleteKey('Graphics', 'PositionX');
+  IniFile.DeleteKey('Graphics', 'PositionY');
+end;
+
 procedure TIni.LoadScreenModes(IniFile: TCustomIniFile);
 
   // swap two strings
@@ -1498,23 +1558,15 @@ var
   I, Success, DisplayIndex:     integer;
   CurrentMode, ModeIter, MaxMode: TSDL_DisplayMode;
   CurrentRes, ResString: string;
+  Names: TDisplayNames;
 begin
   MaxFramerate := ReadArrayIndex(IMaxFramerate, IniFile, 'Graphics', 'MaxFramerate', IGNORE_INDEX, '60');
   MaxFramerateGet:= StrToInt(IMaxFramerate[MaxFramerate]);
-  // Screens
-  Screens := ReadArrayIndex(IScreens, IniFile, 'Graphics', 'Screens', 0);
-
-  // Split mode
-  Split := ReadArrayIndex(ISplit, IniFile, 'Graphics', 'Split', 0);
+  Names := GetDisplayNames;
+  LoadDisplayAssignments(IniFile, Names);
 
   // FullScreen
   FullScreen := ReadArrayIndex(IFullScreen, IniFile, 'Graphics', 'FullScreen', IGNORE_INDEX, 'Borderless');
-
-  // PositionX
-  PositionX := StrToInt(IniFile.ReadString('Graphics', 'PositionX', '0'));
-
-  // PositionY
-  PositionY := StrToInt(IniFile.ReadString('Graphics', 'PositionY', '0'));
 
   // standard fallback resolutions
   SetLength(IResolution, 27);
@@ -1645,9 +1697,6 @@ begin
     Log.LogStatus( Format('No video mode found! Default to: %s ', [IResolution[Resolution]]), 'Video');
     FullScreen := 0; // default to fullscreen OFF in this case
   end;
-
-  // Depth
-  Depth := ReadArrayIndex(IDepth, IniFile, 'Graphics', 'Depth', IGNORE_INDEX, '32 bit');
 end;
 
 function TIni.InitializePianoKeyArray(const Values: array of Cardinal): TPianoKeyArray;
@@ -2154,11 +2203,7 @@ begin
     // MaxFramerate
     IniFile.WriteString('Graphics', 'MaxFramerate', IMaxFramerate[MaxFramerate]);
 
-    // Screens
-    IniFile.WriteString('Graphics', 'Screens', IScreens[Screens]);
-
-    // Split
-    IniFile.WriteString('Graphics', 'Split', ISplit[Split]);
+    WriteDisplayAssignments(IniFile);
 
     // FullScreen
     IniFile.WriteString('Graphics', 'FullScreen', IFullScreen[FullScreen]);
@@ -2169,13 +2214,6 @@ begin
     // Resolution
     IniFile.WriteString('Graphics', 'Resolution', GetResolution);
     IniFile.WriteString('Graphics', 'ResolutionFullscreen', GetResolutionFullscreen);
-
-    // Position
-    IniFile.WriteString('Graphics', 'PositionX', IntToStr(PositionX));
-    IniFile.WriteString('Graphics', 'PositionY', IntToStr(PositionY));
-
-    // Depth
-    IniFile.WriteString('Graphics', 'Depth', IDepth[Depth]);
 
     // TextureSize
     IniFile.WriteString('Graphics', 'TextureSize', ITextureSize[TextureSize]);
@@ -2599,6 +2637,21 @@ begin
   end;
 end;
 
+procedure TIni.SaveDisplaySettings;
+var
+  IniFile: TIniFile;
+begin
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveDisplaySettings');
+  try
+    WriteDisplayAssignments(IniFile);
+    IniFile.WriteString('Graphics', 'FullScreen', IFullScreen[FullScreen]);
+    IniFile.WriteString('Graphics', 'Resolution', GetResolution);
+    IniFile.WriteString('Graphics', 'ResolutionFullscreen', GetResolutionFullscreen);
+  finally
+    IniFile.Free;
+  end;
+end;
+
 procedure TIni.SaveStatPeriod;
 var
   IniFile: TIniFile;
@@ -2669,12 +2722,6 @@ end;
 
 function TIni.SetResolution(w,h: integer; RemoveCurrent: boolean; NoSave: boolean): boolean;
 begin
-
-  // hacky fix to support multiplied resolution (in width) in multiple screen setup (Screens=2 and more)
-  // TODO: RattleSN4K3: Improve the way multiplied screen resolution is applied and stored (see UGraphics::InitializeScreen; W := W * Screens)
-  if (Screens > 0) and not ((Params.Split = spmSplit ) or (Split > 0)) then w := w div (Screens+1) // integral div
-  else if (Params.Screens > 0) and not ((Params.Split = spmSplit ) or (Split > 0)) then w := w div (Params.Screens+1);
-
   Result := SetResolution(BuildResolutionString(w, h), RemoveCurrent, NoSave);
 end;
 
@@ -2699,11 +2746,6 @@ function TIni.GetResolution(out w,h: integer): string;
 begin
   Result := GetResolution();
   ParseResolutionString(Result, w, h);
-
-  // hacky fix to support multiplied resolution (in width) in multiple screen setup (Screens=2 and more)
-  // TODO: RattleSN4K3: Improve the way multiplied screen resolution is applied and stored (see UGraphics::InitializeScreen; W := W * Screens)
-  if (Screens > 0) and not ((Params.Split = spmSplit ) or (Split > 0)) then w := w * (Screens+1)
-  else if (Params.Screens > 0) and not ((Params.Split = spmSplit ) or (Split > 0)) then w := w * (Params.Screens+1);
 end;
 
 function TIni.GetResolution(index: integer; out ResolutionString: string): boolean;
@@ -2714,6 +2756,21 @@ begin
       ResolutionString := IResolution[index];
       Result := true;
   end;
+end;
+
+procedure TIni.SelectDesktopFullscreenResolution(DisplayIndex: integer);
+var
+  Desktop: TSDL_DisplayMode;
+  DesktopResolution: UTF8String;
+begin
+  if (DisplayIndex < 0) or (SDL_GetDesktopDisplayMode(DisplayIndex, @Desktop) <> 0) then Exit;
+  DesktopResolution := BuildResolutionString(Desktop.w, Desktop.h);
+  ResolutionFullscreen := GetArrayIndex(IResolutionFullScreen, DesktopResolution);
+  if ResolutionFullscreen >= 0 then Exit;
+
+  ResolutionFullscreen := Length(IResolutionFullScreen);
+  SetLength(IResolutionFullScreen, ResolutionFullscreen + 1);
+  IResolutionFullScreen[ResolutionFullscreen] := DesktopResolution;
 end;
 
 function TIni.GetResolutionFullscreen(): string;

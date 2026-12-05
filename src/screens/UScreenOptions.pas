@@ -63,6 +63,7 @@ type
 
       procedure UpdateTextDescriptionFor(IID: integer); virtual;
       procedure OpenRecordOptions;
+      procedure OpenGraphicsOptions;
 
     public
       TextDescription:    integer;
@@ -83,6 +84,7 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UScreenOptionsGraphics,
   UScreenOptionsRecord,
   UWebcam,
   UUnicodeUtils;
@@ -93,6 +95,16 @@ begin
   FreeAndNil(ScreenOptionsRecord);
   ScreenOptionsRecord := TScreenOptionsRecord.Create;
   FadeTo(@ScreenOptionsRecord, SoundLib.Start);
+end;
+
+procedure TScreenOptions.OpenGraphicsOptions;
+begin
+  if ScreenOptionsGraphics.DisplayCount <> SDL_GetNumVideoDisplays then
+  begin
+    FreeAndNil(ScreenOptionsGraphics);
+    ScreenOptionsGraphics := TScreenOptionsGraphics.Create;
+  end;
+  FadeTo(@ScreenOptionsGraphics, SoundLib.Start);
 end;
 
 function TScreenOptions.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean; Repeated: boolean = false): boolean;
@@ -110,7 +122,7 @@ begin
 
       SDLK_H:
         begin
-          FadeTo(@ScreenOptionsGraphics, SoundLib.Start);
+          OpenGraphicsOptions;
           Exit;
         end;
 
@@ -195,8 +207,7 @@ begin
 
           if Interaction = ButtonGraphicsIID then
           begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsGraphics);
+            OpenGraphicsOptions;
           end;
 
           if Interaction = ButtonSoundIID then

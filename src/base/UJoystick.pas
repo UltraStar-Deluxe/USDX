@@ -800,9 +800,10 @@ begin
   DiffTime := SDL_GetTicks() - LastMouseState.Time;
   Speed := (DiffTime / 1000.0) * JOYSTICK_MOUSE_DEFAULTSPEED;
 
+  MouseEvent := Default(TSDL_Event);
   MouseEvent.type_ := SDL_MOUSEMOTION;
-  MouseEvent.button.x := LastMouseState.X + Round(LastMouseState.DeltaX * Speed);
-  MouseEvent.button.y := LastMouseState.Y + Round(LastMouseState.DeltaY * Speed);
+  MouseEvent.motion.x := LastMouseState.X + Round(LastMouseState.DeltaX * Speed);
+  MouseEvent.motion.y := LastMouseState.Y + Round(LastMouseState.DeltaY * Speed);
   SDL_PushEvent(@MouseEvent);
 end;
 

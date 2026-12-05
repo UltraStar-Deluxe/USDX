@@ -97,8 +97,7 @@ var
   Phase: double;
 begin
   if SuppressDrawing then Exit;
-  If (ScreenAct = 1) then //Clear just once when in dual screen mode
-    Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+  Renderer.ClearFrameBuffer(CLEAR_DEPTH);
 
   with Tex do
   begin

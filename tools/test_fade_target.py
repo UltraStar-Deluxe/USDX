@@ -22,7 +22,7 @@ class FadeTargetTests(unittest.TestCase):
 
     def test_once_per_target_and_redirect_from_onshow(self):
         source = (Path(__file__).resolve().parents[1] / 'src/menu/UDisplay.pas').read_text()
-        method = source.split('function TDisplay.InitializeNextScreen: boolean;', 1)[1].split('function TDisplay.Draw:', 1)[0]
+        method = source.split('function TDisplay.InitializeNextScreen: boolean;', 1)[1].split('procedure TDisplay.DrawMenu', 1)[0]
         harness = '''program FadeTarget;
 {$mode delphi}
 uses SysUtils;
@@ -68,36 +68,37 @@ end.
 
     def test_shutdown_fade_keeps_its_start_time(self):
         source = (Path(__file__).resolve().parents[1] / 'src/menu/UDisplay.pas').read_text()
-        reset = next(line.strip() for line in source.splitlines()
-                     if '(ShownScreen <> NextScreen)' in line)
+        condition = next(line.strip() for line in source.splitlines()
+                         if '(ShownScreen <> Target)' in line)
         self.run_harness('''program ShutdownFade;
 {$mode delphi}
 uses SysUtils;
-var S, I, ShownScreen, NextScreen: integer;
+var I, ShownScreen, Target: integer;
     BlackScreen: boolean; FadeStartTime: cardinal;
-procedure ResetTarget;
+function NeedSnapshot: boolean;
 begin
-''' + reset + '''
+  Result := false;
+''' + condition + ''' Result := true;
 end;
 begin
-  S := 1; ShownScreen := 0; NextScreen := 1;
+  ShownScreen := 0; Target := 1;
   BlackScreen := true; FadeStartTime := 42;
-  for I := 1 to 100 do ResetTarget;
-  if FadeStartTime <> 42 then raise Exception.Create('Shutdown fade keeps restarting');
-  BlackScreen := false; ResetTarget;
-  if FadeStartTime <> 0 then raise Exception.Create('Redirect did not restart');
-  FadeStartTime := 42; ShownScreen := NextScreen; ResetTarget;
-  if FadeStartTime <> 42 then raise Exception.Create('Initialized target restarted');
-  ShownScreen := 0; S := 2; ResetTarget;
-  if FadeStartTime <> 42 then raise Exception.Create('Second screen restarted');
-  WriteLn('PASS: shutdown fade, redirected target and second screen');
+  for I := 1 to 100 do
+    if NeedSnapshot then raise Exception.Create('Shutdown fade keeps restarting');
+  BlackScreen := false;
+  if not NeedSnapshot then raise Exception.Create('Redirect did not request a snapshot');
+  ShownScreen := Target;
+  if NeedSnapshot then raise Exception.Create('Initialized target restarted');
+  FadeStartTime := 0;
+  if not NeedSnapshot then raise Exception.Create('Initial capture was skipped');
+  WriteLn('PASS: shutdown fade, redirected target and initial capture');
 end.
 ''')
 
     def test_aborted_unfinished_screen_is_not_drawn_for_snapshot(self):
         source = (Path(__file__).resolve().parents[1] / 'src/menu/UDisplay.pas').read_text()
         guard = next(line.strip() for line in source.splitlines()
-                     if 'if CurrentScreen.ShowFinish then CurrentScreen.Draw;' in line)
+                     if 'if CurrentScreen.ShowFinish then DrawMenu(CurrentScreen);' in line)
         self.run_harness('''program AbortedSnapshot;
 {$mode delphi}
 uses SysUtils;
@@ -112,6 +113,8 @@ begin
   Inc(Calls);
 end;
 var CurrentScreen: TMenu;
+procedure DrawMenu(Screen: TMenu);
+begin Screen.Draw; end;
 procedure Capture;
 begin
 ''' + guard + '''

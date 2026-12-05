@@ -1798,11 +1798,9 @@ var
 begin
   if BtnDown and not ScreenSongJumpto.Visible and not ScreenSongMenu.Visible then
     ScreenSongJumpto.FlushChanges;
-  PointerScreen := EnsureRange(Trunc(X / (ScreenW / Screens)) + 1, 1, Screens);
+  PointerScreen := InputScreen;
   // Convert mouse coordinates to the virtual render coordinate space.
-  X := Round((X / (ScreenW / Screens)) * RenderW);
-  if (X > RenderW) then
-    X := X - RenderW;
+  X := Round((X / ScreenW) * RenderW);
   Y := Round((Y / ScreenH) * RenderH);
 
   if ModernKeyboard and not CoverFull and not ScreenSongMenu.Visible and
@@ -2763,9 +2761,7 @@ begin
   VS := CatSongs.VisibleSongs();
 
   //calculate Auto-Width-Correction
-  AutoWidthCorrection:= (UGraphic.RenderH/UGraphic.ScreenH)*(UGraphic.ScreenW/UGraphic.RenderW); //ToDo basisbit: width for 2-screen-setup
-  if Screens > 1 then
-   AutoWidthCorrection:= AutoWidthCorrection / 2;
+  AutoWidthCorrection:= (UGraphic.RenderH/UGraphic.ScreenH)*(UGraphic.ScreenW/UGraphic.RenderW);
   // Keep ultrawide cover heights inside the widescreen layout.
   AutoWidthCorrection := Min(AutoWidthCorrection, 4 / 3);
   //LoadCover(Interaction);

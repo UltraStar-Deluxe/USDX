@@ -2226,7 +2226,7 @@ end;
 
 procedure TRenderer_OpenGLBase.SwapBuffers();
 begin
-  SDL_GL_SwapWindow(Screen);
+  SDL_GL_SwapWindow(SDL_GL_GetCurrentWindow);
   {$IFDEF DEBUG_MODE}
   RaiseExceptionIfError;
   {$ENDIF};

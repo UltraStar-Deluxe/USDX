@@ -734,6 +734,9 @@ procedure PreInitRenderer();
 var
   ValidRenderers: array of string;
 begin
+  SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+  SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+  SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
   ValidRenderers := ['gl', 'gles' {$IFDEF DEBUG_MODE},'gl2'{$ENDIF}];
   if Params.Renderer.IsEmpty() then
     Params.Renderer := DEFAULT_RENDERRER
