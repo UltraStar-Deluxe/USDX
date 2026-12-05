@@ -529,6 +529,12 @@ begin
           // remap the "keypad enter" key to the "standard enter" key
           if (Event.key.keysym.sym = SDLK_KP_ENTER) then Event.key.keysym.sym := SDLK_RETURN;
 
+          // ignore auto-repeat of confirm/back keys: a held (or, on some Wayland
+          // compositors, falsely repeated) Enter/Escape must not trigger the next screen
+          if (Event.type_ = SDL_KEYDOWN) and (Event.key._repeat <> 0) and
+             ((Event.key.keysym.sym = SDLK_RETURN) or (Event.key.keysym.sym = SDLK_ESCAPE)) then
+            Continue;
+
           if not Assigned(Display.NextScreen) then
           begin //drop input when changing screens
             KeyCharUnicode:=0;
