@@ -21179,9 +21179,14 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-adopted",
+        "assessedAgainst": "b07c420f930ef743972becc8c761aaff15c8dd59",
+        "assessedAt": "2026-12-05",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/issues/499"
+        ],
+        "reason": "The new live filter attenuates the mid-band of the stereo center in SoftMixer. It also removes centered accompaniment and cannot separate off-center vocals or mono mixes. Keep the existing instrumental files as the supported path. The Python, PyTorch, Demucs worker and optional installer still fall under the decision in USCE #499.",
+        "reviewedCommitCount": 3
       }
     },
     {
@@ -21222,9 +21227,14 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-applicable",
+        "assessedAgainst": "b07c420f930ef743972becc8c761aaff15c8dd59",
+        "assessedAt": "2026-12-05",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/pull/520"
+        ],
+        "reason": "After excluding USDX master, the fork delta only enables its Build workflow on the buildsystem branch instead of master. The applicable upstream build fixes are tracked in USCE #520.",
+        "reviewedCommitCount": 1
       }
     },
     {
@@ -21583,9 +21593,14 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-adopted",
+        "assessedAgainst": "b07c420f930ef743972becc8c761aaff15c8dd59",
+        "assessedAt": "2026-12-05",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/blob/main/RELEASING.md"
+        ],
+        "reason": "Excluded the previously recorded develop alias through 106a2ebd and the USDX 2026.12.0 ancestry. The remaining delta updates the fork version and Windows ZIP release automation. USCE already builds protected candidates and produces reviewed stable drafts. Keep immutable beta tags and explicit publication.",
+        "reviewedCommitCount": 6
       }
     }
   ],
