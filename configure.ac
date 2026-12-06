@@ -220,7 +220,6 @@ if test x$FPC_PLATFORM = xdarwin; then
     AC_SUBST([MACOS_PACKAGING_LIBDIR])
 fi
 
-echo "enable flatpak $ENABLE_FLATPAK"
 if [[ "x$ENABLE_FLATPAK" == "xyes" ]]; then
   if [[ "x$FPC_PLATFORM" != "xlinux" ]]; then
     AC_MSG_ERROR([--enable-flatpak option is only available on Linux])
