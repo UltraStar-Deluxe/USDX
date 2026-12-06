@@ -13805,1055 +13805,65 @@
     {
       "repository": "SecretUnicorn/USDX",
       "branch": "master",
-      "head": "f1211b3378e722b5310fe73ad3715795d5746a22",
-      "upstreamHead": "7f49e685c7d7affcd0bd6501f46f6af801e4d880",
-      "comparisonBase": "7b4edd33961d1c3be497db089e11f3a98c448a58",
-      "comparisonKind": "outside-usce",
-      "ahead": 58,
-      "behind": 723,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/7b4edd33961d1c3be497db089e11f3a98c448a58...f1211b3378e722b5310fe73ad3715795d5746a22",
+      "head": "db41c50fa82e56f291d184a004047fb41702d718",
+      "upstreamHead": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "comparisonBase": "f1211b3378e722b5310fe73ad3715795d5746a22",
+      "comparisonKind": "since-checkpoint",
+      "ahead": 2,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/f1211b3378e722b5310fe73ad3715795d5746a22...db41c50fa82e56f291d184a004047fb41702d718",
       "novelCommits": [
         {
-          "sha": "c14a9a94529f4ea37f29492aad0dbd734d18ea62",
-          "title": "Add song requests from the local network",
+          "sha": "dabf78013066e3d1c9a1b33298a66b09a2203e67",
+          "title": "Open an input device with the channels it really has",
           "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T12:42:18Z"
+          "authoredAt": "2026-12-05T22:16:06Z"
         },
         {
-          "sha": "825e3bc35aec830423d5f048c1538dc74b56b229",
-          "title": "CI: build this fork on demand instead of on a daily schedule",
+          "sha": "db41c50fa82e56f291d184a004047fb41702d718",
+          "title": "Ask for eight channels, and survive a queued song again",
           "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:06:46Z"
-        },
-        {
-          "sha": "81183e53b1869ebdc42bdd81d70bd1e44cbd1f21",
-          "title": "Merge upstream PR #1334: scale up theme textures",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:25:28Z"
-        },
-        {
-          "sha": "72e121fdf62d96a7b73068b35ccb3634e3324224",
-          "title": "Revert \"Merge upstream PR #1334: scale up theme textures\"",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-24T13:02:39Z"
-        },
-        {
-          "sha": "1fe16632a34924eb1b050d20b0ff041abe741d9a",
-          "title": "Merge remote-tracking branch 'origin/master' into fork-master",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T11:47:36Z"
-        },
-        {
-          "sha": "af97e5bb33ef1fb51d2e7a3fbf49a17853114119",
-          "title": "Web song queue: medley, covers, concurrency and a SIGPIPE fix",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:33:31Z"
-        },
-        {
-          "sha": "b78849770b1c41b63a212185d90ae2a606a7318c",
-          "title": "Measure the microphone delay instead of guessing it",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:49:46Z"
-        },
-        {
-          "sha": "b6c262f2033e894bae0ba1b8c287fa3ebb4bd372",
-          "title": "Calibration: subtract the AV delay and mute the menu music",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:06:54Z"
-        },
-        {
-          "sha": "eeff255868a1a6fb033e6b1011d9eea9a67480ea",
-          "title": "Web song queue: sort the song list",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:23:44Z"
-        },
-        {
-          "sha": "e1a2bd632d07bbd3eda762583262d7432e36e885",
-          "title": "Web song queue: compact short button",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:30:16Z"
-        },
-        {
-          "sha": "be24c886ab282a72a9b2c373f32f7578a2327eb5",
-          "title": "Add a helper that merges the score databases of older versions",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:38:51Z"
-        },
-        {
-          "sha": "202e097131ce20993525391ce9bfde6a152afe42",
-          "title": "Merge helper: find the new settings directory, strip the zero bytes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T14:39:38Z"
-        },
-        {
-          "sha": "4ceb2aac4b8bf437983501e763eb6c81ca5b9f5a",
-          "title": "Web song queue: sort by how often a song has been sung",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "c09775a61498bb068f1f9b71c95ba54959110e8e",
-          "title": "Merge helper: survive a second run and keep duet tracks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "29095b33c27b6b6157001360a319af20a2076416",
-          "title": "Web song queue: lengths, markers, typo search, queue shuffle, requests",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:30:41Z"
-        },
-        {
-          "sha": "e1203d61b8e12271f74f4414788782b67a0203de",
-          "title": "Web song queue: QUEUED replaces the add button, readable tiles",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:37:06Z"
-        },
-        {
-          "sha": "72add70c42bba0ce8cfec479781b59c39f255ed2",
-          "title": "Web song queue: long overlay lines scroll",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:43:54Z"
-        },
-        {
-          "sha": "6745752abff12b97d392cf70a114d755daaf59d1",
-          "title": "Add a player page: rename the singers while a song runs",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:56:54Z"
-        },
-        {
-          "sha": "aebf732342fd8aa8f6fb94fad840b7c88615b3bf",
-          "title": "CI: stop the Windows job from hanging on a cut off download",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:07:42Z"
-        },
-        {
-          "sha": "603470c07adbe1d910d15870725eefa40229d97c",
-          "title": "Add the wish list at /wuensche and a menu in every page title",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:35:22Z"
-        },
-        {
-          "sha": "ab2e649d1ebfedcd5e25c36c58aa451acea056a2",
-          "title": "Queue survives a restart, can be edited in game, scrolls and forgives typos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:01:37Z"
-        },
-        {
-          "sha": "c4af3e2b82e7c11c76f63a08dbc57f24797c8348",
-          "title": "Player page: a card per microphone, with saved singers and their photos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:47:31Z"
-        },
-        {
-          "sha": "d3e4f39311c151b581b56d4eb09452242d0cb933",
-          "title": "Player photos reach the game, and a saved singer can be edited",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:36:40Z"
-        },
-        {
-          "sha": "af83a2d3cc40c9ce2a5e7d2f305d7fb75bd29071",
-          "title": "Read new songs without restarting the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:39:37Z"
-        },
-        {
-          "sha": "81227576907e85349739684dc99233ecffef4491",
-          "title": "Find and download a missing song from a running USDB Syncer",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:48:55Z"
-        },
-        {
-          "sha": "cdae75a4a313c2242f731e086da4b141a7313439",
-          "title": "Offer a USDB download only for what the collection lacks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:56:09Z"
-        },
-        {
-          "sha": "0682b940038b16568d92073b21197b2ed04fbe65",
-          "title": "Show the singer's photo on the score screen as well",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:39:37Z"
-        },
-        {
-          "sha": "7cf270b21851e102aa54ff2d80fae8004efe07a2",
-          "title": "Ask the Syncer the way its own page does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:52:01Z"
-        },
-        {
-          "sha": "3858392ec74bd08f491ffafb887c98171ca339a0",
-          "title": "Say so when a downloaded song turns out unusable",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:03:18Z"
-        },
-        {
-          "sha": "f05fb6892f29f40940810655837a53e9ba726842",
-          "title": "Let the song screen be built a second time",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:10:17Z"
-        },
-        {
-          "sha": "4d94e47b619d350697e6464427e9e86be0423c7d",
-          "title": "Say when the Syncer cannot be reached",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:27:49Z"
-        },
-        {
-          "sha": "d1a55ca1f64737c11fbcb0e9208481abdddd6f91",
-          "title": "Offer USDB when the collection barely answers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:31:36Z"
-        },
-        {
-          "sha": "7a01cf78b4300791afdd788738fdf059e14e91f8",
-          "title": "Answer a year with that year",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:50:28Z"
-        },
-        {
-          "sha": "190accd273293204b75b1528195a34b43b13eef6",
-          "title": "Show the songs the game threw away",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:13:12Z"
-        },
-        {
-          "sha": "f278b0f492b18a257b734a34a954e89491b7acbe",
-          "title": "Put the videos nobody told the game about to use",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:29:45Z"
-        },
-        {
-          "sha": "aa25687d4c2c7e022ad28cef822212af7e4f908d",
-          "title": "Read the songs again without leaving the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:47:12Z"
-        },
-        {
-          "sha": "e8dc10fe6597a283bfaa7bd2f00c67cf0b28a2c5",
-          "title": "Say what the reload changed",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:52:05Z"
-        },
-        {
-          "sha": "2e084ca1c71b7d715bdc6f1eef778c72d9934a84",
-          "title": "Point at the key that is faster than a restart",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:54:39Z"
-        },
-        {
-          "sha": "82c2a216a7f74590d29de204d81a068334339123",
-          "title": "Name the songs that have no video at all",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:56:35Z"
-        },
-        {
-          "sha": "09082be06fc68de0ea5feb531c82c0ac637dcc54",
-          "title": "Put a downloaded song straight into the queue",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:09:00Z"
-        },
-        {
-          "sha": "108c1e091243207508f8d42da4b24d38680cd342",
-          "title": "Stop a download from being called a failure too early",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:37:36Z"
-        },
-        {
-          "sha": "6230eb3bbdb364b58d7bf021e90b496f7d4e7c8d",
-          "title": "Name who can fetch a song the Syncer thinks it has",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:40:14Z"
-        },
-        {
-          "sha": "e71e854c03c5019c8eb626f4a39b0bbf75d7c409",
-          "title": "Wait for the song, not for the Syncer to look finished",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:47:44Z"
-        },
-        {
-          "sha": "b1dd2d65e9d5029df3ad61004bb6bc23d7be8d65",
-          "title": "Queue the song that was asked for, not the one that arrived",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:49:58Z"
-        },
-        {
-          "sha": "dea7f33938915183173acd34db850fcd00382e43",
-          "title": "Keep the QR code in front of the song covers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:59:05Z"
-        },
-        {
-          "sha": "c3abe50f9f5f322d3cdcc95ff9a30ae4fd5b3e4b",
-          "title": "Draw the oscilloscope from every 32nd sample",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:27:58Z"
-        },
-        {
-          "sha": "b97af4ebcc571302c397ac6d1560b3670ec0d8c3",
-          "title": "Show the pitch you are singing, and how you hit the notes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:28:04Z"
-        },
-        {
-          "sha": "829522e7a5dba4c5d156adb44def45fa9a7428f2",
-          "title": "Let a phone be the microphone, through the relay at usdx.at",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:50:16Z"
-        },
-        {
-          "sha": "22e1b540a6a0bdfda8a08a1d4e587f971b07e21e",
-          "title": "Keep a theme from ending the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:39Z"
-        },
-        {
-          "sha": "d39705efacc5aa23ec0013073c2ae9bb0745314d",
-          "title": "Six more themes: Candy, Classic, Neon, Temptation, Verdure, WorldPartyArgon",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:48Z"
-        },
-        {
-          "sha": "8c21b7a9bc8d17be48e8fab71336a7eddae8188c",
-          "title": "Ctrl+K opens the settings that only config.ini had",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:18:17Z"
-        },
-        {
-          "sha": "e0bdbe89a842867b1950a3407470d81d3877a1e5",
-          "title": "README: the phone microphone, the pitch helpers and the new themes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:11Z"
-        },
-        {
-          "sha": "55f28fd55061ece47dc79a63122e8ab4614fce9c",
-          "title": "Pack the remote microphone transport into the macOS app",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:58Z"
-        },
-        {
-          "sha": "a0ae77c5c5ee128d3b62e7d4dbca0d7fbf60a3e3",
-          "title": "Keep the themes modern: Clarity in, four dated ones out",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:02Z"
-        },
-        {
-          "sha": "c906c0abc8a925ab86e306af78e3d036200aedfd",
-          "title": "Type addresses in the settings panel with the keyboard layout",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:14Z"
-        },
-        {
-          "sha": "a5bef96658b3da4f981cd4d474cc2d50c535a175",
-          "title": "Give a theme the skin of the theme it is built on",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:10:50Z"
-        },
-        {
-          "sha": "f1211b3378e722b5310fe73ad3715795d5746a22",
-          "title": "Clarity: mark the selected player the way Modern does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:19:16Z"
+          "authoredAt": "2026-12-05T22:40:06Z"
         }
       ],
-      "ignoredKnownHistoryCommitCount": 1,
+      "ignoredKnownHistoryCommitCount": 0,
       "ignoredUpstreamCommitCount": 0,
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "5ba770ccb3f2f70047147164dbc34663eb7e6ca0",
-          "title": "Scale up theme textures",
-          "author": "dgruss",
-          "authoredAt": "2026-06-02T10:12:28Z"
+          "sha": "dabf78013066e3d1c9a1b33298a66b09a2203e67",
+          "title": "Open an input device with the channels it really has",
+          "author": "Nicklas Ahlers",
+          "authoredAt": "2026-12-05T22:16:06Z"
         },
         {
-          "sha": "c14a9a94529f4ea37f29492aad0dbd734d18ea62",
-          "title": "Add song requests from the local network",
+          "sha": "db41c50fa82e56f291d184a004047fb41702d718",
+          "title": "Ask for eight channels, and survive a queued song again",
           "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T12:42:18Z"
-        },
-        {
-          "sha": "825e3bc35aec830423d5f048c1538dc74b56b229",
-          "title": "CI: build this fork on demand instead of on a daily schedule",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:06:46Z"
-        },
-        {
-          "sha": "81183e53b1869ebdc42bdd81d70bd1e44cbd1f21",
-          "title": "Merge upstream PR #1334: scale up theme textures",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:25:28Z"
-        },
-        {
-          "sha": "72e121fdf62d96a7b73068b35ccb3634e3324224",
-          "title": "Revert \"Merge upstream PR #1334: scale up theme textures\"",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-24T13:02:39Z"
-        },
-        {
-          "sha": "1fe16632a34924eb1b050d20b0ff041abe741d9a",
-          "title": "Merge remote-tracking branch 'origin/master' into fork-master",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T11:47:36Z"
-        },
-        {
-          "sha": "af97e5bb33ef1fb51d2e7a3fbf49a17853114119",
-          "title": "Web song queue: medley, covers, concurrency and a SIGPIPE fix",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:33:31Z"
-        },
-        {
-          "sha": "b78849770b1c41b63a212185d90ae2a606a7318c",
-          "title": "Measure the microphone delay instead of guessing it",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:49:46Z"
-        },
-        {
-          "sha": "b6c262f2033e894bae0ba1b8c287fa3ebb4bd372",
-          "title": "Calibration: subtract the AV delay and mute the menu music",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:06:54Z"
-        },
-        {
-          "sha": "eeff255868a1a6fb033e6b1011d9eea9a67480ea",
-          "title": "Web song queue: sort the song list",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:23:44Z"
-        },
-        {
-          "sha": "e1a2bd632d07bbd3eda762583262d7432e36e885",
-          "title": "Web song queue: compact short button",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:30:16Z"
-        },
-        {
-          "sha": "be24c886ab282a72a9b2c373f32f7578a2327eb5",
-          "title": "Add a helper that merges the score databases of older versions",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:38:51Z"
-        },
-        {
-          "sha": "202e097131ce20993525391ce9bfde6a152afe42",
-          "title": "Merge helper: find the new settings directory, strip the zero bytes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T14:39:38Z"
-        },
-        {
-          "sha": "4ceb2aac4b8bf437983501e763eb6c81ca5b9f5a",
-          "title": "Web song queue: sort by how often a song has been sung",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "c09775a61498bb068f1f9b71c95ba54959110e8e",
-          "title": "Merge helper: survive a second run and keep duet tracks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "29095b33c27b6b6157001360a319af20a2076416",
-          "title": "Web song queue: lengths, markers, typo search, queue shuffle, requests",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:30:41Z"
-        },
-        {
-          "sha": "e1203d61b8e12271f74f4414788782b67a0203de",
-          "title": "Web song queue: QUEUED replaces the add button, readable tiles",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:37:06Z"
-        },
-        {
-          "sha": "72add70c42bba0ce8cfec479781b59c39f255ed2",
-          "title": "Web song queue: long overlay lines scroll",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:43:54Z"
-        },
-        {
-          "sha": "6745752abff12b97d392cf70a114d755daaf59d1",
-          "title": "Add a player page: rename the singers while a song runs",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:56:54Z"
-        },
-        {
-          "sha": "aebf732342fd8aa8f6fb94fad840b7c88615b3bf",
-          "title": "CI: stop the Windows job from hanging on a cut off download",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:07:42Z"
-        },
-        {
-          "sha": "603470c07adbe1d910d15870725eefa40229d97c",
-          "title": "Add the wish list at /wuensche and a menu in every page title",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:35:22Z"
-        },
-        {
-          "sha": "ab2e649d1ebfedcd5e25c36c58aa451acea056a2",
-          "title": "Queue survives a restart, can be edited in game, scrolls and forgives typos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:01:37Z"
-        },
-        {
-          "sha": "c4af3e2b82e7c11c76f63a08dbc57f24797c8348",
-          "title": "Player page: a card per microphone, with saved singers and their photos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:47:31Z"
-        },
-        {
-          "sha": "d3e4f39311c151b581b56d4eb09452242d0cb933",
-          "title": "Player photos reach the game, and a saved singer can be edited",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:36:40Z"
-        },
-        {
-          "sha": "af83a2d3cc40c9ce2a5e7d2f305d7fb75bd29071",
-          "title": "Read new songs without restarting the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:39:37Z"
-        },
-        {
-          "sha": "81227576907e85349739684dc99233ecffef4491",
-          "title": "Find and download a missing song from a running USDB Syncer",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:48:55Z"
-        },
-        {
-          "sha": "cdae75a4a313c2242f731e086da4b141a7313439",
-          "title": "Offer a USDB download only for what the collection lacks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:56:09Z"
-        },
-        {
-          "sha": "0682b940038b16568d92073b21197b2ed04fbe65",
-          "title": "Show the singer's photo on the score screen as well",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:39:37Z"
-        },
-        {
-          "sha": "7cf270b21851e102aa54ff2d80fae8004efe07a2",
-          "title": "Ask the Syncer the way its own page does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:52:01Z"
-        },
-        {
-          "sha": "3858392ec74bd08f491ffafb887c98171ca339a0",
-          "title": "Say so when a downloaded song turns out unusable",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:03:18Z"
-        },
-        {
-          "sha": "f05fb6892f29f40940810655837a53e9ba726842",
-          "title": "Let the song screen be built a second time",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:10:17Z"
-        },
-        {
-          "sha": "4d94e47b619d350697e6464427e9e86be0423c7d",
-          "title": "Say when the Syncer cannot be reached",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:27:49Z"
-        },
-        {
-          "sha": "d1a55ca1f64737c11fbcb0e9208481abdddd6f91",
-          "title": "Offer USDB when the collection barely answers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:31:36Z"
-        },
-        {
-          "sha": "7a01cf78b4300791afdd788738fdf059e14e91f8",
-          "title": "Answer a year with that year",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:50:28Z"
-        },
-        {
-          "sha": "190accd273293204b75b1528195a34b43b13eef6",
-          "title": "Show the songs the game threw away",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:13:12Z"
-        },
-        {
-          "sha": "f278b0f492b18a257b734a34a954e89491b7acbe",
-          "title": "Put the videos nobody told the game about to use",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:29:45Z"
-        },
-        {
-          "sha": "aa25687d4c2c7e022ad28cef822212af7e4f908d",
-          "title": "Read the songs again without leaving the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:47:12Z"
-        },
-        {
-          "sha": "e8dc10fe6597a283bfaa7bd2f00c67cf0b28a2c5",
-          "title": "Say what the reload changed",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:52:05Z"
-        },
-        {
-          "sha": "2e084ca1c71b7d715bdc6f1eef778c72d9934a84",
-          "title": "Point at the key that is faster than a restart",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:54:39Z"
-        },
-        {
-          "sha": "82c2a216a7f74590d29de204d81a068334339123",
-          "title": "Name the songs that have no video at all",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:56:35Z"
-        },
-        {
-          "sha": "09082be06fc68de0ea5feb531c82c0ac637dcc54",
-          "title": "Put a downloaded song straight into the queue",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:09:00Z"
-        },
-        {
-          "sha": "108c1e091243207508f8d42da4b24d38680cd342",
-          "title": "Stop a download from being called a failure too early",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:37:36Z"
-        },
-        {
-          "sha": "6230eb3bbdb364b58d7bf021e90b496f7d4e7c8d",
-          "title": "Name who can fetch a song the Syncer thinks it has",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:40:14Z"
-        },
-        {
-          "sha": "e71e854c03c5019c8eb626f4a39b0bbf75d7c409",
-          "title": "Wait for the song, not for the Syncer to look finished",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:47:44Z"
-        },
-        {
-          "sha": "b1dd2d65e9d5029df3ad61004bb6bc23d7be8d65",
-          "title": "Queue the song that was asked for, not the one that arrived",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:49:58Z"
-        },
-        {
-          "sha": "dea7f33938915183173acd34db850fcd00382e43",
-          "title": "Keep the QR code in front of the song covers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:59:05Z"
-        },
-        {
-          "sha": "c3abe50f9f5f322d3cdcc95ff9a30ae4fd5b3e4b",
-          "title": "Draw the oscilloscope from every 32nd sample",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:27:58Z"
-        },
-        {
-          "sha": "b97af4ebcc571302c397ac6d1560b3670ec0d8c3",
-          "title": "Show the pitch you are singing, and how you hit the notes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:28:04Z"
-        },
-        {
-          "sha": "829522e7a5dba4c5d156adb44def45fa9a7428f2",
-          "title": "Let a phone be the microphone, through the relay at usdx.at",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:50:16Z"
-        },
-        {
-          "sha": "22e1b540a6a0bdfda8a08a1d4e587f971b07e21e",
-          "title": "Keep a theme from ending the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:39Z"
-        },
-        {
-          "sha": "d39705efacc5aa23ec0013073c2ae9bb0745314d",
-          "title": "Six more themes: Candy, Classic, Neon, Temptation, Verdure, WorldPartyArgon",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:48Z"
-        },
-        {
-          "sha": "8c21b7a9bc8d17be48e8fab71336a7eddae8188c",
-          "title": "Ctrl+K opens the settings that only config.ini had",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:18:17Z"
-        },
-        {
-          "sha": "e0bdbe89a842867b1950a3407470d81d3877a1e5",
-          "title": "README: the phone microphone, the pitch helpers and the new themes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:11Z"
-        },
-        {
-          "sha": "55f28fd55061ece47dc79a63122e8ab4614fce9c",
-          "title": "Pack the remote microphone transport into the macOS app",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:58Z"
-        },
-        {
-          "sha": "a0ae77c5c5ee128d3b62e7d4dbca0d7fbf60a3e3",
-          "title": "Keep the themes modern: Clarity in, four dated ones out",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:02Z"
-        },
-        {
-          "sha": "c906c0abc8a925ab86e306af78e3d036200aedfd",
-          "title": "Type addresses in the settings panel with the keyboard layout",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:14Z"
-        },
-        {
-          "sha": "a5bef96658b3da4f981cd4d474cc2d50c535a175",
-          "title": "Give a theme the skin of the theme it is built on",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:10:50Z"
-        },
-        {
-          "sha": "f1211b3378e722b5310fe73ad3715795d5746a22",
-          "title": "Clarity: mark the selected player the way Modern does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:19:16Z"
+          "authoredAt": "2026-12-05T22:40:06Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "c14a9a94529f4ea37f29492aad0dbd734d18ea62",
-          "title": "Add song requests from the local network",
+          "sha": "dabf78013066e3d1c9a1b33298a66b09a2203e67",
+          "title": "Open an input device with the channels it really has",
           "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T12:42:18Z"
+          "authoredAt": "2026-12-05T22:16:06Z"
         },
         {
-          "sha": "825e3bc35aec830423d5f048c1538dc74b56b229",
-          "title": "CI: build this fork on demand instead of on a daily schedule",
+          "sha": "db41c50fa82e56f291d184a004047fb41702d718",
+          "title": "Ask for eight channels, and survive a queued song again",
           "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:06:46Z"
-        },
-        {
-          "sha": "81183e53b1869ebdc42bdd81d70bd1e44cbd1f21",
-          "title": "Merge upstream PR #1334: scale up theme textures",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-21T13:25:28Z"
-        },
-        {
-          "sha": "72e121fdf62d96a7b73068b35ccb3634e3324224",
-          "title": "Revert \"Merge upstream PR #1334: scale up theme textures\"",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-08-24T13:02:39Z"
-        },
-        {
-          "sha": "1fe16632a34924eb1b050d20b0ff041abe741d9a",
-          "title": "Merge remote-tracking branch 'origin/master' into fork-master",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T11:47:36Z"
-        },
-        {
-          "sha": "af97e5bb33ef1fb51d2e7a3fbf49a17853114119",
-          "title": "Web song queue: medley, covers, concurrency and a SIGPIPE fix",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:33:31Z"
-        },
-        {
-          "sha": "b78849770b1c41b63a212185d90ae2a606a7318c",
-          "title": "Measure the microphone delay instead of guessing it",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T12:49:46Z"
-        },
-        {
-          "sha": "b6c262f2033e894bae0ba1b8c287fa3ebb4bd372",
-          "title": "Calibration: subtract the AV delay and mute the menu music",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:06:54Z"
-        },
-        {
-          "sha": "eeff255868a1a6fb033e6b1011d9eea9a67480ea",
-          "title": "Web song queue: sort the song list",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:23:44Z"
-        },
-        {
-          "sha": "e1a2bd632d07bbd3eda762583262d7432e36e885",
-          "title": "Web song queue: compact short button",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:30:16Z"
-        },
-        {
-          "sha": "be24c886ab282a72a9b2c373f32f7578a2327eb5",
-          "title": "Add a helper that merges the score databases of older versions",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T13:38:51Z"
-        },
-        {
-          "sha": "202e097131ce20993525391ce9bfde6a152afe42",
-          "title": "Merge helper: find the new settings directory, strip the zero bytes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T14:39:38Z"
-        },
-        {
-          "sha": "4ceb2aac4b8bf437983501e763eb6c81ca5b9f5a",
-          "title": "Web song queue: sort by how often a song has been sung",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "c09775a61498bb068f1f9b71c95ba54959110e8e",
-          "title": "Merge helper: survive a second run and keep duet tracks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-18T15:17:31Z"
-        },
-        {
-          "sha": "29095b33c27b6b6157001360a319af20a2076416",
-          "title": "Web song queue: lengths, markers, typo search, queue shuffle, requests",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:30:41Z"
-        },
-        {
-          "sha": "e1203d61b8e12271f74f4414788782b67a0203de",
-          "title": "Web song queue: QUEUED replaces the add button, readable tiles",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:37:06Z"
-        },
-        {
-          "sha": "72add70c42bba0ce8cfec479781b59c39f255ed2",
-          "title": "Web song queue: long overlay lines scroll",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:43:54Z"
-        },
-        {
-          "sha": "6745752abff12b97d392cf70a114d755daaf59d1",
-          "title": "Add a player page: rename the singers while a song runs",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T14:56:54Z"
-        },
-        {
-          "sha": "aebf732342fd8aa8f6fb94fad840b7c88615b3bf",
-          "title": "CI: stop the Windows job from hanging on a cut off download",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:07:42Z"
-        },
-        {
-          "sha": "603470c07adbe1d910d15870725eefa40229d97c",
-          "title": "Add the wish list at /wuensche and a menu in every page title",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-20T15:35:22Z"
-        },
-        {
-          "sha": "ab2e649d1ebfedcd5e25c36c58aa451acea056a2",
-          "title": "Queue survives a restart, can be edited in game, scrolls and forgives typos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:01:37Z"
-        },
-        {
-          "sha": "c4af3e2b82e7c11c76f63a08dbc57f24797c8348",
-          "title": "Player page: a card per microphone, with saved singers and their photos",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T13:47:31Z"
-        },
-        {
-          "sha": "d3e4f39311c151b581b56d4eb09452242d0cb933",
-          "title": "Player photos reach the game, and a saved singer can be edited",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:36:40Z"
-        },
-        {
-          "sha": "af83a2d3cc40c9ce2a5e7d2f305d7fb75bd29071",
-          "title": "Read new songs without restarting the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:39:37Z"
-        },
-        {
-          "sha": "81227576907e85349739684dc99233ecffef4491",
-          "title": "Find and download a missing song from a running USDB Syncer",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:48:55Z"
-        },
-        {
-          "sha": "cdae75a4a313c2242f731e086da4b141a7313439",
-          "title": "Offer a USDB download only for what the collection lacks",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-26T17:56:09Z"
-        },
-        {
-          "sha": "0682b940038b16568d92073b21197b2ed04fbe65",
-          "title": "Show the singer's photo on the score screen as well",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:39:37Z"
-        },
-        {
-          "sha": "7cf270b21851e102aa54ff2d80fae8004efe07a2",
-          "title": "Ask the Syncer the way its own page does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T09:52:01Z"
-        },
-        {
-          "sha": "3858392ec74bd08f491ffafb887c98171ca339a0",
-          "title": "Say so when a downloaded song turns out unusable",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:03:18Z"
-        },
-        {
-          "sha": "f05fb6892f29f40940810655837a53e9ba726842",
-          "title": "Let the song screen be built a second time",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T10:10:17Z"
-        },
-        {
-          "sha": "4d94e47b619d350697e6464427e9e86be0423c7d",
-          "title": "Say when the Syncer cannot be reached",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:27:49Z"
-        },
-        {
-          "sha": "d1a55ca1f64737c11fbcb0e9208481abdddd6f91",
-          "title": "Offer USDB when the collection barely answers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:31:36Z"
-        },
-        {
-          "sha": "7a01cf78b4300791afdd788738fdf059e14e91f8",
-          "title": "Answer a year with that year",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T11:50:28Z"
-        },
-        {
-          "sha": "190accd273293204b75b1528195a34b43b13eef6",
-          "title": "Show the songs the game threw away",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:13:12Z"
-        },
-        {
-          "sha": "f278b0f492b18a257b734a34a954e89491b7acbe",
-          "title": "Put the videos nobody told the game about to use",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:29:45Z"
-        },
-        {
-          "sha": "aa25687d4c2c7e022ad28cef822212af7e4f908d",
-          "title": "Read the songs again without leaving the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:47:12Z"
-        },
-        {
-          "sha": "e8dc10fe6597a283bfaa7bd2f00c67cf0b28a2c5",
-          "title": "Say what the reload changed",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:52:05Z"
-        },
-        {
-          "sha": "2e084ca1c71b7d715bdc6f1eef778c72d9934a84",
-          "title": "Point at the key that is faster than a restart",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:54:39Z"
-        },
-        {
-          "sha": "82c2a216a7f74590d29de204d81a068334339123",
-          "title": "Name the songs that have no video at all",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T12:56:35Z"
-        },
-        {
-          "sha": "09082be06fc68de0ea5feb531c82c0ac637dcc54",
-          "title": "Put a downloaded song straight into the queue",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:09:00Z"
-        },
-        {
-          "sha": "108c1e091243207508f8d42da4b24d38680cd342",
-          "title": "Stop a download from being called a failure too early",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:37:36Z"
-        },
-        {
-          "sha": "6230eb3bbdb364b58d7bf021e90b496f7d4e7c8d",
-          "title": "Name who can fetch a song the Syncer thinks it has",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:40:14Z"
-        },
-        {
-          "sha": "e71e854c03c5019c8eb626f4a39b0bbf75d7c409",
-          "title": "Wait for the song, not for the Syncer to look finished",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:47:44Z"
-        },
-        {
-          "sha": "b1dd2d65e9d5029df3ad61004bb6bc23d7be8d65",
-          "title": "Queue the song that was asked for, not the one that arrived",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:49:58Z"
-        },
-        {
-          "sha": "dea7f33938915183173acd34db850fcd00382e43",
-          "title": "Keep the QR code in front of the song covers",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-10-27T15:59:05Z"
-        },
-        {
-          "sha": "c3abe50f9f5f322d3cdcc95ff9a30ae4fd5b3e4b",
-          "title": "Draw the oscilloscope from every 32nd sample",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:27:58Z"
-        },
-        {
-          "sha": "b97af4ebcc571302c397ac6d1560b3670ec0d8c3",
-          "title": "Show the pitch you are singing, and how you hit the notes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:28:04Z"
-        },
-        {
-          "sha": "829522e7a5dba4c5d156adb44def45fa9a7428f2",
-          "title": "Let a phone be the microphone, through the relay at usdx.at",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T02:50:16Z"
-        },
-        {
-          "sha": "22e1b540a6a0bdfda8a08a1d4e587f971b07e21e",
-          "title": "Keep a theme from ending the game",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:39Z"
-        },
-        {
-          "sha": "d39705efacc5aa23ec0013073c2ae9bb0745314d",
-          "title": "Six more themes: Candy, Classic, Neon, Temptation, Verdure, WorldPartyArgon",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:12:48Z"
-        },
-        {
-          "sha": "8c21b7a9bc8d17be48e8fab71336a7eddae8188c",
-          "title": "Ctrl+K opens the settings that only config.ini had",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:18:17Z"
-        },
-        {
-          "sha": "e0bdbe89a842867b1950a3407470d81d3877a1e5",
-          "title": "README: the phone microphone, the pitch helpers and the new themes",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:11Z"
-        },
-        {
-          "sha": "55f28fd55061ece47dc79a63122e8ab4614fce9c",
-          "title": "Pack the remote microphone transport into the macOS app",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:19:58Z"
-        },
-        {
-          "sha": "a0ae77c5c5ee128d3b62e7d4dbca0d7fbf60a3e3",
-          "title": "Keep the themes modern: Clarity in, four dated ones out",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:02Z"
-        },
-        {
-          "sha": "c906c0abc8a925ab86e306af78e3d036200aedfd",
-          "title": "Type addresses in the settings panel with the keyboard layout",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T03:32:14Z"
-        },
-        {
-          "sha": "a5bef96658b3da4f981cd4d474cc2d50c535a175",
-          "title": "Give a theme the skin of the theme it is built on",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:10:50Z"
-        },
-        {
-          "sha": "f1211b3378e722b5310fe73ad3715795d5746a22",
-          "title": "Clarity: mark the selected player the way Modern does",
-          "author": "Nicklas Ahlers",
-          "authoredAt": "2026-11-13T09:19:16Z"
+          "authoredAt": "2026-12-05T22:40:06Z"
         }
       ],
       "assessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      },
+      "previousHead": "f1211b3378e722b5310fe73ad3715795d5746a22",
+      "previousAssessment": {
         "decision": "routed",
         "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
         "assessedAt": "2026-11-17",
@@ -14869,7 +13879,379 @@
           "https://github.com/UltraStar-CE/USCE/pull/52"
         ],
         "reviewedCommitCount": 55
-      }
+      },
+      "assessmentHistory": [
+        {
+          "head": "f1211b3378e722b5310fe73ad3715795d5746a22",
+          "commits": [
+            {
+              "sha": "5ba770ccb3f2f70047147164dbc34663eb7e6ca0",
+              "title": "Scale up theme textures",
+              "author": "dgruss",
+              "authoredAt": "2026-06-02T10:12:28Z"
+            },
+            {
+              "sha": "c14a9a94529f4ea37f29492aad0dbd734d18ea62",
+              "title": "Add song requests from the local network",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-08-21T12:42:18Z"
+            },
+            {
+              "sha": "825e3bc35aec830423d5f048c1538dc74b56b229",
+              "title": "CI: build this fork on demand instead of on a daily schedule",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-08-21T13:06:46Z"
+            },
+            {
+              "sha": "81183e53b1869ebdc42bdd81d70bd1e44cbd1f21",
+              "title": "Merge upstream PR #1334: scale up theme textures",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-08-21T13:25:28Z"
+            },
+            {
+              "sha": "72e121fdf62d96a7b73068b35ccb3634e3324224",
+              "title": "Revert \"Merge upstream PR #1334: scale up theme textures\"",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-08-24T13:02:39Z"
+            },
+            {
+              "sha": "1fe16632a34924eb1b050d20b0ff041abe741d9a",
+              "title": "Merge remote-tracking branch 'origin/master' into fork-master",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T11:47:36Z"
+            },
+            {
+              "sha": "af97e5bb33ef1fb51d2e7a3fbf49a17853114119",
+              "title": "Web song queue: medley, covers, concurrency and a SIGPIPE fix",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T12:33:31Z"
+            },
+            {
+              "sha": "b78849770b1c41b63a212185d90ae2a606a7318c",
+              "title": "Measure the microphone delay instead of guessing it",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T12:49:46Z"
+            },
+            {
+              "sha": "b6c262f2033e894bae0ba1b8c287fa3ebb4bd372",
+              "title": "Calibration: subtract the AV delay and mute the menu music",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T13:06:54Z"
+            },
+            {
+              "sha": "eeff255868a1a6fb033e6b1011d9eea9a67480ea",
+              "title": "Web song queue: sort the song list",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T13:23:44Z"
+            },
+            {
+              "sha": "e1a2bd632d07bbd3eda762583262d7432e36e885",
+              "title": "Web song queue: compact short button",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T13:30:16Z"
+            },
+            {
+              "sha": "be24c886ab282a72a9b2c373f32f7578a2327eb5",
+              "title": "Add a helper that merges the score databases of older versions",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T13:38:51Z"
+            },
+            {
+              "sha": "202e097131ce20993525391ce9bfde6a152afe42",
+              "title": "Merge helper: find the new settings directory, strip the zero bytes",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T14:39:38Z"
+            },
+            {
+              "sha": "4ceb2aac4b8bf437983501e763eb6c81ca5b9f5a",
+              "title": "Web song queue: sort by how often a song has been sung",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T15:17:31Z"
+            },
+            {
+              "sha": "c09775a61498bb068f1f9b71c95ba54959110e8e",
+              "title": "Merge helper: survive a second run and keep duet tracks",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-18T15:17:31Z"
+            },
+            {
+              "sha": "29095b33c27b6b6157001360a319af20a2076416",
+              "title": "Web song queue: lengths, markers, typo search, queue shuffle, requests",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T14:30:41Z"
+            },
+            {
+              "sha": "e1203d61b8e12271f74f4414788782b67a0203de",
+              "title": "Web song queue: QUEUED replaces the add button, readable tiles",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T14:37:06Z"
+            },
+            {
+              "sha": "72add70c42bba0ce8cfec479781b59c39f255ed2",
+              "title": "Web song queue: long overlay lines scroll",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T14:43:54Z"
+            },
+            {
+              "sha": "6745752abff12b97d392cf70a114d755daaf59d1",
+              "title": "Add a player page: rename the singers while a song runs",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T14:56:54Z"
+            },
+            {
+              "sha": "aebf732342fd8aa8f6fb94fad840b7c88615b3bf",
+              "title": "CI: stop the Windows job from hanging on a cut off download",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T15:07:42Z"
+            },
+            {
+              "sha": "603470c07adbe1d910d15870725eefa40229d97c",
+              "title": "Add the wish list at /wuensche and a menu in every page title",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-20T15:35:22Z"
+            },
+            {
+              "sha": "ab2e649d1ebfedcd5e25c36c58aa451acea056a2",
+              "title": "Queue survives a restart, can be edited in game, scrolls and forgives typos",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T13:01:37Z"
+            },
+            {
+              "sha": "c4af3e2b82e7c11c76f63a08dbc57f24797c8348",
+              "title": "Player page: a card per microphone, with saved singers and their photos",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T13:47:31Z"
+            },
+            {
+              "sha": "d3e4f39311c151b581b56d4eb09452242d0cb933",
+              "title": "Player photos reach the game, and a saved singer can be edited",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T17:36:40Z"
+            },
+            {
+              "sha": "af83a2d3cc40c9ce2a5e7d2f305d7fb75bd29071",
+              "title": "Read new songs without restarting the game",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T17:39:37Z"
+            },
+            {
+              "sha": "81227576907e85349739684dc99233ecffef4491",
+              "title": "Find and download a missing song from a running USDB Syncer",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T17:48:55Z"
+            },
+            {
+              "sha": "cdae75a4a313c2242f731e086da4b141a7313439",
+              "title": "Offer a USDB download only for what the collection lacks",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-26T17:56:09Z"
+            },
+            {
+              "sha": "0682b940038b16568d92073b21197b2ed04fbe65",
+              "title": "Show the singer's photo on the score screen as well",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T09:39:37Z"
+            },
+            {
+              "sha": "7cf270b21851e102aa54ff2d80fae8004efe07a2",
+              "title": "Ask the Syncer the way its own page does",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T09:52:01Z"
+            },
+            {
+              "sha": "3858392ec74bd08f491ffafb887c98171ca339a0",
+              "title": "Say so when a downloaded song turns out unusable",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T10:03:18Z"
+            },
+            {
+              "sha": "f05fb6892f29f40940810655837a53e9ba726842",
+              "title": "Let the song screen be built a second time",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T10:10:17Z"
+            },
+            {
+              "sha": "4d94e47b619d350697e6464427e9e86be0423c7d",
+              "title": "Say when the Syncer cannot be reached",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T11:27:49Z"
+            },
+            {
+              "sha": "d1a55ca1f64737c11fbcb0e9208481abdddd6f91",
+              "title": "Offer USDB when the collection barely answers",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T11:31:36Z"
+            },
+            {
+              "sha": "7a01cf78b4300791afdd788738fdf059e14e91f8",
+              "title": "Answer a year with that year",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T11:50:28Z"
+            },
+            {
+              "sha": "190accd273293204b75b1528195a34b43b13eef6",
+              "title": "Show the songs the game threw away",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:13:12Z"
+            },
+            {
+              "sha": "f278b0f492b18a257b734a34a954e89491b7acbe",
+              "title": "Put the videos nobody told the game about to use",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:29:45Z"
+            },
+            {
+              "sha": "aa25687d4c2c7e022ad28cef822212af7e4f908d",
+              "title": "Read the songs again without leaving the game",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:47:12Z"
+            },
+            {
+              "sha": "e8dc10fe6597a283bfaa7bd2f00c67cf0b28a2c5",
+              "title": "Say what the reload changed",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:52:05Z"
+            },
+            {
+              "sha": "2e084ca1c71b7d715bdc6f1eef778c72d9934a84",
+              "title": "Point at the key that is faster than a restart",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:54:39Z"
+            },
+            {
+              "sha": "82c2a216a7f74590d29de204d81a068334339123",
+              "title": "Name the songs that have no video at all",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T12:56:35Z"
+            },
+            {
+              "sha": "09082be06fc68de0ea5feb531c82c0ac637dcc54",
+              "title": "Put a downloaded song straight into the queue",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:09:00Z"
+            },
+            {
+              "sha": "108c1e091243207508f8d42da4b24d38680cd342",
+              "title": "Stop a download from being called a failure too early",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:37:36Z"
+            },
+            {
+              "sha": "6230eb3bbdb364b58d7bf021e90b496f7d4e7c8d",
+              "title": "Name who can fetch a song the Syncer thinks it has",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:40:14Z"
+            },
+            {
+              "sha": "e71e854c03c5019c8eb626f4a39b0bbf75d7c409",
+              "title": "Wait for the song, not for the Syncer to look finished",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:47:44Z"
+            },
+            {
+              "sha": "b1dd2d65e9d5029df3ad61004bb6bc23d7be8d65",
+              "title": "Queue the song that was asked for, not the one that arrived",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:49:58Z"
+            },
+            {
+              "sha": "dea7f33938915183173acd34db850fcd00382e43",
+              "title": "Keep the QR code in front of the song covers",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-10-27T15:59:05Z"
+            },
+            {
+              "sha": "c3abe50f9f5f322d3cdcc95ff9a30ae4fd5b3e4b",
+              "title": "Draw the oscilloscope from every 32nd sample",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T02:27:58Z"
+            },
+            {
+              "sha": "b97af4ebcc571302c397ac6d1560b3670ec0d8c3",
+              "title": "Show the pitch you are singing, and how you hit the notes",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T02:28:04Z"
+            },
+            {
+              "sha": "829522e7a5dba4c5d156adb44def45fa9a7428f2",
+              "title": "Let a phone be the microphone, through the relay at usdx.at",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T02:50:16Z"
+            },
+            {
+              "sha": "22e1b540a6a0bdfda8a08a1d4e587f971b07e21e",
+              "title": "Keep a theme from ending the game",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:12:39Z"
+            },
+            {
+              "sha": "d39705efacc5aa23ec0013073c2ae9bb0745314d",
+              "title": "Six more themes: Candy, Classic, Neon, Temptation, Verdure, WorldPartyArgon",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:12:48Z"
+            },
+            {
+              "sha": "8c21b7a9bc8d17be48e8fab71336a7eddae8188c",
+              "title": "Ctrl+K opens the settings that only config.ini had",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:18:17Z"
+            },
+            {
+              "sha": "e0bdbe89a842867b1950a3407470d81d3877a1e5",
+              "title": "README: the phone microphone, the pitch helpers and the new themes",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:19:11Z"
+            },
+            {
+              "sha": "55f28fd55061ece47dc79a63122e8ab4614fce9c",
+              "title": "Pack the remote microphone transport into the macOS app",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:19:58Z"
+            },
+            {
+              "sha": "a0ae77c5c5ee128d3b62e7d4dbca0d7fbf60a3e3",
+              "title": "Keep the themes modern: Clarity in, four dated ones out",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:32:02Z"
+            },
+            {
+              "sha": "c906c0abc8a925ab86e306af78e3d036200aedfd",
+              "title": "Type addresses in the settings panel with the keyboard layout",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T03:32:14Z"
+            },
+            {
+              "sha": "a5bef96658b3da4f981cd4d474cc2d50c535a175",
+              "title": "Give a theme the skin of the theme it is built on",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T09:10:50Z"
+            },
+            {
+              "sha": "f1211b3378e722b5310fe73ad3715795d5746a22",
+              "title": "Clarity: mark the selected player the way Modern does",
+              "author": "Nicklas Ahlers",
+              "authoredAt": "2026-11-13T09:19:16Z"
+            }
+          ],
+          "assessment": {
+            "decision": "routed",
+            "assessedAgainst": "7b4edd33961d1c3be497db089e11f3a98c448a58",
+            "assessedAt": "2026-11-17",
+            "reason": "Ported the reproduced narrow UTF-8 slider failure in #417 and verified the candidate with range checks. Queue/remote mic work uses usrelay; calibration and Syncer have existing outputs. Main already has refresh, skin inheritance, pitch trace and the same oscilloscope stride. No bulk port of the standalone score merge, theme pack or embedded web server.",
+            "usceReferences": [
+              "https://github.com/UltraStar-CE/USCE/pull/417",
+              "https://github.com/UltraStar-CE/USCE/pull/168",
+              "https://github.com/UltraStar-CE/usrelay/issues/16",
+              "https://github.com/UltraStar-CE/USCE/issues/193",
+              "https://github.com/UltraStar-CE/USCE/pull/405",
+              "https://github.com/UltraStar-CE/USCE/pull/367",
+              "https://github.com/UltraStar-CE/USCE/pull/31",
+              "https://github.com/UltraStar-CE/USCE/pull/52"
+            ],
+            "reviewedCommitCount": 55
+          }
+        }
+      ]
     },
     {
       "repository": "simplykapsel/LisiaNora-USDX",
@@ -19931,45 +19313,69 @@
     {
       "repository": "Erik1000/USDX",
       "branch": "master",
-      "head": "551f457be929e21d4657f7477cf2cb89c0663221",
-      "upstreamHead": "e06b7b7ceff13612f6c5f716b4acedadd4a5f141",
-      "comparisonBase": "3f8af9c52f61ebdface82c25589151deed3a8f24",
-      "comparisonKind": "outside-usce",
-      "ahead": 1,
-      "behind": 938,
-      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/3f8af9c52f61ebdface82c25589151deed3a8f24...551f457be929e21d4657f7477cf2cb89c0663221",
+      "head": "46121e1295e8c3f46f5ce04876cf204a1c0ce697",
+      "upstreamHead": "1592d0c8075aa86b83f50f101cf7020dbbeb1319",
+      "comparisonBase": "551f457be929e21d4657f7477cf2cb89c0663221",
+      "comparisonKind": "since-checkpoint",
+      "ahead": 35,
+      "behind": 0,
+      "compareUrl": "https://github.com/UltraStar-CE/USCE/compare/551f457be929e21d4657f7477cf2cb89c0663221...46121e1295e8c3f46f5ce04876cf204a1c0ce697",
       "novelCommits": [
         {
-          "sha": "551f457be929e21d4657f7477cf2cb89c0663221",
-          "title": "feat: add companion status and queue playlist support",
+          "sha": "46121e1295e8c3f46f5ce04876cf204a1c0ce697",
+          "title": "Merge branch 'UltraStar-Deluxe:master' into master",
           "author": "Erik1000",
-          "authoredAt": "2026-11-23T22:42:05Z"
+          "authoredAt": "2026-12-05T23:39:15Z"
         }
       ],
       "ignoredKnownHistoryCommitCount": 0,
-      "ignoredUpstreamCommitCount": 0,
+      "ignoredUpstreamCommitCount": 34,
       "ignoredOldCommitCount": 0,
       "commits": [
         {
-          "sha": "551f457be929e21d4657f7477cf2cb89c0663221",
-          "title": "feat: add companion status and queue playlist support",
+          "sha": "46121e1295e8c3f46f5ce04876cf204a1c0ce697",
+          "title": "Merge branch 'UltraStar-Deluxe:master' into master",
           "author": "Erik1000",
-          "authoredAt": "2026-11-23T22:42:05Z"
+          "authoredAt": "2026-12-05T23:39:15Z"
         }
       ],
       "newCommits": [
         {
-          "sha": "551f457be929e21d4657f7477cf2cb89c0663221",
-          "title": "feat: add companion status and queue playlist support",
+          "sha": "46121e1295e8c3f46f5ce04876cf204a1c0ce697",
+          "title": "Merge branch 'UltraStar-Deluxe:master' into master",
           "author": "Erik1000",
-          "authoredAt": "2026-11-23T22:42:05Z"
+          "authoredAt": "2026-12-05T23:39:15Z"
         }
       ],
       "assessment": {
         "decision": "pending",
         "usceReferences": [],
         "reason": ""
-      }
+      },
+      "previousHead": "551f457be929e21d4657f7477cf2cb89c0663221",
+      "previousAssessment": {
+        "decision": "pending",
+        "usceReferences": [],
+        "reason": ""
+      },
+      "assessmentHistory": [
+        {
+          "head": "551f457be929e21d4657f7477cf2cb89c0663221",
+          "commits": [
+            {
+              "sha": "551f457be929e21d4657f7477cf2cb89c0663221",
+              "title": "feat: add companion status and queue playlist support",
+              "author": "Erik1000",
+              "authoredAt": "2026-11-23T22:42:05Z"
+            }
+          ],
+          "assessment": {
+            "decision": "pending",
+            "usceReferences": [],
+            "reason": ""
+          }
+        }
+      ]
     },
     {
       "repository": "simplykapsel/LisiaNora-USDX",
