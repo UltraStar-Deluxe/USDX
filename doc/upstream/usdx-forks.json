@@ -13858,9 +13858,15 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "already-covered",
+        "assessedAgainst": "cfb370c8ac5657d8f705f54c32a5f479415a4419",
+        "assessedAt": "2026-12-06",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/pull/468",
+          "https://github.com/UltraStar-CE/USCE/blob/cfb370c8ac5657d8f705f54c32a5f479415a4419/src/base/URemoteBridgeIPC.pas"
+        ],
+        "reason": "USCE #468 already opens the advertised SDL capture format, caps the request at eight channels, respects explicit overrides and falls back when the advertised format fails. The other hunk repairs signed parsing of persisted IDs in the fork-only UWebQueue unit. USCE main has no UWebQueue unit or that persistence path and uses the relay bridge.",
+        "reviewedCommitCount": 2
       },
       "previousHead": "f1211b3378e722b5310fe73ad3715795d5746a22",
       "previousAssessment": {
@@ -19348,9 +19354,14 @@
         }
       ],
       "assessment": {
-        "decision": "pending",
-        "usceReferences": [],
-        "reason": ""
+        "decision": "not-applicable",
+        "assessedAgainst": "cfb370c8ac5657d8f705f54c32a5f479415a4419",
+        "assessedAt": "2026-12-06",
+        "usceReferences": [
+          "https://github.com/UltraStar-CE/USCE/pull/518"
+        ],
+        "reason": "The only fork commit since the recorded head merges the current USDX tip, which is already reachable from USCE main. The remerge diff is empty. The 34 upstream-side commits add no independent fork change.",
+        "reviewedCommitCount": 1
       },
       "previousHead": "551f457be929e21d4657f7477cf2cb89c0663221",
       "previousAssessment": {
