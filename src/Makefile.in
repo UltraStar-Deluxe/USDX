@@ -38,6 +38,7 @@ RM_REC    ?= $(RM) -r
 USDX_PACKAGE_NAME := @PACKAGE_NAME@
 USDX_VERSION := @PACKAGE_VERSION@
 USDX_TARNAME := @PACKAGE_TARNAME@
+FLATPAK := @FLATPAK@
 
 #################################################
 # USDX Paths
