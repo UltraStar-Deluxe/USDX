@@ -223,6 +223,7 @@ task_portaudio() {
 	# keeps Pa_Initialize fast and avoids listing every device several times.
 	cmake -S . -B build \
 		"${CMAKE_DEFAULT_OPTIONS[@]}" \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 		-DPA_BUILD_SHARED=ON \
 		-DPA_BUILD_STATIC=OFF \
 		-DPA_USE_WASAPI=ON \
