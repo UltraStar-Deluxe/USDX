@@ -3,6 +3,7 @@
 # @configure_input@
 #################################################
 
+COMMA=,
 @SET_MAKE@
 SHELL = /bin/sh
 
@@ -164,7 +165,11 @@ endif
 
 LIBS       ?= @LIBS@
 LDFLAGS    ?= @LDFLAGS@
+ifeq ($(FLATPAK),1)
+linkflags  := $(subst $(COMMA), ,$(patsubst -Wl%,%,$(LDFLAGS))) $(sort $(LIBS))
+else
 linkflags  := $(LDFLAGS) $(sort $(LIBS))
+endif
 ifneq ($(linkflags),)
 ifneq ($(EXEEXT),.exe)
 PLINKFLAGS := -k"$(linkflags)"
