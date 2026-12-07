@@ -4476,6 +4476,7 @@ end;
 function TScreenSong.GetMedleyCandidateSongs(MinSource: TMedleySource): TVisArr;
 var
   I: integer;
+  InPartyRestriction: boolean;
 begin
   Result := nil;
   SetLength(Result, 0);
@@ -4484,8 +4485,32 @@ begin
   begin
     if Party.bPartyGame then
     begin
+      case PlaylistMan.Mode of
+        smAll:
+          InPartyRestriction := true;
+        smCategory:
+          begin
+            InPartyRestriction := false;
+            if (PlaylistMan.CurPlayList >= 0) and
+              (PlaylistMan.CurPlayList <= High(CatSongs.Song)) then
+            begin
+              if CatSongs.Song[PlaylistMan.CurPlayList].Main then
+                InPartyRestriction :=
+                  CatSongs.Song[I].OrderNum = CatSongs.Song[PlaylistMan.CurPlayList].OrderNum;
+            end;
+          end;
+        smPlaylist:
+          begin
+            InPartyRestriction := false;
+            if (PlaylistMan.CurPlayList >= 0) and
+              (PlaylistMan.CurPlayList <= High(PlaylistMan.Playlists)) then
+              InPartyRestriction :=
+                PlaylistMan.GetIndexbySongID(I, PlaylistMan.CurPlayList) <> -1;
+          end;
+      end;
+
       if CatSongs.Song[I].Main or CatSongs.Song[I].isDuet or
-        not CatSongs.Song[I].Visible then
+        not InPartyRestriction then
         Continue;
     end
     else
