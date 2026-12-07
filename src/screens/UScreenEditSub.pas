@@ -3978,35 +3978,42 @@ end;
 
 procedure TScreenEditSub.UpdateLineBaseNote(const TrackIndex, LineIndex: Integer);
 var
-  NoteIndex: Integer;
   MinTone: Integer;
   MaxTone: Integer;
+
+  procedure ReadNotes(ConsiderFreestyle: boolean);
+  var
+    NoteIndex: Integer;
+  begin
+    with CurrentSong.Tracks[TrackIndex].Lines[LineIndex] do
+    begin
+      for NoteIndex := Low(Notes) to High(Notes) do
+      begin
+        if (Notes[NoteIndex].Tone < MinTone) and ((Notes[NoteIndex].NoteType <> ntFreestyle) or ConsiderFreestyle) then
+          MinTone := Notes[NoteIndex].Tone;
+        if (Notes[NoteIndex].Tone > MaxTone) and ((Notes[NoteIndex].NoteType <> ntFreestyle) or ConsiderFreestyle) then
+          MaxTone := Notes[NoteIndex].Tone;
+      end;
+    end;
+  end;
 begin
   if (TrackIndex < 0) or (TrackIndex > High(CurrentSong.Tracks)) then
     Exit;
   if (LineIndex < 0) or (LineIndex > High(CurrentSong.Tracks[TrackIndex].Lines)) then
     Exit;
-
-  with CurrentSong.Tracks[TrackIndex].Lines[LineIndex] do
-  begin
-    if HighNote < 0 then
+  if CurrentSong.Tracks[TrackIndex].Lines[LineIndex].HighNote < 0 then
     begin
-      BaseNote := 0;
+      CurrentSong.Tracks[TrackIndex].Lines[LineIndex].BaseNote := 0;
       Exit;
     end;
 
-    MinTone := Notes[0].Tone;
-    MaxTone := Notes[0].Tone;
-    for NoteIndex := 1 to HighNote do
-    begin
-      if Notes[NoteIndex].Tone < MinTone then
-        MinTone := Notes[NoteIndex].Tone;
-      if Notes[NoteIndex].Tone > MaxTone then
-        MaxTone := Notes[NoteIndex].Tone;
-    end;
+  MinTone := High(Integer);
+  MaxTone := Low(Integer);
+  ReadNotes(false);
+  if ((MinTone = High(Integer)) or (MaxTone = Low(Integer))) then
+    ReadNotes(true);
 
-    BaseNote := Round((MinTone + MaxTone) / 2) - 5;
-  end;
+  CurrentSong.Tracks[TrackIndex].Lines[LineIndex].BaseNote := Round((MinTone + MaxTone) / 2) - 5;
 end;
 
 procedure TScreenEditSub.ChangeWholeTone(Tone: Integer);
@@ -5744,6 +5751,7 @@ begin
       CurrentSong.Tracks[TrackIndex].CurrentLine := 0;
       CurrentNote[TrackIndex] := 0;
       CurrentSong.Tracks[TrackIndex].Lines[0].Notes[0].Color := P1_INVERTED;
+      UpdateLineBaseNote(TrackIndex, 0);
     end;
 
     AudioPlayBack.Open(CurrentSong.Path.Append(CurrentSong.Audio),nil);
