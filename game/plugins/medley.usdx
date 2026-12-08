@@ -7,6 +7,8 @@
  * of the License, or (at your option) any later version.
  *]]
 
+local MEDLEY_SONG_COUNT = 5
+
 function plugin_init()
   register('party mode: medley', '1.00', 'USDX Team', 'http://www.UltrastarDeluxe.org');
 
@@ -46,7 +48,7 @@ function plugin_init()
 end
 
 function PrepareSelection()
-  Usdx.Party.PrepareMedleySelection(5)
+  Usdx.Party.PrepareMedleySelection(MEDLEY_SONG_COUNT)
   return true
 end
 
@@ -58,11 +60,11 @@ function BeforeSing()
 end
 
 function StartSurprise()
-  Usdx.Party.StartMedley(true)
+  Usdx.Party.StartMedley(MEDLEY_SONG_COUNT, true)
   return false
 end
 
 function StartSurprise2()
-  Usdx.Party.StartMedley(false)
+  Usdx.Party.StartMedley(MEDLEY_SONG_COUNT, false)
   return false
 end
