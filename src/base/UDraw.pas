@@ -66,6 +66,9 @@ procedure SingDrawLyricHelperJukebox(Left, LyricsMid: real);
 // Draw Webcam
 procedure SingDrawWebCamFrame;
 
+// helpers
+function GetPlayerTrackIndex(PlayerIndex: integer): integer;
+
 type
   TRecR = record
     Top:    real;
@@ -850,6 +853,15 @@ begin
   end; // if
 end;
 
+// a helper that returns whether this player has track 0 or 1.
+// WARNING: DuetChange actually swaps tracks, leave this comment here so you'll find it when removing that.
+// and at that point you can probably just `Player[PlayerIndex].Track` and remove this entire function
+function GetPlayerTrackIndex(PlayerIndex: integer): integer;
+begin
+  Result := 0;
+  if CurrentSong.isDuet then Result := PlayerIndex mod 2;
+end;
+
 //draw Note glow
 procedure SingDrawPlayerBGLine(Left, Top, Right: real; PlayerIndex: integer; LineSpacing: integer);
 var
@@ -864,7 +876,7 @@ begin
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
     A := sqrt((1 + sin(AudioPlayback.Position * 3)))/2 + 0.05;
-    Track := Player[PlayerIndex].Track;
+    Track := GetPlayerTrackIndex(PlayerIndex);
 
     if not CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].HasLength(TempR) then TempR := 0
     else TempR := (Right-Left) / TempR;
