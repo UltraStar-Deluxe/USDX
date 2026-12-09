@@ -116,6 +116,7 @@ type
 
       //Duet Icon
       DuetIcon:     cardinal;
+      // TODO: when reworking this, also see UDraw.GetPlayerTrackIndex
       DuetChange:   boolean;
 
       //Rap Icons
