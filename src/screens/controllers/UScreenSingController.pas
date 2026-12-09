@@ -575,8 +575,6 @@ begin
       begin
         if (SDL_ModState = KMOD_LCTRL) then // seek 5 seconds backward and reset scores to avoid cheating
         begin
-          if (AudioPlayback.Position < 20.0) then
-          exit;
         for i1 := 0 to High(Player) do
         with Player[i1] do
         begin
@@ -596,13 +594,21 @@ begin
         end;
         Scores.Init;
 
-        NewPosition := AudioPlayback.Position - 5.0;
+        // do not seek to before the point where the song (or medley part) started
+        if ScreenSong.Mode = smMedley then
+          NewPosition := Max(AudioPlayback.Position - 5.0, MedleyStart)
+        else
+          NewPosition := Max(AudioPlayback.Position - 5.0, fStartTime);
         AudioPlayback.SetPosition(NewPosition);
+        // the countdown hides itself after the first note
+        fCountIn := fStartTime < CurrentSong.Start;
         LyricsState.SetCurrentTime(NewPosition);
-        ClearLyricEngines;
         LyricsState.UpdateBeats();
+        ClearLyricEngines;
+        ResetLinesAndLyrics;
+        Sing(Self); // go to the line at the new position, also while paused
         if (Assigned(fCurrentVideo)) then
-          fCurrentVideo.Position := CurrentSong.VideoGAP + NewPosition;
+          fCurrentVideo.Position := CurrentSong.VideoGAP + Max(NewPosition, CurrentSong.Start);
         end;
       end;
 
@@ -1323,7 +1329,7 @@ begin
   for i1 := 0 to High(CurrentSong.Tracks) do
   begin
     CurrentSong.Tracks[i1].CurrentLine := 0;
-    OnSentenceChange(i1, 0);
+    NewSentence(i1, Self); // also removes the sung notes
   end;
 end;
 
