@@ -567,7 +567,7 @@ var
   GoldenStarPos: real;
 begin
   Track := GetPlayerTrackIndex(PlayerIndex);
-  if (ScreenSing.settings.NotesVisible[Track]) then
+  if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
     // the textures start counting at 1, but everything else just starts at 0
     PlayerNumber := PlayerIndex + 1;
