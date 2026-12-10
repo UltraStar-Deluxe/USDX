@@ -336,6 +336,7 @@ type
       function  CanReloadSongs: boolean;
       function  SaveState: TSongScreenState;
       procedure RestoreState(const State: TSongScreenState);
+      procedure ApplyPartyPlaylistRestriction(SongID: integer = -1);
       procedure OpenCategory(Cat: integer);
       procedure SelectSong(Target: integer);
   end;
@@ -608,6 +609,20 @@ begin
   CatSongs.ShowCategoryList;
   ShowCatTL(Cat);
   CatSongs.ClickCategoryButton(Cat);
+end;
+
+procedure TScreenSong.ApplyPartyPlaylistRestriction(SongID: integer);
+begin
+  case PlaylistMan.Mode of
+    smCategory:
+      if (PlaylistMan.CurPlayList >= 0) and
+        (PlaylistMan.CurPlayList <= High(CatSongs.Song)) and
+        CatSongs.Song[PlaylistMan.CurPlayList].Main then
+        OpenCategory(PlaylistMan.CurPlayList);
+    smPlaylist:
+      PlaylistMan.SetPlayList(PlaylistMan.CurPlayList, SongID);
+  end;
+  FilterDuetsInPartyMode;
 end;
 
 procedure TScreenSong.SelectSong(Target: integer);
@@ -1249,6 +1264,15 @@ begin
       SDLK_BACKSPACE :
         begin
           CloseMessage();
+
+          if Party.bPartyGame and PartyMedleySelection and
+            (PlaylistMan.Mode in [smCategory, smPlaylist]) then
+          begin
+            ApplyPartyPlaylistRestriction(Interaction);
+            FixSelected;
+            SetScrollRefresh;
+            Exit;
+          end;
 
           if (FreeListMode) then
           begin
@@ -3212,7 +3236,7 @@ begin
   isScrolling := true;
   CoverTime := 10;
 
-  if (PlaylistMan.CurPlayList <> -1) then
+  if (PlaylistMan.Mode = smPlaylist) and (PlaylistMan.CurPlayList <> -1) then
   begin
     if PlaylistMan.ReloadPlayList(PlaylistMan.CurPlayList) then
     begin
@@ -3228,7 +3252,9 @@ begin
 
   FilterDuetsInPartyMode; // in party mode
 
-  if (Mode = smPartyClassic) then
+  if Party.bPartyGame and PartyMedleySelection and (PlaylistMan.Mode = smCategory) then
+    ApplyPartyPlaylistRestriction
+  else if (Mode = smPartyClassic) then
     SelectRandomSong;
 
   SetScrollRefresh;
