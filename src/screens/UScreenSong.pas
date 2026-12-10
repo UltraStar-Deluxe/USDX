@@ -4577,40 +4577,6 @@ procedure TScreenSong.StartMedley(NumSongs: integer; MinSource: TMedleySource);
     end;
     Result:=skipped;
   end;
-  function GetMedleyCandidateSongs(MinS: TMedleySource): TVisArr;
-  var
-    I: integer;
-  begin
-    Result := nil;
-    SetLength(Result, 0);
-
-    for I := 0 to High(CatSongs.Song) do
-    begin
-      if CatSongs.Song[Interaction].Main and CatSongs.Song[I].Main then
-        Continue;
-      if not CatSongs.Song[Interaction].Main and not CatSongs.Song[I].Visible then
-        Continue;
-      if (MinS <> msCalculated) and (CatSongs.Song[I].Medley.Source < MinS) then
-        Continue;
-
-      SetLength(Result, Length(Result) + 1);
-      Result[Length(Result) - 1] := I;
-    end;
-  end;
-
-  function TakeRandomCandidate(var Candidates: TVisArr): integer;
-  var
-    CandidateIndex: integer;
-  begin
-    if Length(Candidates) = 0 then
-      Exit(-1);
-
-    CandidateIndex := Random(Length(Candidates));
-    Result := Candidates[CandidateIndex];
-    Candidates[CandidateIndex] := Candidates[High(Candidates)];
-    SetLength(Candidates, Length(Candidates) - 1);
-  end;
-
 var
   CandidateSongs: TVisArr;
   SongNr: integer;
