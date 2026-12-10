@@ -95,6 +95,7 @@ type
   );
   PAVPixelFormat = ^TAVPixelFormat;
   TAVPixelFormat = (
+    AV_PIX_FMT_YUV420P = 0,
     AV_PIX_FMT_RGB24 = 2,
     AV_PIX_FMT_BGR24,
     AV_PIX_FMT_RGBA = 26,
