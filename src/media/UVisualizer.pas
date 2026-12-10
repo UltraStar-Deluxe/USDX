@@ -153,6 +153,7 @@ type
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
+      function HasFrame(): boolean;
   end;
 
 procedure PresetChangeRequested(name: PAnsiChar; user_data: pointer); cdecl;
@@ -572,6 +573,11 @@ end;
  *}
 procedure TVideo_ProjectM.Draw();
 begin
+end;
+
+function TVideo_ProjectM.HasFrame(): boolean;
+begin
+  Result := true;
 end;
 
 {**
