@@ -3,6 +3,7 @@
 # @configure_input@
 #################################################
 
+COMMA=,
 @SET_MAKE@
 SHELL = /bin/sh
 
@@ -38,6 +39,7 @@ RM_REC    ?= $(RM) -r
 USDX_PACKAGE_NAME := @PACKAGE_NAME@
 USDX_VERSION := @PACKAGE_VERSION@
 USDX_TARNAME := @PACKAGE_TARNAME@
+FLATPAK := @FLATPAK@
 
 #################################################
 # USDX Paths
@@ -78,6 +80,16 @@ PINC_FLAGS :=
 # Defined on debug mode
 ENABLE_DEBUG := @ENABLE_DEBUG@
 
+gcc2fpc = $(if $(filter $(1),-g -g1 -g2 -g3 -ggdb -ggdb1 -ggdb2 -ggdb3),-g) \
+          $(if $(filter $(1),-gstabs -gstabs1 -gstabs2 -gstabs3),-gs) \
+          $(if $(filter $(1),-gdwarf),-gw) \
+          $(if $(filter $(1),-gdwarf-2),-gw2) \
+          $(if $(filter $(1),-gdwarf-3),-gw3) \
+          $(if $(filter $(1),-gdwarf-4 -gdwarf-5),-gw4)
+
+PFLAGS_FROM_CFLAGS := $(foreach flag,$(CFLAGS),$(call gcc2fpc,$(flag)))
+
+
 # Note: 
 #   - PFLAGS/PFLAGS_* defaults to $(PFLAGS_XYZ_DEFAULT) if not set by the user
 #   - if PFLAGS is defined, PFLAGS_* will be ignored on "make all"
@@ -100,10 +112,14 @@ PFLAGS_MACOS_DEPLOYMENT_TARGET := @PFLAGS_MACOS_DEPLOYMENT_TARGET@
 # - Note that fpc.cfg already defines -vinw, so add -v0 first
 # - The stack check (-Ct) might not work with enabled threading
 # - Do we need -Coi?
-PFLAGS_BASE_DEFAULT    := -Si -Sg- -Sc- -v0Binwe -Ciro -gl
+PFLAGS_BASE_DEFAULT    := -Si -Sg- -Sc- -v0Binwe -Ciro
 PFLAGS_DEBUG_DEFAULT   := -Xs- -g -dDEBUG_MODE
-PFLAGS_RELEASE_DEFAULT := -Xs- -O2 -OoNOSTACKFRAME
+PFLAGS_RELEASE_DEFAULT := -Xs- -O2
 PFLAGS_EXTRA_DEFAULT   :=
+ifneq ($(FLATPAK), 1)
+PFLAGS_BASE_DEFAULT += -gl
+PFLAGS_RELEASE_DEFAULT += -OoNOSTACKFRAME
+endif
 
 # Build Windows release binaries as GUI applications so Windows does not
 # allocate a console on launch. Debug builds keep the console for log output.
@@ -118,6 +134,10 @@ PFLAGS_WINDOWS_GUI := $(PFLAGS_WINDOWS_GUI_DEFAULT)
 # e.g. "-vinwe -vi-" is the same as "-vnwe"
 PFLAGS_DEBUG_ALL   := $(PFLAGS_BASE) $(PFLAGS_DEBUG) $(PFLAGS_EXTRA)
 PFLAGS_RELEASE_ALL := $(PFLAGS_BASE) $(PFLAGS_RELEASE) $(PFLAGS_EXTRA)
+ifeq ($(FLATPAK), 1)
+PFLAGS_DEBUG_ALL += $(PFLAGS_FROM_CFLAGS) -dFLATPAK
+PFLAGS_RELEASE_ALL += $(PFLAGS_FROM_CFLAGS) -dFLATPAK
+endif
 
 # Choose default PFLAGS, depending on debug mode.
 # Only used if PFLAGS was not set by the user.
@@ -128,13 +148,28 @@ else
 PFLAGS_DEFAULT := $(PFLAGS_RELEASE_ALL)
 endif
 
+# If we are adding debug data, we want the rtl unit to show line numbers
+ifeq ($(FLATPAK), 1)
+ifneq (,$(filter -g%,$(PFLAGS_DEFAULT)))
+PFLAGS_DEFAULT += -gl -OoNOSTACKFRAME
+endif
+
+ifneq (,$(filter -gw4,$(PFLAGS)))
+$(warning As of Free Pascal 3.2.2 BacktraceStrFunc does not support DWARF > v3)
+endif
+endif
+
 ###
 # linker and library settings
 ###
 
 LIBS       ?= @LIBS@
 LDFLAGS    ?= @LDFLAGS@
+ifeq ($(FLATPAK),1)
+linkflags  := $(subst $(COMMA), ,$(patsubst -Wl%,%,$(LDFLAGS))) $(sort $(LIBS))
+else
 linkflags  := $(LDFLAGS) $(sort $(LIBS))
+endif
 ifneq ($(linkflags),)
 ifneq ($(EXEEXT),.exe)
 PLINKFLAGS := -k"$(linkflags)"

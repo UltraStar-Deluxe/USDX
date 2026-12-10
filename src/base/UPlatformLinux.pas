@@ -98,7 +98,11 @@ begin
   if not UseLocalDirs then begin
     try
       // try to cd to the ExecutionDir -- this makes the stacktraces work when started from PATH
+      {$IFDEF FLATPAK}
+      chdir('/app/lib/debug/for-freepascal');
+      {$ELSE}
       chdir(LocalDir.ToNative());
+      {$ENDIF}
     except
       // this log statement is too early to be logged to the Error.log file, it'll only show up in stdout
       // Log.LogWarn('Cannot chdir to '+LocalDir.ToNative()+', stacktraces might be broken', 'TPlatformLinux.DetectLocalExecution');

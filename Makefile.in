@@ -253,6 +253,14 @@ install-plugins:
 
 .PHONY: install-data
 install-data:
+	@if [ "x$(PPLATFORM)" = "xlinux" ]; then \
+		$(INSTALL_DATA) -D icons/ultrastardx-icon_512.png $(DESTDIR)$(datadir)/icons/hicolor/512x512/apps/ultrastardx.png && \
+		$(INSTALL_DATA) -D icons/ultrastardx-icon_256.png $(DESTDIR)$(datadir)/icons/hicolor/256x256/apps/ultrastardx.png && \
+		$(INSTALL_DATA) -D icons/ultrastardx-icon_32.png $(DESTDIR)$(datadir)/icons/hicolor/32x32/apps/ultrastardx.png && \
+		$(INSTALL_DATA) -D icons/ultrastardx-icon.svg $(DESTDIR)$(datadir)/icons/hicolor/scalable/apps/ultrastardx.svg && \
+		$(INSTALL_DATA) -D dists/ultrastardx.desktop $(DESTDIR)$(datadir)/applications/ultrastardx.desktop && \
+		$(INSTALL_DATA) -D dists/ultrastardx.appdata.xml $(DESTDIR)$(datadir)/metainfo/eu.usdx.UltraStarDeluxe.metainfo.xml; \
+	fi
 	$(MAKE) RECURSIVE_SRC_DIR="$(USDX_GAME_DIR)/avatars" \
             RECURSIVE_DST_DIR="$(DESTDIR)$(INSTALL_DATADIR)/avatars" \
             install-data-recursive
@@ -307,6 +315,14 @@ uninstall-all: uninstall-plugins uninstall-data uninstall-exec
 
 .PHONY: uninstall-data
 uninstall-data:
+	@if [ "x$(PPLATFORM)" = "xlinux" ]; then \
+		$(RM) $(DESTDIR)$(datadir)/icons/hicolor/512x512/apps/ultrastardx.png; \
+		$(RM) $(DESTDIR)$(datadir)/icons/hicolor/256x256/apps/ultrastardx.png; \
+		$(RM) $(DESTDIR)$(datadir)/icons/hicolor/32x32/apps/ultrastardx.png; \
+		$(RM) $(DESTDIR)$(datadir)/icons/hicolor/scalable/apps/ultrastardx.svg; \
+		$(RM) $(DESTDIR)$(datadir)/applications/ultrastardx.desktop; \
+		$(RM) $(DESTDIR)$(datadir)/metainfo/eu.usdx.UltraStarDeluxe.metainfo.xml; \
+	fi
 	$(RM_REC) "$(DESTDIR)$(INSTALL_DATADIR)/avatars"
 	$(RM_REC) "$(DESTDIR)$(INSTALL_DATADIR)/covers"
 	$(RM_REC) "$(DESTDIR)$(INSTALL_DATADIR)/fonts"
