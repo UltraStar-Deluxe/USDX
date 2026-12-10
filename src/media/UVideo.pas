@@ -51,7 +51,6 @@ uses
   avutil,
   UMediaCore_FFmpeg,
   UVideoDecoder,
-  UVideoHWDecode,
   UCommon,
   ULog,
   UMusic,
@@ -218,7 +217,7 @@ end;
 
 function TVideoPlayback_FFmpeg.Finalize(): boolean;
 begin
-  FreeHWDevices();
+  FinalizeVideoDecoding();
   Result := true;
 end;
 

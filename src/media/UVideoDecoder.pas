@@ -88,6 +88,7 @@ type
 
     procedure Reset();
     function OpenCodec(Codec: PAVCodec; UseHW: boolean): integer;
+    procedure CloseCodec();
     function SwitchToSoftwareDecoder(): boolean;
     procedure SynchronizeTime(Frame: PAVFrame; pts: double);
     function ConvertFrame(Src: PAVFrame): boolean;
@@ -123,6 +124,10 @@ type
     property FrameTime: extended read fFrameTime;
     property Frame: TVideoFrame read fFrame;
   end;
+
+// Releases what all decoders share (hardware devices). Call when video
+// playback ends.
+procedure FinalizeVideoDecoding();
 
 implementation
 
@@ -598,6 +603,21 @@ begin
   fSoftwareCodec := nil;
   Log.LogInfo('Hardware decoding not possible, switching to software decoding with ' + Codec^.name, 'TVideoDecoder.DecodeFrame');
 
+  CloseCodec();
+  Result := OpenCodec(Codec, false) >= 0;
+  if Result then
+    Seek(fSeekTime)
+  else
+    fOpened := false;
+end;
+
+// Closes the codec. With FFmpeg 4 the context belongs to the stream, so it is
+// only closed and OpenCodec can use it again.
+procedure TVideoDecoder.CloseCodec();
+begin
+  if (fCodecContext = nil) then
+    Exit;
+  // avcodec_close() is not thread-safe
   FFmpegCore.LockAVCodec();
   try
     {$IF LIBAVFORMAT_VERSION < 59000000)}
@@ -608,12 +628,6 @@ begin
   finally
     FFmpegCore.UnlockAVCodec();
   end;
-
-  Result := OpenCodec(Codec, false) >= 0;
-  if Result then
-    Seek(fSeekTime)
-  else
-    fOpened := false;
 end;
 
 procedure TVideoDecoder.Reset();
@@ -645,20 +659,7 @@ begin
     av_freep(@fFrame.Converted^.data[0]);
   av_frame_free(@fFrame.Converted);
 
-  if (fCodecContext <> nil) then
-  begin
-    // avcodec_close() is not thread-safe
-    FFmpegCore.LockAVCodec();
-    try
-      {$IF LIBAVFORMAT_VERSION < 59000000)}
-      avcodec_close(fCodecContext);
-      {$ELSE}
-      avcodec_free_context(@fCodecContext);
-      {$ENDIF}
-    finally
-      FFmpegCore.UnlockAVCodec();
-    end;
-  end;
+  CloseCodec();
 
   if (fFormatContext <> nil) then
     FFmpegCore.AVFormatCloseInput(@fFormatContext);
@@ -880,21 +881,8 @@ begin
   end;
   if (fHWPixFmt >= 0) then
   begin
-    // copy hardware decoded frames to RAM. Ask for a format that is fast to
-    // display, the driver may not support it
-    errnum := -1;
-    if (fTransferFmt >= 0) then
-    begin
-      fFrame.Frame^.format := fTransferFmt;
-      errnum := av_hwframe_transfer_data(fFrame.Frame, fAVFrame, 0);
-      if (errnum < 0) then
-      begin
-        fTransferFmt := -1; // use the frame's own format from now on
-        av_frame_unref(fFrame.Frame);
-      end;
-    end;
-    if (errnum < 0) then
-      errnum := av_hwframe_transfer_data(fFrame.Frame, fAVFrame, 0);
+    // copy hardware decoded frames to RAM
+    errnum := DownloadHWFrame(fFrame.Frame, fAVFrame, fTransferFmt);
     if (errnum >= 0) and not fHWLogged then
     begin
       Log.LogInfo('Hardware decoding active', 'TVideoDecoder.PrepareFrame');
@@ -1016,6 +1004,11 @@ end;
 procedure TVideoDecoder.ReleaseFrame();
 begin
   av_frame_unref(fFrame.Frame);
+end;
+
+procedure FinalizeVideoDecoding();
+begin
+  FreeHWDevices();
 end;
 
 end.
