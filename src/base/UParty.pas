@@ -813,8 +813,11 @@ begin
     if (P <> nil) then
     begin
       if (P.CallFunctionByName(Func, 0, 1)) then
+      begin
         // check result
-        Result := (lua_toboolean(P.LuaState, 1));
+        Result := lua_toboolean(P.LuaState, -1);
+        lua_pop(P.LuaState, 1);
+      end;
     end;
   end;
 end;
