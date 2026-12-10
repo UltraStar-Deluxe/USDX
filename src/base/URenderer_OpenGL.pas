@@ -87,6 +87,7 @@ type
       SupportsUnpackRowLength: boolean; // false for OpenGL ES 2.0 without GL_EXT_unpack_subimage
       GlyphTextureFormat: GLint;
       UVTextureFormat: GLint; // two channel texture format for the interleaved UV plane of NV12 frames
+      SizedRGFormats: boolean; // OpenGL ES 3 needs GL_R8/GL_RG8 as internal format of GL_RED/GL_RG textures
 
       MappedBuffer: PGLfloat; // OpenGL 2.0 doesn't support mapped buffers, so we manage it ourself.
 
@@ -489,14 +490,24 @@ begin
 end;
 
 function CreatePlaneTexture(Format: GLint; W, H: integer): GLuint;
+var
+  InternalFormat: GLint;
 begin
+  InternalFormat := Format;
+  if TRenderer_OpenGLBase(Renderer).SizedRGFormats then
+  begin
+    if (Format = GL_RED) then
+      InternalFormat := GL_R8
+    else if (Format = GL_RG) then
+      InternalFormat := GL_RG8;
+  end;
   glGenTextures(1, @Result);
   glBindTexture(GL_TEXTURE_2D, Result);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glTexImage2D(GL_TEXTURE_2D, 0, Format, W, H, 0, Format, GL_UNSIGNED_BYTE, nil);
+  glTexImage2D(GL_TEXTURE_2D, 0, InternalFormat, W, H, 0, Format, GL_UNSIGNED_BYTE, nil);
 end;
 
 constructor TTextureYUV_OpenGL.Create(W, H: integer; LumaFormat: GLint);
@@ -677,6 +688,7 @@ var
     if (ByteBool(CompileResult) = GL_FALSE) then
     begin
       glGetShaderInfoLog(Result, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
+      glDeleteShader(Result);
       raise Exception.Create('Failed to compile ' + Name + ' shader. OpenGL Error: ' + ErrorBuf);
     end;
   end;
@@ -2170,6 +2182,7 @@ begin
     SupportsMappedBuffer := true;
     SupportsMipMap := true;
     GlyphTextureFormat := GL_RED;
+    SizedRGFormats := true;
   end
   else
   begin
