@@ -868,7 +868,6 @@ end;
  * Decode a new frame from the video stream.
  * The decoded frame is stored in fAVFrame. fFrameTime is updated to the new frame's
  * time.
- * @param pts will be updated to the presentation time of the decoded frame.
  * returns true if a frame could be decoded. False if an error or EOF occured.
  *}
 function TVideoDecoder.DecodeFrame(): boolean;
@@ -907,6 +906,7 @@ begin
     if errnum = AVERROR_EOF then
     begin
       fEOF := true;
+      av_packet_free(@AVPacket);
       Exit;
     end;
     if errnum <> AVERROR(EAGAIN) then
@@ -976,6 +976,8 @@ begin
     // free the packet from av_read_frame
     av_packet_free(@AVPacket);
   end;
+  // the packet is still allocated if the loop ended after the end-of-file flush
+  av_packet_free(@AVPacket);
 
   // reset opaque data and update pts
   pts := fAVFrame^.pts;
@@ -1094,7 +1096,7 @@ begin
   end;
 
   // hardware decoded frames have a different format (e.g. NV12, P010) than
-  // the one the scaler was created with in Open()
+  // the one the scaler was created with in SetOutput()
   if (Src^.format <> fSwsSrcFormat) then
   begin
     sws_freeContext(fSwScaleContext);
@@ -1106,7 +1108,8 @@ begin
     if (fSwScaleContext = nil) then
       Log.LogError('Failed to get swscale context', 'TVideoDecoder.ConvertFrame');
   end;
-  // the buffer for RGB output is allocated in Open(), the one for YUV output when needed
+  // every frame record has its own buffer, allocated the first time it is
+  // needed (for RGB output, SetOutput allocates the first one)
   if (fFrame.Converted^.data[0] = nil) then
   begin
     errnum := av_image_alloc(@fFrame.Converted^.data[0], @fFrame.Converted^.linesize[0],

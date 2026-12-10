@@ -97,6 +97,7 @@ type
     fYUVOutput:   boolean;  // fFrameTex takes YUV frames, the GPU converts them to RGB
     fFrameTex:    TTexture;
     fFrameTexValid: boolean; //**< if true, fFrameTex contains the current frame
+    fHasFrame:    boolean;  // fFrameTex got a frame since Open (it is empty before)
     fTexWidth, fTexHeight: cardinal;
     fScaledWidth, fScaledHeight: cardinal;
     fScreen:          integer; //actual screen to draw on
@@ -321,6 +322,7 @@ begin
   fFrameDuration := 0;
   fFrameTime := 0;
   fFrameTexValid := false;
+  fHasFrame := false;
 
   fLoop := false;
   fLoopTime := 0;
@@ -446,6 +448,7 @@ begin
   // the texture has its own copy now
   fDecoder.ReleaseFrame();
   fFrameTexValid := true;
+  fHasFrame := true;
 end;
 
 procedure TVideo_FFmpeg.GetVideoRect(var ScreenRect, TexRect: TRectCoords);
@@ -553,8 +556,9 @@ var
   ScreenRect:   TRectCoords;
   TexRect:      TRectCoords;
 begin
-  // exit if there's nothing to draw
-  if (not fOpened) then
+  // exit if there's nothing to draw. The decode thread needs a moment for the
+  // first frame, until then the texture is empty.
+  if not fOpened or not fHasFrame then
     Exit;
 
   {$IFDEF VideoBenchmark}
