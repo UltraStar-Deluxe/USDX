@@ -94,6 +94,9 @@ type
     fPreferDTS: boolean;
     fCatchUpTime: extended; // frames before this time are dropped (after a seek)
     fLateDrops: integer;  // late frames dropped in a row
+    fRejected: integer;   // packets the decoder rejected in a row
+    fRejectLogged: boolean; // the rejected packets were logged (once per video)
+    fFrameSinceSeek: boolean; // the decoder returned a frame since the last seek
 
     // set by Open, only read afterwards
     fWidth, fHeight: integer;
@@ -123,6 +126,7 @@ type
     function SwitchToSoftwareDecoder(): boolean;
     procedure SynchronizeTime(Frame: PAVFrame; pts: double);
     procedure SeekStream(Time: real);
+    procedure PacketRejected(errnum: integer);
     function DecodeFrame(): boolean;
     function DropLateFrame(TargetTime: extended): boolean;
     function PrepareFrame(): boolean;
@@ -189,6 +193,7 @@ const
 
   MAX_LATE_DROPS = 5;     // late frames dropped in a row, then one is shown anyway
   MAX_DECODE_ERRORS = 100; // decoding errors in a row before giving up
+  REJECTED_PACKETS_TO_LOG = 30; // packets rejected in a row before it is logged
 
   // AVPixelFormat values (stable in all FFmpeg versions)
   PIX_FMT_YUV420P  = 0;
@@ -749,6 +754,9 @@ begin
   fSoftwareCodec := nil;
   fHWFailed := false;
   fSeekTime := 0;
+  fRejected := 0;
+  fRejectLogged := false;
+  fFrameSinceSeek := false;
   fAspect := 0;
   fFrameDuration := 0;
   fFrameTime := 0;
@@ -829,6 +837,8 @@ begin
   fNextFrameTime := Time;
   fSeekTime := Time;
   fCatchUpTime := Time;
+  fRejected := 0;
+  fFrameSinceSeek := false;
   fLateDrops := 0;
   fEOF := false;
 
@@ -842,6 +852,25 @@ begin
   end;
 
   avcodec_flush_buffers(fCodecContext);
+end;
+
+// Logs once per video when the decoder rejects many packets in a row. Decoding
+// goes on: the decoder may continue at a later frame (e.g. the next IDR frame).
+procedure TVideoDecoder.PacketRejected(errnum: integer);
+begin
+  Inc(fRejected);
+  if fRejectLogged or (fRejected < REJECTED_PACKETS_TO_LOG) then
+    Exit;
+  fRejectLogged := true;
+  if not fFrameSinceSeek and (fSeekTime > 0) then
+    Log.LogError(Format('%s can''t decode the video after seeking to %.1f s, it rejected %d packets in a row (%s). ' +
+                        'Some decoders, e.g. libopenh264, can''t continue in the middle of some videos',
+                        [fCodec^.name, fSeekTime, fRejected, FFmpegCore.GetErrorString(errnum)]),
+                 'TVideoDecoder.DecodeFrame')
+  else
+    Log.LogError(Format('%s rejected %d video packets in a row (%s)',
+                        [fCodec^.name, fRejected, FFmpegCore.GetErrorString(errnum)]),
+                 'TVideoDecoder.DecodeFrame');
 end;
 
 procedure TVideoDecoder.SynchronizeTime(Frame: PAVFrame; pts: double);
@@ -902,7 +931,11 @@ begin
 
     errnum := avcodec_receive_frame(fCodecContext, fAVFrame);
     if errnum = 0 then
+    begin
+      fRejected := 0;
+      fFrameSinceSeek := true;
       Break;
+    end;
     if errnum = AVERROR_EOF then
     begin
       fEOF := true;
@@ -969,7 +1002,9 @@ begin
     begin
 
       // decode packet
-      avcodec_send_packet(fCodecContext, AVPacket);
+      errnum := avcodec_send_packet(fCodecContext, AVPacket);
+      if (errnum < 0) and (errnum <> AVERROR(EAGAIN)) then
+        PacketRejected(errnum);
 
     end;
 
