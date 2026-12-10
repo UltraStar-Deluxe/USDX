@@ -156,8 +156,8 @@ type
     we_do_not_use_mv0_threshold: cint;
     we_do_not_use_color_primaries: cenum;
     we_do_not_use_color_trc: cenum;
-    we_do_not_use_colorspace: cenum;
-    we_do_not_use_color_range: cenum;
+    colorspace: cenum;
+    color_range: cenum;
     we_do_not_use_chroma_sample_location: cenum;
     we_do_not_use_slices: cint;
     we_do_not_use_field_order: cenum;

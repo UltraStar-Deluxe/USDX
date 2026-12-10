@@ -95,7 +95,16 @@ const
   // AVPixelFormat values (stable in all FFmpeg versions)
   PIX_FMT_YUV420P  = 0;
   PIX_FMT_YUVJ420P = 12; // full range
+  PIX_FMT_YUVJ422P = 13; // full range
+  PIX_FMT_YUVJ444P = 14; // full range
   PIX_FMT_NV12     = 23;
+
+  // AVColorSpace and AVColorRange values (stable in all FFmpeg versions)
+  AVCOL_SPC_BT709     = 1;
+  AVCOL_SPC_FCC       = 4;
+  AVCOL_SPC_BT470BG   = 5;
+  AVCOL_SPC_SMPTE170M = 6;
+  AVCOL_RANGE_JPEG    = 2; // full range
 
 type
   IVideo_FFmpeg = interface (IVideo)
@@ -126,9 +135,9 @@ type
     fAVFrameYUV:  PAVFrame; // frame converted to YUV420P (YUV output of other formats only)
     fTransferFmt: integer;  // format to ask for when copying hardware frames, -1 for their own format
     fHWLogged:    boolean;  // "Hardware decoding active" was logged
-    fSoftwareCodec: PAVCodec; // decoder to switch to if fCodec can only decode with hardware and that fails
+    fSoftwareCodec: PAVCodec; // decoder to switch to if hardware decoding fails after opening
     fHWFailed:    boolean;  // set by SelectFormat when FFmpeg could not use the hardware decoder
-    fSeekTime:    real;     // position of the last seek, decoding restarts there after a decoder switch
+    fSeekTime:    real;     // decoding restarts there after a decoder switch (last seek or failed frame)
 
     fFrameTex:    TTexture;
     fFrameTexValid: boolean; //**< if true, fFrameTex contains the current frame
@@ -739,16 +748,16 @@ begin
   end;
 end;
 
-// Some FFmpeg decoders only work with hardware (e.g. av1, while libdav1d is
-// the default AV1 decoder). If the hardware can't decode the video, continue
-// with the default decoder from the last seek position.
+// Continues with fSoftwareCodec at fSeekTime after hardware decoding failed:
+// some FFmpeg decoders only work with hardware (e.g. av1, while libdav1d is
+// the default AV1 decoder), or frames could not be copied from the GPU.
 function TVideo_FFmpeg.SwitchToSoftwareDecoder(): boolean;
 var
   Codec: PAVCodec;
 begin
   Codec := fSoftwareCodec;
   fSoftwareCodec := nil;
-  Log.LogInfo('Hardware decoding not possible, switching to ' + Codec^.name + ' codec', 'TVideoPlayback_ffmpeg.DecodeFrame');
+  Log.LogInfo('Hardware decoding not possible, switching to software decoding with ' + Codec^.name, 'TVideoPlayback_ffmpeg.DecodeFrame');
 
   FFmpegCore.LockAVCodec();
   try
@@ -1138,7 +1147,12 @@ begin
     end;
     if (errnum < 0) then
     begin
+      // continue with software decoding from this frame on (see DecodeFrame)
       Log.LogError('Failed to copy hardware frame: ' + FFmpegCore.GetErrorString(errnum), 'TVideoPlayback_ffmpeg.GetFrame');
+      if (fSoftwareCodec = nil) then
+        fSoftwareCodec := fCodec;
+      fHWFailed := true;
+      fSeekTime := fFrameTime;
       Exit;
     end;
     SrcFrame := fAVFrameSW;
@@ -1212,18 +1226,28 @@ end;
 function TVideo_FFmpeg.UploadYUVFrame(Frame: PAVFrame): boolean;
 var
   Fmt: integer;
-  BT709: boolean;
+  BT709, FullRange: boolean;
   errnum: integer;
 begin
   Result := false;
-  // like mpv: no colour space information, so guess from the size
-  BT709 := (fCodecContext^.width >= 1280) or (fCodecContext^.height > 576);
+  // use the colour space of the video. Like mpv, guess from the size if it
+  // has none (or one we have no matrix for, e.g. BT.2020).
+  case fCodecContext^.colorspace of
+    AVCOL_SPC_BT709:
+      BT709 := true;
+    AVCOL_SPC_FCC, AVCOL_SPC_BT470BG, AVCOL_SPC_SMPTE170M:
+      BT709 := false;
+    else
+      BT709 := (fCodecContext^.width >= 1280) or (fCodecContext^.height > 576);
+  end;
   Fmt := Frame^.format;
+  // hardware decoded frames (NV12) don't have the yuvj formats
+  FullRange := (fCodecContext^.color_range = AVCOL_RANGE_JPEG) or (Fmt = PIX_FMT_YUVJ420P);
 
   if (Fmt = PIX_FMT_NV12) then
   begin
     Renderer.UpdateYUVTexture(fFrameTex, [Frame^.data[0], Frame^.data[1], nil],
-                              [Frame^.linesize[0], Frame^.linesize[1], 0], true, BT709, false);
+                              [Frame^.linesize[0], Frame^.linesize[1], 0], true, BT709, FullRange);
     Exit(true);
   end;
 
@@ -1256,11 +1280,14 @@ begin
     if (errnum < 0) then
       Exit;
     Frame := fAVFrameYUV;
+    // the scaler converts the yuvj formats to limited range, others keep their range
+    if (Fmt = PIX_FMT_YUVJ422P) or (Fmt = PIX_FMT_YUVJ444P) then
+      FullRange := false;
   end;
 
   Renderer.UpdateYUVTexture(fFrameTex, [Frame^.data[0], Frame^.data[1], Frame^.data[2]],
                             [Frame^.linesize[0], Frame^.linesize[1], Frame^.linesize[2]],
-                            false, BT709, Fmt = PIX_FMT_YUVJ420P);
+                            false, BT709, FullRange);
   Result := true;
 end;
 
