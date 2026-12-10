@@ -126,7 +126,6 @@ type
     ScoreDiff:  integer;     // difference between cur score at spawn and old score
     Next:       PScorePopUp; // next item in list
   end;
-  aScorePopUp = array of TScorePopUp;
 
   //-----------
   // TSingScores - class containing scores positions and drawing scores, rating bar + popups
@@ -199,10 +198,6 @@ type
 
       // adds a player to array and increases player count
       procedure AddPlayer(const ScoreBG: TTexture; const Color: TRGB; const Score: word = 0; const Enabled: boolean = true; const Visible: boolean = true);
-
-      // change a players visibility, enable
-      procedure ChangePlayerVisibility(const Index: byte; const pVisible: boolean);
-      procedure ChangePlayerEnabled(const Index: byte; const pEnabled: boolean);
 
       // deletes all player information
       procedure ClearPlayers;
@@ -314,22 +309,6 @@ begin
   end;
 end;
 
-{**
- * change a players visibility
- *}
-procedure TSingScores.ChangePlayerVisibility(const Index: byte; const pVisible: boolean);
-begin
-  if (Index < MaxPlayers) then
-    aPlayers[Index].Visible := pVisible;
-end;
-{**
- * change player enabled
- *}
-procedure TSingScores.ChangePlayerEnabled(const Index: byte; const pEnabled: boolean);
-begin
-  if (Index < MaxPlayers) then
-    aPlayers[Index].Enabled := pEnabled;
-end;
 {**
  * procedure deletes all player information
  *}

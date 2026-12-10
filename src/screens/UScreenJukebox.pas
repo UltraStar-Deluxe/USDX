@@ -57,26 +57,6 @@ uses
   UText;
 
 type
-  TSongJukebox = class
-  public
-    Id: integer;
-
-    // sorting methods
-    Genre:      UTF8String;
-    Edition:    UTF8String;
-    Language:   UTF8String;
-    Year:       Integer;
-
-    Title:      UTF8String;
-    Artist:     UTF8String;
-
-  end;
-
-  THandler = record
-    changed:  boolean;
-    change_time:  real;
-  end;
-
   TLyricsSyncSource = class(TSyncSource)
     function GetClock(): real; override;
   end;
@@ -199,9 +179,6 @@ type
     CurrentSongID:       integer;
 
     //VideoAspect
-    VideoAspectText:     integer;
-    VideoAspectStatic:   integer;
-    AspectHandler:       THandler;
     AspectCorrection:    TAspectCorrection;
 
     Tex_Background: TTexture;
@@ -222,7 +199,6 @@ type
     function ParseMouse(MouseButton: Integer; BtnDown: Boolean; X, Y: integer): boolean; override;
 
     function Draw: boolean; override;
-    procedure DrawBlackBars();
 
     procedure PlayMusic(ID: integer; ShowList: boolean);
     procedure Play;
@@ -300,90 +276,9 @@ const
 
   MAX_TIME_SONGMENU = 3000; // msec
 
-  MAX_TIME_SONGOPTIONS = 3000; // msec
-
 procedure TScreenJukebox.DrawMoveLine();
 begin
   Renderer.DrawQuad(MoveX, MoveY, 0, Button[SongDescription[0]].Texture.W, 2, SelectColR, SelectColG, SelectColB, 1);
-end;
-
-procedure TScreenJukebox.DrawBlackBars();
-var
-  X, X1, Y, Y1, Z, H, W: double;
-  QuadList: TQuadList;
-begin
-  fCurrentVideo.GetScreenPosition(X, Y, Z);
-  SetLength(QuadList, 4);
-
-  // Upper
-  X1 := 0;
-  Y1 := 0;
-  H := Y + 1;
-  W := 800;
-
-  QuadList[0].X := X1;
-  QuadList[0].Y := Y1;
-  QuadList[0].Z := 0;
-  QuadList[0].W := W;
-  QuadList[0].H := H;
-  QuadList[0].ColR := 0;
-  QuadList[0].ColG := 0;
-  QuadList[0].ColB := 0;
-  QuadList[0].Alpha := 1;
-  QuadList[0].Gradient := gdNone;
-
-  // Bottom
-  X1 := 0;
-  Y1 := 600;
-  H := Y + 1;
-  W := 800;
-
-  QuadList[1].X := X1;
-  QuadList[1].Y := Y1;
-  QuadList[1].Z := 0;
-  QuadList[1].W := W;
-  QuadList[1].H := H;
-  QuadList[1].ColR := 0;
-  QuadList[1].ColG := 0;
-  QuadList[1].ColB := 0;
-  QuadList[1].Alpha := 1;
-  QuadList[1].Gradient := gdNone;
-
-  // Left
-  X1 := 0;
-  Y1 := 0;
-  H := 600;
-  W := X + 1;
-
-  QuadList[2].X := X1;
-  QuadList[2].Y := Y1;
-  QuadList[2].Z := 0;
-  QuadList[2].W := W;
-  QuadList[2].H := H;
-  QuadList[2].ColR := 0;
-  QuadList[2].ColG := 0;
-  QuadList[2].ColB := 0;
-  QuadList[2].Alpha := 1;
-  QuadList[2].Gradient := gdNone;
-
-  // Right
-  X1 := 800;
-  Y1 := 0;
-  H := 600;
-  W := X + 1;
-
-  QuadList[3].X := X1;
-  QuadList[3].Y := Y1;
-  QuadList[3].Z := 0;
-  QuadList[3].W := W;
-  QuadList[3].H := H;
-  QuadList[3].ColR := 0;
-  QuadList[3].ColG := 0;
-  QuadList[3].ColB := 0;
-  QuadList[3].Alpha := 1;
-  QuadList[3].Gradient := gdNone;
-
-  Renderer.DrawQuads(QuadList);
 end;
 
 procedure TScreenJukebox.SongListSort(Order: integer);

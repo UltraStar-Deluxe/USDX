@@ -86,7 +86,6 @@ type
     function FileGetAttr(const FileName: IPath): Cardinal;
     function FileSetAttr(const FileName: IPath; Attr: integer): boolean;
     function FileIsReadOnly(const FileName: IPath): boolean;
-    function FileSetReadOnly(const FileName: IPath; ReadOnly: boolean): boolean;
     function FileIsAbsolute(const FileName: IPath): boolean;
     function ForceDirectories(const Dir: IPath): boolean;
     function RenameFile(const OldName, NewName: IPath): boolean;
@@ -156,7 +155,6 @@ type
     function FileGetAttr(const FileName: IPath): Cardinal;
     function FileSetAttr(const FileName: IPath; Attr: integer): boolean;
     function FileIsReadOnly(const FileName: IPath): boolean;
-    function FileSetReadOnly(const FileName: IPath; ReadOnly: boolean): boolean;
     function FileIsAbsolute(const FileName: IPath): boolean;
     function ForceDirectories(const Dir: IPath): boolean;
     function RenameFile(const OldName, NewName: IPath): boolean;
@@ -307,11 +305,6 @@ end;
 function TFileSystemImpl.FileIsReadOnly(const FileName: IPath): boolean;
 begin
   Result := SysUtils.FileIsReadOnly(FileName.ToWide());
-end;
-
-function TFileSystemImpl.FileSetReadOnly(const FileName: IPath; ReadOnly: boolean): boolean;
-begin
-  Result := (SysUtils.FileSetAttr(FileName.ToWide(), faReadOnly) = 0);
 end;
 
 function TFileSystemImpl.ForceDirectories(const Dir: IPath): boolean;
@@ -522,11 +515,6 @@ end;
 function TFileSystemImpl.FileIsReadOnly(const FileName: IPath): boolean;
 begin
   Result := SysUtils.FileIsReadOnly(FileName.ToNative());
-end;
-
-function TFileSystemImpl.FileSetReadOnly(const FileName: IPath; ReadOnly: boolean): boolean;
-begin
-  Result := (SysUtils.FileSetAttr(FileName.ToNative(), faReadOnly) = 0);
 end;
 
 function TFileSystemImpl.ForceDirectories(const Dir: IPath): boolean;

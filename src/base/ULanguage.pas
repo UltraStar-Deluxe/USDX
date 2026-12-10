@@ -66,7 +66,6 @@ type
       function Translate(const Text: RawByteString): UTF8String;
       procedure ChangeLanguage(const Language: AnsiString);
       procedure AddConst(const ID: AnsiString; const Text: UTF8String);
-      procedure ChangeConst(const ID: AnsiString; const Text: UTF8String);
       function Implode(const Pieces: array of UTF8String): UTF8String;
   end;
 
@@ -263,23 +262,6 @@ begin
   SetLength (EntryConst, Length(EntryConst) + 1);
   EntryConst[high(EntryConst)].ID := ID;
   EntryConst[high(EntryConst)].Text := Text;
-end;
-
-{**
- * Change a Constant Value by ID
- *}
-procedure TLanguage.ChangeConst(const ID: AnsiString; const Text: UTF8String);
-var
-  I: Integer;
-begin
-  for I := 0 to high(EntryConst) do
-  begin
-    if EntryConst[I].ID = ID then
-    begin
-     EntryConst[I].Text := Text;
-     Break;
-    end;
-  end;
 end;
 
 {**

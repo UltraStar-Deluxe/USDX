@@ -201,7 +201,6 @@ type
 
     procedure SwapToScreen(Screen: integer);
 
-    procedure WriteMessage(msg: UTF8String);
     procedure FadeMessage();
     procedure CloseMessage();
 
@@ -685,8 +684,6 @@ var
   T:                      integer;
   CurLyricsTime:          real;
   VideoFrameTime:         Extended;
-  Line:                   TLyricLine;
-  LineDuet:               TLyricLine;
   medley_end:             boolean;
   medley_start_applause:  boolean;
 begin
@@ -1018,18 +1015,6 @@ begin
   SetFontPos (RenderW/2-w/2, RenderH/2-h/2);
   PrintText(PChar(CountDownText));
 
-end;
-
-procedure TScreenSingView.WriteMessage(msg: UTF8String);
-begin
-  ScreenSing.MessageTime := SDL_GetTicks();
-
-  ScreenSing.Statics[ScreenSing.InfoMessageBG].Texture.Alpha := 1;
-  ScreenSing.Text[ScreenSing.InfoMessageText].Alpha := 1;
-
-  ScreenSing.Statics[ScreenSing.InfoMessageBG].Visible := true;
-  ScreenSing.Text[ScreenSing.InfoMessageText].Visible := true;
-  ScreenSing.Text[ScreenSing.InfoMessageText].Text := msg;
 end;
 
 procedure TScreenSingView.FadeMessage();

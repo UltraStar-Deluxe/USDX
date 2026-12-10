@@ -135,7 +135,6 @@ type
       {$ENDIF}
 
       //for mouse move
-      LastPressedMouseButton:  boolean;
       LastPressedMouseType:    Integer;
       PressedNoteId:           Integer;
 
@@ -339,10 +338,6 @@ type
       // Interactive Line bar
       InteractiveLineId:       array of Integer;
       TransparentLineButtonId: array of Integer;
-
-      {$IFDEF UseMIDIPort}
-      PlayMidi:                boolean;
-	  {$ENDIF}// Midi
 
       // medley
       MedleyNotes:             TMedleyNotes;
@@ -5407,10 +5402,6 @@ var
   Ext:         string;
   TimingErrors: UTF8String;
 
-  function IsBeatMatchingNote(beat: Integer; Note: TLineFragment): boolean;
-  begin
-    Result := InRange(beat, Note.StartBeat, Note.StartBeat + Note.Duration);
-  end;
 begin
   inherited;
   // reset video playback engine
