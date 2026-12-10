@@ -24,7 +24,8 @@ unit UVideoDecoder;
 
 // Decodes the video stream of a file with FFmpeg and prepares the frames for
 // the video texture: copies hardware decoded frames to RAM and converts
-// formats the texture can't take. No OpenGL here, UVideo uploads the frames.
+// formats the texture can't take. This runs in a thread per video, a few
+// frames ahead. No OpenGL here, UVideo uploads the frames.
 
 // uncomment if you want to see the debug stuff
 {.$define DebugDisplay}
@@ -38,11 +39,15 @@ interface
 {$I switches.inc}
 
 uses
+  sdl2,
   avcodec,
   avformat,
   avutil,
   swscale,
   UPath;
+
+const
+  VIDEO_QUEUE_SIZE = 4; // prepared frames waiting for the texture
 
 type
   // A video frame on its way to the texture: PrepareFrame fills it (FFmpeg work
@@ -52,10 +57,14 @@ type
     Converted: PAVFrame; // own buffer (av_image_alloc) for frames converted by swscale
     UseConverted: boolean; // upload Converted instead of Frame
     NV12, BT709, FullRange: boolean; // YUV output only
+    Time: extended; // presentation time in seconds
   end;
 
+  // Decodes a video in its own thread. All FFmpeg work happens in that thread,
+  // the main thread only takes the prepared frames (TakeFrame) and uploads them.
   TVideoDecoder = class
   private
+    // decode thread only (and Open, SetOutput and Close, while no thread runs)
     fOpened: boolean;     // a decoder is open
     fEOF: boolean;        // end-of-file state
 
@@ -66,7 +75,7 @@ type
     fCodec:         PAVCodec;
 
     fAVFrame:     PAVFrame; // frame from the decoder
-    fFrame:       TVideoFrame; // frame for the texture
+    fFrame:       TVideoFrame; // frame being prepared
     fHWPixFmt:    integer;  // pixel format of hardware decoded frames, -1 if not used
     fSwsSrcFormat: integer; // source pixel format of fSwScaleContext
     fYUVOutput:   boolean;  // the texture takes YUV frames, the GPU converts them to RGB
@@ -80,20 +89,46 @@ type
     fRGBFormat: TAVPixelFormat; // pixel format of the RGB output
     fSwScaleContext: PSwsContext;
 
-    fAspect: real;        // width/height ratio
-    fFrameDuration: extended; // duration of a video frame in seconds (= 1/fps)
     fFrameTime: extended; // time of the last decoded frame
     fNextFrameTime: extended; // expected time of the next frame
     fPreferDTS: boolean;
+    fCatchUpTime: extended; // frames before this time are dropped (after a seek)
+    fLateDrops: integer;  // late frames dropped in a row
+
+    // set by Open, only read afterwards
+    fWidth, fHeight: integer;
+    fAspect: real;        // width/height ratio
+    fFrameDuration: extended; // duration of a video frame in seconds (= 1/fps)
+
+    // shared by both threads, only used with fLock held
+    fLock: PSDL_Mutex;
+    fWakeUp: PSDL_Cond;   // the decode thread waits on it for a free slot or a request
+    fThread: PSDL_Thread;
+    fQueue: array[0..VIDEO_QUEUE_SIZE - 1] of TVideoFrame; // prepared frames, oldest first
+    fQueueStart, fQueueCount: integer;
+    fStopRequest: boolean;
+    fSeekRequest: boolean;
+    fSeekRequestTime: real;
+    fGeneration: integer; // changes with every seek request, frames of older ones are discarded
+    fTargetTime: extended; // stream time the main thread shows, to drop late frames
+    fStreamEnded: boolean; // no more frames until the next seek
+    fFailed: boolean;     // decoding is not possible anymore
+
+    // main thread only
+    fShown: TVideoFrame;  // frame taken by TakeFrame, until ReleaseFrame
 
     procedure Reset();
     function OpenCodec(Codec: PAVCodec; UseHW: boolean): integer;
     procedure CloseCodec();
     function SwitchToSoftwareDecoder(): boolean;
     procedure SynchronizeTime(Frame: PAVFrame; pts: double);
+    procedure SeekStream(Time: real);
+    function DecodeFrame(): boolean;
+    function DropLateFrame(TargetTime: extended): boolean;
+    function PrepareFrame(): boolean;
     function ConvertFrame(Src: PAVFrame): boolean;
-    function GetWidth(): integer;
-    function GetHeight(): integer;
+    procedure Run();
+    procedure StopThread();
 
   public
     constructor Create;
@@ -101,28 +136,32 @@ type
 
     // Opens the video stream of FileName and a decoder for it
     function Open(const FileName: IPath): boolean;
-    // Sets what PrepareFrame produces: YUV frames for the YUV texture, or RGB
-    // frames in RGBFormat and the size Width x Height. Call after Open.
+    // Sets what is prepared: YUV frames for the YUV texture, or RGB frames in
+    // RGBFormat and the size Width x Height. Call after Open.
     function SetOutput(YUV: boolean; Width, Height: cardinal; RGBFormat: TAVPixelFormat): boolean;
+    // Starts decoding in the background. Call after SetOutput.
+    function Start(): boolean;
     procedure Close;
 
-    // Seeks to the first keyframe at or before Time (in seconds)
+    // The rest is for the main thread.
+
+    // Continues decoding at the first keyframe at or before Time (in seconds),
+    // frames before Time are skipped
     procedure Seek(Time: real);
-    // Decodes the next frame, FrameTime is its time. False at the end of the
-    // stream or on errors.
-    function DecodeFrame(): boolean;
-    // Makes Frame ready for the texture from the last decoded frame
-    function PrepareFrame(): boolean;
+    // Takes the frame to show at stream time Time into Frame: the newest
+    // prepared frame that is due, or with TakeEarly the next one even if it is
+    // not due yet. Dropped is the number of due frames that were skipped.
+    // Ended: no more frames until the next Seek. Failed: decoding stopped for good.
+    function TakeFrame(Time: extended; TakeEarly: boolean; out Dropped: integer;
+                       out Ended, Failed: boolean): boolean;
     // Releases the data of Frame after it was uploaded
     procedure ReleaseFrame();
 
-    property Opened: boolean read fOpened;
-    property Width: integer read GetWidth;
-    property Height: integer read GetHeight;
+    property Width: integer read fWidth;
+    property Height: integer read fHeight;
     property Aspect: real read fAspect;
     property FrameDuration: extended read fFrameDuration;
-    property FrameTime: extended read fFrameTime;
-    property Frame: TVideoFrame read fFrame;
+    property Frame: TVideoFrame read fShown;
   end;
 
 // Releases what all decoders share (hardware devices). Call when video
@@ -147,6 +186,9 @@ uses
 
 const
   BUFFER_ALIGN = 32;
+
+  MAX_LATE_DROPS = 5;     // late frames dropped in a row, then one is shown anyway
+  MAX_DECODE_ERRORS = 100; // decoding errors in a row before giving up
 
   // AVPixelFormat values (stable in all FFmpeg versions)
   PIX_FMT_YUV420P  = 0;
@@ -332,21 +374,49 @@ end;
 
 {* TVideoDecoder *}
 
+function AllocVideoFrame(var F: TVideoFrame): boolean;
+begin
+  F.Frame := av_frame_alloc();
+  F.Converted := av_frame_alloc();
+  Result := (F.Frame <> nil) and (F.Converted <> nil);
+end;
+
+procedure FreeVideoFrame(var F: TVideoFrame);
+begin
+  av_frame_free(@F.Frame);
+  // Converted owns its buffer (av_image_alloc)
+  if assigned(F.Converted) then
+    av_freep(@F.Converted^.data[0]);
+  av_frame_free(@F.Converted);
+end;
+
+function VideoDecodeThread(Data: Pointer): integer; cdecl;
+begin
+  TVideoDecoder(Data).Run();
+  Result := 0;
+end;
+
 constructor TVideoDecoder.Create;
 begin
   inherited;
   FFmpegCore := TMediaCore_FFmpeg.GetInstance();
+  fLock := SDL_CreateMutex();
+  fWakeUp := SDL_CreateCond();
   Reset();
 end;
 
 destructor TVideoDecoder.Destroy;
 begin
   Close();
+  SDL_DestroyCond(fWakeUp);
+  SDL_DestroyMutex(fLock);
   inherited;
 end;
 
 function TVideoDecoder.Open(const FileName: IPath): boolean;
 var
+  OK: boolean;
+  I: integer;
   errnum: Integer;
   AudioStreamIndex: integer;
   r_frame_rate: cdouble;
@@ -475,11 +545,15 @@ begin
 
   Log.LogInfo('Framerate: '+inttostr(floor(1/fFrameDuration))+'fps', 'TVideoDecoder.Open');
 
+  fWidth := fCodecContext^.width;
+  fHeight := fCodecContext^.height;
+
   // allocate the decoder's frame and the frames for the texture
   fAVFrame := av_frame_alloc();
-  fFrame.Frame := av_frame_alloc();
-  fFrame.Converted := av_frame_alloc();
-  if ((fAVFrame = nil) or (fFrame.Frame = nil) or (fFrame.Converted = nil)) then
+  OK := (fAVFrame <> nil) and AllocVideoFrame(fFrame) and AllocVideoFrame(fShown);
+  for I := 0 to High(fQueue) do
+    OK := OK and AllocVideoFrame(fQueue[I]);
+  if not OK then
   begin
     Log.LogError('Failed to allocate buffers', 'TVideoDecoder.Open');
     Close();
@@ -539,6 +613,36 @@ begin
   fSwsSrcFormat := ord(fCodecContext^.pix_fmt);
 
   Result := true;
+end;
+
+function TVideoDecoder.Start(): boolean;
+begin
+  fStopRequest := false;
+  fSeekRequest := false;
+  fStreamEnded := false;
+  fFailed := false;
+  fQueueStart := 0;
+  fQueueCount := 0;
+  fTargetTime := 0;
+  fCatchUpTime := 0;
+  fLateDrops := 0;
+  fThread := SDL_CreateThread(@VideoDecodeThread, 'VideoDecoder', Self);
+  Result := (fThread <> nil);
+  if not Result then
+    Log.LogError('Failed to start the video decoding thread: ' + SDL_GetError(), 'TVideoDecoder.Start');
+end;
+
+procedure TVideoDecoder.StopThread();
+begin
+  if (fThread = nil) then
+    Exit;
+  SDL_LockMutex(fLock);
+  fStopRequest := true;
+  SDL_CondSignal(fWakeUp);
+  SDL_UnlockMutex(fLock);
+  // if the thread is stuck in a slow read, this waits until the read returns
+  SDL_WaitThread(fThread, nil);
+  fThread := nil;
 end;
 
 // Creates and opens fCodecContext for Codec. Returns the avcodec_open2 result.
@@ -606,7 +710,7 @@ begin
   CloseCodec();
   Result := OpenCodec(Codec, false) >= 0;
   if Result then
-    Seek(fSeekTime)
+    SeekStream(fSeekTime)
   else
     fOpened := false;
 end;
@@ -652,12 +756,18 @@ begin
 end;
 
 procedure TVideoDecoder.Close;
+var
+  I: integer;
 begin
+  // the thread uses everything below
+  StopThread();
+
   av_frame_free(@fAVFrame);
-  av_frame_free(@fFrame.Frame);
-  if assigned(fFrame.Converted) then
-    av_freep(@fFrame.Converted^.data[0]);
-  av_frame_free(@fFrame.Converted);
+  FreeVideoFrame(fFrame);
+  FreeVideoFrame(fShown);
+  for I := 0 to High(fQueue) do
+    FreeVideoFrame(fQueue[I]);
+  fQueueCount := 0;
 
   CloseCodec();
 
@@ -675,22 +785,31 @@ begin
   fOpened := false;
 end;
 
-function TVideoDecoder.GetWidth(): integer;
+procedure TVideoDecoder.Seek(Time: real);
+var
+  I: integer;
 begin
-  Result := fCodecContext^.width;
-end;
-
-function TVideoDecoder.GetHeight(): integer;
-begin
-  Result := fCodecContext^.height;
+  SDL_LockMutex(fLock);
+  Inc(fGeneration);
+  fSeekRequest := true;
+  fSeekRequestTime := Time;
+  fTargetTime := Time;
+  fStreamEnded := false;
+  // the queued frames are from before the seek
+  for I := 0 to fQueueCount - 1 do
+    av_frame_unref(fQueue[(fQueueStart + I) mod VIDEO_QUEUE_SIZE].Frame);
+  fQueueCount := 0;
+  SDL_CondSignal(fWakeUp);
+  SDL_UnlockMutex(fLock);
 end;
 
 {**
- * Seeks to the first keyframe at or before Time.
+ * Seeks the stream to the first keyframe at or before Time. Frames before
+ * Time are dropped (DropLateFrame).
  * FrameTime is set to Time, even if the keyframe is earlier. It is updated
  * by the next DecodeFrame.
  *}
-procedure TVideoDecoder.Seek(Time: real);
+procedure TVideoDecoder.SeekStream(Time: real);
 var
   SeekFlags: integer;
 begin
@@ -703,12 +822,14 @@ begin
   // The picture might be gray or green until the next keyframe occurs.
   // Instead seek the first keyframe smaller than the requested time
   // (AVSEEK_FLAG_BACKWARD). As this can be some seconds earlier than the
-  // requested time, let the sync in GetFrame() do its job.
+  // requested time, the frames before Time are dropped.
   SeekFlags := AVSEEK_FLAG_BACKWARD;
 
   fFrameTime := Time;
   fNextFrameTime := Time;
   fSeekTime := Time;
+  fCatchUpTime := Time;
+  fLateDrops := 0;
   fEOF := false;
 
   if (av_seek_frame(fFormatContext,
@@ -716,7 +837,7 @@ begin
      Round(Time / av_q2d(fStream^.time_base)),
      SeekFlags) < 0) then
   begin
-      Log.LogError('av_seek_frame() failed', 'TVideoDecoder.Seek');
+      Log.LogError('av_seek_frame() failed', 'TVideoDecoder.SeekStream');
       Exit;
   end;
 
@@ -760,9 +881,11 @@ var
   dts: int64;
   fileSize: int64;
   urlError: integer;
+  ErrorCount: integer;
 begin
   Result := false;
   FrameFinished := 0;
+  ErrorCount := 0;
   AVPacket := nil;
 
   if fEOF or not fOpened then
@@ -787,7 +910,18 @@ begin
       Exit;
     end;
     if errnum <> AVERROR(EAGAIN) then
+    begin
+      // a broken stream can return errors forever
+      Inc(ErrorCount);
+      if (ErrorCount >= MAX_DECODE_ERRORS) then
+      begin
+        Log.LogError('Video decoding error: ' + FFmpegCore.GetErrorString(errnum), 'TVideoDecoder.DecodeFrame');
+        fEOF := true;
+        av_packet_free(@AVPacket);
+        Exit;
+      end;
       Continue;
+    end;
 
     if (AVPacket = nil) then
       AVPacket := av_packet_alloc();
@@ -1001,9 +1135,126 @@ begin
   Result := true;
 end;
 
+// True if the decoded frame is not worth preparing: it is before the time
+// of the last seek, or its time is over already. Late frames are only dropped
+// MAX_LATE_DROPS times in a row, so a too slow computer still shows a moving
+// picture.
+function TVideoDecoder.DropLateFrame(TargetTime: extended): boolean;
+begin
+  if (fFrameTime < fCatchUpTime - fFrameDuration / 2) then
+    Exit(true);
+  Result := (fFrameTime + fFrameDuration < TargetTime) and (fLateDrops < MAX_LATE_DROPS);
+  if Result then
+    Inc(fLateDrops)
+  else
+    fLateDrops := 0;
+end;
+
+// The decode thread: prepares frames until the queue is full, then waits for
+// a free slot, a seek or the stop request. FFmpeg is only used without the
+// lock, so an exception there can't leave the lock held.
+procedure TVideoDecoder.Run();
+var
+  Seeking: boolean;
+  SeekTime: real;
+  TargetTime: extended;
+  Generation: integer;
+  Decoded, Keep: boolean;
+  Slot: integer;
+  Tmp: TVideoFrame;
+begin
+  SDL_LockMutex(fLock);
+  while not fStopRequest do
+  begin
+    if not fSeekRequest and (fStreamEnded or (fQueueCount = VIDEO_QUEUE_SIZE)) then
+    begin
+      SDL_CondWait(fWakeUp, fLock);
+      Continue;
+    end;
+    Seeking := fSeekRequest;
+    SeekTime := fSeekRequestTime;
+    fSeekRequest := false;
+    Generation := fGeneration;
+    TargetTime := fTargetTime;
+    SDL_UnlockMutex(fLock);
+
+    Decoded := false;
+    Keep := false;
+    try
+      if Seeking then
+        SeekStream(SeekTime);
+      Decoded := DecodeFrame();
+      Keep := Decoded and not DropLateFrame(TargetTime) and PrepareFrame();
+      fFrame.Time := fFrameTime;
+    except
+      on E: Exception do
+      begin
+        Log.LogError('Video decoding stopped: ' + E.Message, 'TVideoDecoder.Run');
+        fOpened := false;
+        Decoded := false;
+        Keep := false;
+      end;
+    end;
+
+    SDL_LockMutex(fLock);
+    // results of a seek that was overtaken by another one are discarded
+    if (Generation = fGeneration) and not fSeekRequest then
+    begin
+      if Keep then
+      begin
+        Slot := (fQueueStart + fQueueCount) mod VIDEO_QUEUE_SIZE;
+        Tmp := fQueue[Slot];
+        fQueue[Slot] := fFrame;
+        fFrame := Tmp;
+        Inc(fQueueCount);
+      end
+      else if not Decoded then
+      begin
+        fStreamEnded := true;
+        fFailed := not fOpened;
+      end;
+    end;
+    av_frame_unref(fFrame.Frame);
+  end;
+  SDL_UnlockMutex(fLock);
+end;
+
+function TVideoDecoder.TakeFrame(Time: extended; TakeEarly: boolean; out Dropped: integer;
+                                 out Ended, Failed: boolean): boolean;
+var
+  Tmp: TVideoFrame;
+begin
+  Dropped := 0;
+  SDL_LockMutex(fLock);
+  fTargetTime := Time;
+  // skip due frames if the next one is due as well
+  while (fQueueCount >= 2) and (fQueue[(fQueueStart + 1) mod VIDEO_QUEUE_SIZE].Time <= Time) do
+  begin
+    av_frame_unref(fQueue[fQueueStart].Frame);
+    fQueueStart := (fQueueStart + 1) mod VIDEO_QUEUE_SIZE;
+    Dec(fQueueCount);
+    Inc(Dropped);
+  end;
+  Result := (fQueueCount > 0) and (TakeEarly or (fQueue[fQueueStart].Time <= Time));
+  if Result then
+  begin
+    // the shown frame takes the slot, so every slot keeps its own buffers
+    Tmp := fShown;
+    fShown := fQueue[fQueueStart];
+    fQueue[fQueueStart] := Tmp;
+    fQueueStart := (fQueueStart + 1) mod VIDEO_QUEUE_SIZE;
+    Dec(fQueueCount);
+  end;
+  if Result or (Dropped > 0) then
+    SDL_CondSignal(fWakeUp);
+  Ended := fStreamEnded and (fQueueCount = 0);
+  Failed := fFailed;
+  SDL_UnlockMutex(fLock);
+end;
+
 procedure TVideoDecoder.ReleaseFrame();
 begin
-  av_frame_unref(fFrame.Frame);
+  av_frame_unref(fShown.Frame);
 end;
 
 procedure FinalizeVideoDecoding();

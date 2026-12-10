@@ -120,7 +120,6 @@ type
     fLoopTime: extended;  //**< start time of the current loop
 
     procedure Reset();
-    function DecodeFrame(): boolean;
     procedure ShowFrame();
 
     procedure GetVideoRect(var ScreenRect, TexRect: TRectCoords);
@@ -302,7 +301,8 @@ begin
   if not fYUVOutput then
     fFrameTex := Renderer.CreateTexture(nil, PATH_NONE, fTexWidth, fTexHeight, VIDEO_TEXTURE_TYP, false);
 
-  if not fDecoder.SetOutput(fYUVOutput, fScaledWidth, fScaledHeight, PIXEL_FMT_FFMPEG) then
+  if not fDecoder.SetOutput(fYUVOutput, fScaledWidth, fScaledHeight, PIXEL_FMT_FFMPEG) or
+     not fDecoder.Start() then
   begin
     Close();
     Exit;
@@ -349,25 +349,11 @@ begin
   fOpened := False;
 end;
 
-// Decodes the next frame and takes over its time
-function TVideo_FFmpeg.DecodeFrame(): boolean;
-begin
-  Result := fDecoder.DecodeFrame();
-  if Result then
-    fFrameTime := fDecoder.FrameTime
-  else if not fDecoder.Opened then
-    fOpened := false; // the decoder failed for good
-end;
-
 procedure TVideo_FFmpeg.GetFrame(Time: Extended);
 var
   CurrentTime: Extended;
-  TimeDiff: Extended;
-  DropFrameCount: Integer;
-  i: Integer;
-  Success: boolean;
-const
-  SKIP_FRAME_DIFF = 0.010; // start skipping if we are >= 10ms too late
+  Dropped: integer;
+  Ended, Failed: boolean;
 begin
   if not fOpened then
     Exit;
@@ -375,89 +361,29 @@ begin
   if fPaused then
     Exit;
 
-  {*
-   * Synchronization - begin
-   *}
-
   // requested stream position (relative to the last loop's start)
   if (fLoop) then
     CurrentTime := Time - fLoopTime
   else
     CurrentTime := Time;
 
-  // check if current texture still contains the active frame
-  if (fFrameTexValid) then
+  // take the newest frame that is due, or any frame if the texture has none yet
+  if not fDecoder.TakeFrame(CurrentTime, not fFrameTexValid, Dropped, Ended, Failed) then
   begin
-    // time since the last frame was returned
-    TimeDiff := CurrentTime - fFrameTime;
-
-    {$IFDEF DebugDisplay}
-    DebugWriteln('Time:      '+inttostr(floor(Time*1000)) + sLineBreak +
-                 'VideoTime: '+inttostr(floor(fFrameTime*1000)) + sLineBreak +
-                 'TimeBase:  '+inttostr(floor(fFrameDuration*1000)) + sLineBreak +
-                 'TimeDiff:  '+inttostr(floor(TimeDifference*1000)));
+    {$ifdef DebugFrames}
+    // frame delay debug display
+    GoldenRec.Spawn(200,15,1,16,0,-1,ColoredStar,$00ff00);
     {$endif}
 
-    // check if time has reached the next frame
-    if (TimeDiff < fFrameDuration) then
+    if Failed then
     begin
-      {$ifdef DebugFrames}
-      // frame delay debug display
-      GoldenRec.Spawn(200,15,1,16,0,-1,ColoredStar,$00ff00);
-      {$endif}
-
-      {$IFDEF DebugDisplay}
-      DebugWriteln('not getting new frame' + sLineBreak +
-          'Time:      '+inttostr(floor(Time*1000)) + sLineBreak +
-          'VideoTime: '+inttostr(floor(fFrameTime*1000)) + sLineBreak +
-          'TimeBase:  '+inttostr(floor(fFrameDuration*1000)) + sLineBreak +
-          'TimeDiff:  '+inttostr(floor(TimeDifference*1000)));
-      {$endif}
-
-      // we do not need a new frame now
+      fOpened := false;
       Exit;
     end;
-  end;
 
-  {$IFDEF VideoBenchmark}
-  Log.BenchmarkStart(15);
-  {$ENDIF}
-
-  // fetch new frame (updates fFrameTime)
-  Success := DecodeFrame();
-  TimeDiff := CurrentTime - fFrameTime;
-
-  // check if we have to skip frames
-  // Either if we are one frame behind or if the skip threshold has been reached.
-  // Do not skip if the difference is less than fFrameDuration as there is no next frame.
-  // Note: We assume that fFrameDuration is the length of one frame.
-  if (TimeDiff >= Max(fFrameDuration, SKIP_FRAME_DIFF)) then
-  begin
-    {$IFDEF DebugFrames}
-    //frame drop debug display
-    GoldenRec.Spawn(200,55,1,16,0,-1,ColoredStar,$ff0000);
-    {$ENDIF}
-    {$IFDEF DebugDisplay}
-    DebugWriteln('skipping frames' + sLineBreak +
-        'TimeBase:  '+inttostr(floor(fFrameDuration*1000)) + sLineBreak +
-        'TimeDiff:  '+inttostr(floor(TimeDifference*1000)));
-    {$endif}
-
-    // update video-time
-    DropFrameCount := Trunc(TimeDiff / fFrameDuration);
-    fFrameTime := fFrameTime + DropFrameCount*fFrameDuration;
-
-    // skip frames
-    for i := 1 to DropFrameCount do
-      Success := DecodeFrame();
-  end;
-
-  // check if we got an EOF or error
-  if (not Success) then
-  begin
-    if fLoop then
+    // at the end, a looping video starts again when its last frame's time is over
+    if Ended and fLoop and (CurrentTime >= fFrameTime + fFrameDuration) then
     begin
-      // we have to loop, so rewind
       SetPosition(0);
       // record the start-time of the current loop, so we can
       // determine the position in the stream (fFrameTime-fLoopTime) later.
@@ -466,9 +392,11 @@ begin
     Exit;
   end;
 
-  {*
-   * Synchronization - end
-   *}
+  {$IFDEF DebugFrames}
+  //frame drop debug display
+  if (Dropped > 0) then
+    GoldenRec.Spawn(200,55,1,16,0,-1,ColoredStar,$ff0000);
+  {$ENDIF}
 
   // TODO: support for pan&scan
   //if (fAVFrame.pan_scan <> nil) then
@@ -476,11 +404,7 @@ begin
   //  Writeln(Format('PanScan: %d/%d', [fAVFrame.pan_scan.width, fAVFrame.pan_scan.height]));
   //end;
 
-  if not fDecoder.PrepareFrame() then
-    Exit;
-
   {$IFDEF VideoBenchmark}
-  Log.BenchmarkEnd(15);
   Log.BenchmarkStart(16);
   {$ENDIF}
 
@@ -493,7 +417,6 @@ begin
 
   {$IFDEF VideoBenchmark}
   Log.BenchmarkEnd(16);
-  Log.LogBenchmark('FFmpeg', 15);
   Log.LogBenchmark('Texture', 16);
   {$ENDIF}
 end;
@@ -505,6 +428,7 @@ var
   F: PAVFrame;
 begin
   Frame := fDecoder.Frame;
+  fFrameTime := Frame.Time;
   if Frame.UseConverted then
     F := Frame.Converted
   else
