@@ -136,7 +136,6 @@ type
       procedure Clear(cBPM: real = 0);
 
       function GetUpperLine(): TLyricLine;
-      function GetLowerLine(): TLyricLine;
       procedure UpdateLineMetrics() overload;
 
       function GetUpperLineIndex(): integer;
@@ -253,8 +252,6 @@ end;
  * player icons, a ball for the ball effect and the lyric indicator.
  *}
 procedure TLyricEngine.LoadTextures;
-var
-  I: Integer;
 begin
 
   // ball for current word hover in ball effect
@@ -747,14 +744,6 @@ end;
 function TLyricEngine.GetUpperLine(): TLyricLine;
 begin
   Result := UpperLine;
-end;
-
-{**
- * @returns a reference to the lower line
- *}
-function TLyricEngine.GetLowerLine(): TLyricLine;
-begin
-  Result := LowerLine;
 end;
 
 {**

@@ -53,7 +53,6 @@ type
   TPlayerNote = record
     Start:    integer;
     Duration: integer;
-    Detect:   real;    // accurate place, detected in the note
     Tone:     real;
     Perfect:  boolean; // true if the note matches the original one, light the star
     Hit:      boolean; // true if the note hits the line
@@ -232,16 +231,6 @@ begin
   _ScoreLineInt := 0;
   _ScoreGoldenInt := 0;
   _ScoreTotalInt := 0;
-end;
-
-function GetTimeForBeats(BPM, Beats: real): real;
-begin
-  Result := 60 / BPM * Beats;
-end;
-
-function GetBeats(BPM, msTime: real): real;
-begin
-  Result := BPM * msTime / 60;
 end;
 
 function GetMidBeat(Time: real): real;
@@ -629,7 +618,6 @@ begin
                 Start    := ActualBeat;
                 Duration := 1;
                 Tone     := ActualTone; // Tone || ToneAbs
-                //Detect := LyricsState.MidBeat; // Not used!
                 Hit      := NoteHit; // half note patch
                 NoteType := CurrentNoteType;
               end;

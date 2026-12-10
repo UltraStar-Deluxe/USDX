@@ -157,6 +157,11 @@ AC_ARG_ENABLE(debug,
   [test $enableval = "yes" && ENABLE_DEBUG="yes"], [])
 AC_SUBST(ENABLE_DEBUG)
 
+AC_ARG_ENABLE(flatpak,
+  [AS_HELP_STRING([--enable-flatpak], [Enable functionality needed to build a flatpak (Linux only)])],
+  [test $enableval = "yes" && ENABLE_FLATPAK="yes"], []
+)
+
 # -----------------------------------------
 # check for compilers
 # -----------------------------------------
@@ -213,6 +218,15 @@ if test x$FPC_PLATFORM = xdarwin; then
     
     AC_SUBST([MACOS_PACKAGING])
     AC_SUBST([MACOS_PACKAGING_LIBDIR])
+fi
+
+if [[ "x$ENABLE_FLATPAK" == "xyes" ]]; then
+  if [[ "x$FPC_PLATFORM" != "xlinux" ]]; then
+    AC_MSG_ERROR([--enable-flatpak option is only available on Linux])
+  fi
+  AC_SUBST(FLATPAK, 1)
+else
+  AC_SUBST(FLATPAK, 0)
 fi
 
 # -----------------------------------------
