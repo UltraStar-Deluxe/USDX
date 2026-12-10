@@ -178,6 +178,7 @@ type
 
      procedure GetFrame(Time: Extended);
      procedure Draw();
+     function HasFrame(): boolean;
   end;
 
   TVideoPlayback_FFmpeg = class( TInterfacedObject, IVideoPlayback )
@@ -603,6 +604,11 @@ begin
   {$IF Defined(Info) or Defined(DebugFrames)}
   ShowDebugInfo();
   {$IFEND}
+end;
+
+function TVideo_FFmpeg.HasFrame(): boolean;
+begin
+  Result := fOpened and fHasFrame;
 end;
 
 procedure TVideo_FFmpeg.ShowDebugInfo();
