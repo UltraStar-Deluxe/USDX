@@ -4549,6 +4549,7 @@ procedure TScreenSong.StartMedley(NumSongs: integer; MinSource: TMedleySource);
       end;
     end;
     Result:=skipped;
+  end;
   function GetMedleyCandidateSongs(MinS: TMedleySource): TVisArr;
   var
     I: integer;
