@@ -92,6 +92,11 @@ const
 
   BUFFER_ALIGN = 32;
 
+  // AVPixelFormat values (stable in all FFmpeg versions)
+  PIX_FMT_YUV420P  = 0;
+  PIX_FMT_YUVJ420P = 12; // full range
+  PIX_FMT_NV12     = 23;
+
 type
   IVideo_FFmpeg = interface (IVideo)
   ['{E640E130-C8C0-4399-AF02-67A3569313AB}']
@@ -117,6 +122,10 @@ type
     fAVFrameSW:   PAVFrame; // frame copied from GPU memory (hardware decoding only)
     fHWPixFmt:    integer;  // pixel format of hardware decoded frames, -1 if not used
     fSwsSrcFormat: integer; // source pixel format of fSwScaleContext
+    fYUVOutput:   boolean;  // fFrameTex takes YUV frames, the GPU converts them to RGB
+    fAVFrameYUV:  PAVFrame; // frame converted to YUV420P (YUV output of other formats only)
+    fTransferFmt: integer;  // format to ask for when copying hardware frames, -1 for their own format
+    fHWLogged:    boolean;  // "Hardware decoding active" was logged
     fSoftwareCodec: PAVCodec; // decoder to switch to if fCodec can only decode with hardware and that fails
     fHWFailed:    boolean;  // set by SelectFormat when FFmpeg could not use the hardware decoder
     fSeekTime:    real;     // position of the last seek, decoding restarts there after a decoder switch
@@ -151,6 +160,7 @@ type
     function OpenCodec(Codec: PAVCodec; UseHW: boolean): integer;
     function SwitchToSoftwareDecoder(): boolean;
     function DecodeFrame(): boolean;
+    function UploadYUVFrame(Frame: PAVFrame): boolean;
     procedure SynchronizeTime(Frame: PAVFrame; pts: double);
 
     procedure GetVideoRect(var ScreenRect, TexRect: TRectCoords);
@@ -228,6 +238,22 @@ var
   FFmpegCore: TMediaCore_FFmpeg;
   PreferredCodecs: array of PAVCodec;
   PreferredCodecsParsed: boolean = false;
+
+// Call after sws_scale
+procedure ClearMMXState();
+begin
+  {$IF LIBSWSCALE_VERSION < 8003000}
+  {$IF DEFINED(CPUX86_64) or DEFINED(CPUX86)}
+  // Unscaled conversion with libswscale lacked the emms instruction.
+  // With FFmpeg 7.1 these mmx(ext) implementations have been removed.
+  // I assume you won't run this game on an x86 system that does not yet support mmx.
+  asm
+    emms
+  end ['st(0)','st(1)','st(2)','st(3)','st(4)','st(5)','st(6)','st(7)',
+       'mm0','mm1','mm2','mm3','mm4','mm5','mm6','mm7'];
+  {$ENDIF}
+  {$ENDIF}
+end;
 
 function IsSupportedScalingInput(Fmt: TAVPixelFormat): boolean;
 begin
@@ -595,16 +621,36 @@ begin
     end;
   end;
   FreeAndNil(fFrameTex);
-  fFrameTex := Renderer.CreateTexture(nil, PATH_NONE, fTexWidth, fTexHeight, VIDEO_TEXTURE_TYP, false);
+  // let the GPU convert YUV to RGB if possible (not if the video had to be scaled down)
+  if (fScaledWidth = cardinal(fCodecContext^.width)) and (fScaledHeight = cardinal(fCodecContext^.height)) then
+    fFrameTex := Renderer.CreateYUVTexture(fCodecContext^.width, fCodecContext^.height);
+  fYUVOutput := (fFrameTex <> nil);
+  if fYUVOutput then
+    fTransferFmt := PIX_FMT_NV12
+  else
+  begin
+    fFrameTex := Renderer.CreateTexture(nil, PATH_NONE, fTexWidth, fTexHeight, VIDEO_TEXTURE_TYP, false);
+    // much faster to convert to RGB than NV12
+    fTransferFmt := PIX_FMT_YUV420P;
+  end;
 
   // allocate space for decoded frame and rgb frame
   fAVFrame := av_frame_alloc();
   fAVFrameRGB := av_frame_alloc();
   fAVFrameSW := av_frame_alloc();
-  if ((fAVFrame = nil) or (fAVFrameRGB = nil) or (fAVFrameSW = nil)) then
+  fAVFrameYUV := av_frame_alloc();
+  if ((fAVFrame = nil) or (fAVFrameRGB = nil) or (fAVFrameSW = nil) or (fAVFrameYUV = nil)) then
   begin
     Log.LogError('Failed to allocate buffers', 'TVideoPlayback_ffmpeg.Open');
     Close();
+    Exit;
+  end;
+
+  // the YUV output creates its buffer and scaler only when needed (UploadYUVFrame)
+  if fYUVOutput then
+  begin
+    fOpened := true;
+    Result := true;
     Exit;
   end;
 
@@ -655,6 +701,7 @@ begin
   fCodecContext^.get_format := @SelectFormat;
   // hardware decoded frames are copied back to RAM in GetFrame()
   fHWFailed := false;
+  fHWLogged := false;
   fHWPixFmt := -1;
   if UseHW then
     fHWPixFmt := AttachHWDevice(fCodecContext, fCodec)
@@ -768,6 +815,9 @@ begin
   av_freep(@fAVFrameRGB);
   av_frame_free(@fAVFrame);
   av_frame_free(@fAVFrameSW);
+  if assigned(fAVFrameYUV) then
+    av_freep(@fAVFrameYUV^.data[0]);
+  av_frame_free(@fAVFrameYUV);
 
   if (fCodecContext <> nil) then
   begin
@@ -1067,13 +1117,38 @@ begin
   if (fHWPixFmt >= 0) then
   begin
     av_frame_unref(fAVFrameSW);
-    errnum := av_hwframe_transfer_data(fAVFrameSW, fAVFrame, 0);
+    // ask for a format that is fast to display, the driver may not support it
+    errnum := -1;
+    if (fTransferFmt >= 0) then
+    begin
+      fAVFrameSW^.format := fTransferFmt;
+      errnum := av_hwframe_transfer_data(fAVFrameSW, fAVFrame, 0);
+      if (errnum < 0) then
+      begin
+        fTransferFmt := -1; // use the frame's own format from now on
+        av_frame_unref(fAVFrameSW);
+      end;
+    end;
+    if (errnum < 0) then
+      errnum := av_hwframe_transfer_data(fAVFrameSW, fAVFrame, 0);
+    if (errnum >= 0) and not fHWLogged then
+    begin
+      Log.LogInfo('Hardware decoding active', 'TVideoPlayback_ffmpeg.GetFrame');
+      fHWLogged := true;
+    end;
     if (errnum < 0) then
     begin
       Log.LogError('Failed to copy hardware frame: ' + FFmpegCore.GetErrorString(errnum), 'TVideoPlayback_ffmpeg.GetFrame');
       Exit;
     end;
     SrcFrame := fAVFrameSW;
+  end;
+
+  if fYUVOutput then
+  begin
+    if UploadYUVFrame(SrcFrame) then
+      fFrameTexValid := true;
+    Exit;
   end;
 
   // hardware decoded frames have a different format (e.g. NV12, P010) than
@@ -1089,9 +1164,7 @@ begin
         PIXEL_FMT_FFMPEG,
         SWS_FAST_BILINEAR, nil, nil, nil);
     if (fSwScaleContext = nil) then
-      Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.GetFrame')
-    else if (SrcFrame = fAVFrameSW) then
-      Log.LogInfo('Hardware decoding active', 'TVideoPlayback_ffmpeg.GetFrame');
+      Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.GetFrame');
   end;
   if (fSwScaleContext = nil) then
     Exit;
@@ -1105,18 +1178,7 @@ begin
   except
     ;
   end;
-
-  {$IF LIBSWSCALE_VERSION < 8003000}
-  {$IF DEFINED(CPUX86_64) or DEFINED(CPUX86)}
-  // Unscaled conversion with libswscale lacked the emms instruction.
-  // With FFmpeg 7.1 these mmx(ext) implementations have been removed.
-  // I assume you won't run this game on an x86 system that does not yet support mmx.
-  asm
-    emms
-  end ['st(0)','st(1)','st(2)','st(3)','st(4)','st(5)','st(6)','st(7)',
-       'mm0','mm1','mm2','mm3','mm4','mm5','mm6','mm7'];
-  {$ENDIF}
-  {$ENDIF}
+  ClearMMXState();
 
   if (errnum < 0) then
   begin
@@ -1143,6 +1205,63 @@ begin
   Log.LogBenchmark('FFmpeg', 15);
   Log.LogBenchmark('Texture', 16);
   {$ENDIF}
+end;
+
+// Uploads a frame to the YUV texture. YUV420P and NV12 frames are uploaded as
+// they are, other formats (e.g. 10 bit, 4:2:2, 4:4:4) are converted to YUV420P.
+function TVideo_FFmpeg.UploadYUVFrame(Frame: PAVFrame): boolean;
+var
+  Fmt: integer;
+  BT709: boolean;
+  errnum: integer;
+begin
+  Result := false;
+  // like mpv: no colour space information, so guess from the size
+  BT709 := (fCodecContext^.width >= 1280) or (fCodecContext^.height > 576);
+  Fmt := Frame^.format;
+
+  if (Fmt = PIX_FMT_NV12) then
+  begin
+    Renderer.UpdateYUVTexture(fFrameTex, [Frame^.data[0], Frame^.data[1], nil],
+                              [Frame^.linesize[0], Frame^.linesize[1], 0], true, BT709, false);
+    Exit(true);
+  end;
+
+  if (Fmt <> PIX_FMT_YUV420P) and (Fmt <> PIX_FMT_YUVJ420P) then
+  begin
+    if (Fmt <> fSwsSrcFormat) then
+    begin
+      sws_freeContext(fSwScaleContext);
+      fSwsSrcFormat := Fmt;
+      fSwScaleContext := sws_getContext(
+          fCodecContext^.width, fCodecContext^.height, TAVPixelFormat(Fmt),
+          fCodecContext^.width, fCodecContext^.height, AV_PIX_FMT_YUV420P,
+          SWS_FAST_BILINEAR, nil, nil, nil);
+      if (fSwScaleContext = nil) then
+        Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.UploadYUVFrame');
+      if (fAVFrameYUV^.data[0] = nil) then
+      begin
+        errnum := av_image_alloc(@fAVFrameYUV^.data[0], @fAVFrameYUV^.linesize[0],
+                                 (fCodecContext^.width + BUFFER_ALIGN - 1) and -BUFFER_ALIGN, fCodecContext^.height,
+                                 AV_PIX_FMT_YUV420P, BUFFER_ALIGN);
+        if (errnum < 0) then
+          Log.LogError('av_image_alloc failed: ' + FFmpegCore.GetErrorString(errnum), 'TVideoPlayback_ffmpeg.UploadYUVFrame');
+      end;
+    end;
+    if (fSwScaleContext = nil) or (fAVFrameYUV^.data[0] = nil) then
+      Exit;
+    errnum := sws_scale(fSwScaleContext, @Frame^.data, @Frame^.linesize, 0, fCodecContext^.height,
+                        @fAVFrameYUV^.data, @fAVFrameYUV^.linesize);
+    ClearMMXState();
+    if (errnum < 0) then
+      Exit;
+    Frame := fAVFrameYUV;
+  end;
+
+  Renderer.UpdateYUVTexture(fFrameTex, [Frame^.data[0], Frame^.data[1], Frame^.data[2]],
+                            [Frame^.linesize[0], Frame^.linesize[1], Frame^.linesize[2]],
+                            false, BT709, Fmt = PIX_FMT_YUVJ420P);
+  Result := true;
 end;
 
 procedure TVideo_FFmpeg.GetVideoRect(var ScreenRect, TexRect: TRectCoords);

@@ -278,6 +278,13 @@ type
       // Data should be in RGB format (no alpha)
       function CreateTexture(Data: PChar; const Name: IPath; Width, Height: word; Typ: TTextureType; UseMipmaps: boolean = true): TTexture;
       function CreateEmptyTexture(const Identifier: IPath): TTexture; virtual; abstract;
+
+      // Textures for video frames in YUV 4:2:0 format, converted to RGB by the GPU.
+      // CreateYUVTexture returns nil if the renderer can't do that.
+      function CreateYUVTexture(W, H: integer): TTexture; virtual;
+      // Planes: Y, U, V (or Y, interleaved UV if NV12). Strides in bytes.
+      procedure UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
+                                 NV12, BT709, FullRange: boolean); virtual;
       procedure UnloadTexture(const Name: IPath; Typ: TTextureType); overload;
       procedure UnloadTexture(const Name: IPath; Typ: TTextureType; Col: cardinal); overload;
 
@@ -493,6 +500,16 @@ end;
 function TRenderer.CreateTexture(Data: PChar; const Name: IPath; Width, Height: word; Typ: TTextureType; UseMipmaps: boolean): TTexture;
 begin
   Result := LoadTexture(PByte(Data), Width, Height, Name, Typ, UseMipmaps);
+end;
+
+function TRenderer.CreateYUVTexture(W, H: integer): TTexture;
+begin
+  Result := nil;
+end;
+
+procedure TRenderer.UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
+                                     NV12, BT709, FullRange: boolean);
+begin
 end;
 
 procedure TRenderer.UnloadTexture(const Name: IPath; Typ: TTextureType);
