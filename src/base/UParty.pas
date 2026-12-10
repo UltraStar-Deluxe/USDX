@@ -759,7 +759,7 @@ begin
     ScreenSong.PartyMedleySelection := false;
     ScreenSong.MakeMedley := false;
     if ScreenSong.Mode = smMedley then
-      ScreenSong.Mode := smPartyClassic;
+      ScreenSong.Mode := ScreenSong.PartyMode;
   end;
 
   Result := CurRound;
@@ -835,7 +835,7 @@ begin
   else if (CurRound >= 0) then
   begin
     if bPartyGame and (ScreenSong.Mode = smMedley) then
-      ScreenSong.Mode := smPartyClassic;
+      ScreenSong.Mode := ScreenSong.PartyMode;
     ScreenSong.PartyMedleySelection := false;
     ScreenSong.MakeMedley := false;
 

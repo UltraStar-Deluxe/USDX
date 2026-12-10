@@ -377,6 +377,7 @@ begin
     Exit;
 
   ScreenSong.Mode := smPartyClassic;
+  ScreenSong.PartyMode := ScreenSong.Mode;
 
   AudioPlayback.PlaySound(SoundLib.Start);
   //Go to Player Screen
@@ -389,6 +390,7 @@ begin
     Exit;
 
   ScreenSong.Mode := smPartyFree;
+  ScreenSong.PartyMode := ScreenSong.Mode;
   AudioPlayback.PlaySound(SoundLib.Start);
   FadeTo(@ScreenPartyPlayer);
 end;
@@ -399,6 +401,7 @@ begin
     Exit;
 
   ScreenSong.Mode := smPartyTournament;
+  ScreenSong.PartyMode := ScreenSong.Mode;
   AudioPlayback.PlaySound(SoundLib.Start);
   FadeTo(@ScreenPartyTournamentPlayer);
 end;

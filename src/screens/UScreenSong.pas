@@ -152,6 +152,7 @@ type
 
       //Party Mod
       Mode: TSingMode;
+      PartyMode: TSingMode; // Selected mode to restore after a medley round.
 
       //party Statics (Joker)
       StaticTeam1Joker1: cardinal;
