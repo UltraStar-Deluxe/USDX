@@ -51,7 +51,6 @@ uses
   avutil,
   UMediaCore_FFmpeg,
   UVideoDecoder,
-  UCommon,
   ULog,
   UMusic,
   UGraphicClasses,
@@ -659,10 +658,9 @@ end;
 
 {**
  * Sets the stream's position.
- * The stream is set to the first keyframe with timestamp <= Time.
- * Note that fFrameTime is set to Time no matter if the actual position seeked to is
- * at Time or the time of a preceding keyframe. fFrameTime will be updated to the
- * actual frame time when GetFrame() is called the next time.
+ * The decoder continues at the first keyframe at or before Time and skips the
+ * frames before Time. GetPosition returns Time until the first frame after the
+ * seek is shown.
  * @param Time new position in seconds
  *}
 procedure TVideo_FFmpeg.SetPosition(Time: real);
@@ -676,8 +674,6 @@ begin
   // TODO: handle fLoop-times
   //Time := Time mod VideoDuration;
 
-  // the decoder seeks to the keyframe before Time, the sync in GetFrame()
-  // skips the frames up to Time
   fFrameTime := Time;
   fFrameTexValid := false;
   fDecoder.Seek(Time);
