@@ -543,7 +543,8 @@ begin
               // half size notes patch
               NoteHit := false;
               ActualTone := CurrentSound.Tone;
-              if (ScreenSong.Mode = smNormal) or (ScreenSong.Mode = smMedley) then
+              if (ScreenSong.Mode = smNormal) or
+                ((ScreenSong.Mode = smMedley) and not Party.bPartyGame) then
                 Range := 2 - Player[PlayerIndex].Level
               else
                 Range := 2 - Ini.Difficulty;

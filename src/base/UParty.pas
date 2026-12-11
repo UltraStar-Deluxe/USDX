@@ -754,6 +754,14 @@ begin
   if (CurRound > High(Rounds)) then
     CurRound := -1; //< last round played
 
+  if CurRound = -1 then
+  begin
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+    if ScreenSong.Mode = smMedley then
+      ScreenSong.Mode := ScreenSong.PartyMode;
+  end;
+
   Result := CurRound;
 
   // some lines concerning the next round
@@ -805,8 +813,11 @@ begin
     if (P <> nil) then
     begin
       if (P.CallFunctionByName(Func, 0, 1)) then
+      begin
         // check result
-        Result := (lua_toboolean(P.LuaState, 1));
+        Result := lua_toboolean(P.LuaState, -1);
+        lua_pop(P.LuaState, 1);
+      end;
     end;
   end;
 end;
@@ -823,6 +834,11 @@ begin
     ExecuteDefault := true
   else if (CurRound >= 0) then
   begin
+    if bPartyGame and (ScreenSong.Mode = smMedley) then
+      ScreenSong.Mode := ScreenSong.PartyMode;
+    ScreenSong.PartyMedleySelection := false;
+    ScreenSong.MakeMedley := false;
+
     // we set screen song to party mode
     // plugin should not have to do this if it
     // don't want default procedure to be executed
