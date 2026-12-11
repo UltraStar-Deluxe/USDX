@@ -281,18 +281,23 @@ begin
   if (Count = 0) then
   begin
     Text[0].Text := Theme.SongJumpto.NoSongsFound;
-    if (Length(Button[0].Text[0].Text) = 0) then
+  end
+  else
+    Text[0].Text := Format(Theme.SongJumpto.SongsFound, [Count]);
+
+  if (fSearchPlaylist >= 0) then
+  begin
+    if Assigned(PlayListMan) then
+      PlayListMan.ShowPlayListContext(fSearchPlaylist, Button[0].Text[0].Text)
+    else if (Length(Button[0].Text[0].Text) = 0) then
       ScreenSong.HideCatTL
     else
       ScreenSong.ShowCatTLCustom(Format(Theme.SongJumpto.CatText, [Button[0].Text[0].Text]));
   end
+  else if (Length(Button[0].Text[0].Text) = 0) then
+    ScreenSong.HideCatTL
   else
-  begin
-    Text[0].Text := Format(Theme.SongJumpto.SongsFound, [Count]);
-
-    //Set CatTopLeftText
     ScreenSong.ShowCatTLCustom(Format(Theme.SongJumpto.CatText, [Button[0].Text[0].Text]));
-  end;
 
   //Set visSongs
   fVisSongs := Count;
