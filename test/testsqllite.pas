@@ -5,7 +5,7 @@ unit TestSQLLite;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testutils, testregistry, SQLiteTable3, unix;
+  Classes, SysUtils, fpcunit, testutils, testregistry, SQLiteTable3;
 
 type
 
@@ -51,10 +51,11 @@ end;
 
 procedure TTest_SqlLite.Test_TableExists_On_0Length_File;
 var
-  lSQL : String;
+  EmptyFile: TFileStream;
 begin
   deletefile( fFileName );
-  shell('cat /dev/null > '+fFileName);
+  EmptyFile := TFileStream.Create(fFileName, fmCreate);
+  EmptyFile.Free;
   
   if not fileexists( fFileName ) then
     Fail('0 Length file was not created... oops' );
@@ -67,7 +68,8 @@ end;
 
 procedure TTest_SqlLite.SetUp; 
 begin
-  fFileName := 'test.db';
+  fFileName := GetTempFileName(GetTempDir, 'usdx');
+  DeleteFile(fFileName);
 //  fSQLLite  := TSQLiteDatabase.Create( fFileName );
 end; 
 
@@ -75,6 +77,7 @@ end;
 procedure TTest_SqlLite.TearDown; 
 begin
   freeandnil( fSQLLite );
+  DeleteFile(fFileName);
 end; 
 
 initialization
