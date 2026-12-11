@@ -484,7 +484,12 @@ begin
     Exit;
   end;
 
-  Caption := Format(Theme.Playlist.CatText, [Playlists[Index].Name]);
+  Caption := Playlists[Index].Name;
+  if Playlists[Index].FixedOrder then
+    Caption := Caption + '  [Fixed Order: On]'
+  else
+    Caption := Caption + '  [Fixed Order: Off]';
+  Caption := Format(Theme.Playlist.CatText, [Caption]);
   if SearchText <> '' then
     Caption := Caption + ' | ' + Format(Theme.SongJumpto.CatText, [SearchText]);
 
