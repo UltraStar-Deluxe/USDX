@@ -551,20 +551,10 @@ task_usdx() {
 	make LDFLAGS="-O2 --sort-common --as-needed -z relro" INSTALL_DATADIR="../share/ultrastardx"
 	rm -rf "$OUTPUT"
 	make DESTDIR="$OUTPUT/" install
-	for i in 32 256 512 ; do
-		mkdir -p "$OUTPUT/usr/share/icons/hicolor/${i}x${i}/apps"
-		cp "$root/../../icons/ultrastardx-icon_${i}.png" "$OUTPUT/usr/share/icons/hicolor/${i}x${i}/apps/ultrastardx.png"
-	done
 	ln -s "usr/share/icons/hicolor/256x256/apps/ultrastardx.png" "$OUTPUT/.DirIcon"
-	mkdir -p "$OUTPUT/usr/share/icons/hicolor/scalable/apps"
-	cp "$root/../../icons/ultrastardx-icon.svg" "$OUTPUT/usr/share/icons/hicolor/scalable/apps/ultrastardx.svg"
 	ln -s "usr/share/icons/hicolor/scalable/apps/ultrastardx.svg" "$OUTPUT/ultrastardx.svg"
-	mkdir -p "$OUTPUT/usr/share/applications"
-	cp "$root/../ultrastardx.desktop" "$OUTPUT/usr/share/applications"
 	ln -s "usr/share/applications/ultrastardx.desktop" "$OUTPUT/"
-	mkdir -p "$OUTPUT/usr/share/metainfo"
 	appdata="$OUTPUT/usr/share/metainfo/ultrastardx.appdata.xml"
-	cp "$root/../ultrastardx.appdata.xml" "$appdata"
 	version=`git describe --tags --match='v*' || true`
 	if [ -n "$version" ] ; then
 		version=${version#v}

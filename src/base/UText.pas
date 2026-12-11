@@ -108,9 +108,6 @@ const
  * Returns either Filename if it is absolute or a path relative to FontPath.
  *}
 function FindFontFile(const IniPath: IPath; const Filename: string): IPath;
-var
-  I: integer;
-  FilePath: IPath;
 begin
   Result := IniPath.Append(Filename);
   if (not Result.IsFile) then

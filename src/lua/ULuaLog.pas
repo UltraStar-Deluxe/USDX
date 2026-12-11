@@ -38,8 +38,6 @@ uses
   ULog,
   ULua;
 
-function luaopen_Log (L: Plua_State): Integer; cdecl;
-
 function ULuaLog_LogError(L: Plua_State): Integer; cdecl;
 function ULuaLog_LogMsg(L: Plua_State): Integer; cdecl;
 function ULuaLog_BenchmarkStart(L: Plua_State): Integer; cdecl;
@@ -159,9 +157,4 @@ begin
   result:=0; // number of results
 end;
 
-function luaopen_Log (L: Plua_State): Integer; cdecl;
-begin
-    luaL_register(L,'Log',@ULuaLog_Lib_f[0]);
-    result:=1;
-end;
 end.

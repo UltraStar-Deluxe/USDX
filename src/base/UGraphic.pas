@@ -113,7 +113,6 @@ type
 
 var
   Screen:         PSDL_Window;
-  LoadingThread:  PSDL_Thread;
   Mutex:          PSDL_Mutex;
 
   CurrentWindowMode:      FullscreenModes;
@@ -284,16 +283,11 @@ const
   Skin_P1_LinesG = 0.5;
   Skin_P1_LinesB = 0.5;
 
-  Skin_P2_LinesR = 0.5; // 1 0.6 0.6
-  Skin_P2_LinesG = 0.5;
-  Skin_P2_LinesB = 0.5;
-
   Skin_P1_NotesB = 250;
   Skin_P2_NotesB = 430; // 430 / 300
 
 procedure Initialize3D (Title: string);
 procedure Finalize3D;
-procedure Reinitialize3D;
 
 procedure LoadTextures;
 procedure LoadSingScreenTextures(ForceReload: boolean = false);
@@ -305,8 +299,6 @@ procedure UnloadScreens;
 
 procedure RequestSongReload;
 procedure ReloadSongsIfRequested;
-
-function LoadingThreadFunction: integer;
 
 procedure UpdateResolution;
 procedure UpdateVideoMode;
@@ -540,7 +532,6 @@ const
 procedure Initialize3D (Title: string);
 var
   Icon: PSDL_Surface;
-  MaxTextureSize: integer;
   DisplayIndex: integer;
   DisplayMode: TSDL_DisplayMode;
 begin
@@ -658,11 +649,6 @@ begin
   UnloadFontTextures;
   Renderer.Free;
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
-end;
-
-procedure Reinitialize3D;
-begin
-  InitializeScreen;
 end;
 
 procedure InitializeScreen;
@@ -1158,12 +1144,6 @@ begin
   end
   else
     ShowScreenAfterSongReload(@ScreenMain);
-end;
-
-function LoadingThreadFunction: integer;
-begin
-  LoadScreens(USDXVersionStr);
-  Result:= 1;
 end;
 
 procedure UnloadScreens;

@@ -101,11 +101,6 @@ function NextCharUTF8(var StrPtr: PAnsiChar; out Ch: UCS4Char): boolean;
 procedure UTF8Delete(var Str: UTF8String; Index: Integer; Count: Integer);
 procedure UCS4Delete(var Str: UCS4String; Index: Integer; Count: Integer);
 
-{**
- * Checks if the string is composed of ASCII characters.
- *}
-function IsASCIIString(const str: RawByteString): boolean;
-
 {*
  * String format conversion
  *}
@@ -126,8 +121,6 @@ function LengthUTF8(const str: UTF8String): integer;
  *}
 function LengthUCS4(const str: UCS4String): integer;
 
-{** @seealso WideCompareStr *}
-function UTF8CompareStr(const S1, S2: UTF8String): integer;
 {** @seealso WideCompareText *}
 function UTF8CompareText(const S1, S2: UTF8String): integer;
 
@@ -138,8 +131,6 @@ function UTF8ContainsText(const Text, SubText: UTF8String): boolean;
 
 {** @seealso WideUpperCase *}
 function UTF8UpperCase(const str: UTF8String): UTF8String;
-{** @seealso WideCompareText *}
-function UTF8LowerCase(const str: UTF8String): UTF8String;
 
 {**
  * Converts a UCS-4 char ch to its upper-case representation.
@@ -188,8 +179,6 @@ function WideStringUpperCase(const str: WideString) : WideString; overload;
 function WideStringUpperCase(ch: WideChar): WideString; overload;
 function WideStringLowerCase(const str: WideString): WideString; overload;
 function WideStringLowerCase(ch: WideChar): WideString; overload;
-
-function WideStringReplaceChar(const text: WideString; search, rep: WideChar): WideString;
 
 (*
  * Transliterates a UTF8 string to ASCII, utilizing AnyASCII
@@ -430,22 +419,6 @@ begin
   end;
 end;
 
-function IsASCIIString(const str: RawByteString): boolean;
-var
-  I: integer;
-begin
-  for I := 1 to Length(str) do
-  begin
-    if (str[I] >= #128) then
-    begin
-      Result := false;
-      Exit;
-    end;
-  end;    
-  Result := true;
-end;
-
-
 function UTF8ToUCS4String(const str: UTF8String): UCS4String;
 begin
   Result := WideStringToUCS4String(UTF8Decode(str));
@@ -478,11 +451,6 @@ begin
     Result := 0;
 end;
 
-function UTF8CompareStr(const S1, S2: UTF8String): integer;
-begin
-  Result := WideCompareStr(UTF8Decode(S1), UTF8Decode(S2));
-end;
-
 function UTF8CompareText(const S1, S2: UTF8String): integer;
 begin
   Result := WideCompareText(UTF8Decode(S1), UTF8Decode(S2));
@@ -513,11 +481,6 @@ end;
 function UTF8UpperCase(const str: UTF8String): UTF8String;
 begin
   Result := UTF8Encode(WideStringUpperCase(UTF8Decode(str)));
-end;
-
-function UTF8LowerCase(const str: UTF8String): UTF8String;
-begin
-  Result := UTF8Encode(WideStringLowerCase(UTF8Decode(str)));
 end;
 
 function UCS4UpperCase(ch: UCS4Char): UCS4Char;
@@ -648,33 +611,6 @@ function WideStringLowerCase(const str: WideString): WideString;
 begin
   // see WideStringUpperCase
   Result := WideLowerCase(str)
-end;
-
-function WideStringReplaceChar(const text: WideString; search, rep: WideChar): WideString;
-var
-  iPos  : integer;
-//  sTemp : WideString;
-begin
-(*
-  result := text;
-  iPos   := Pos(search, result);
-  while (iPos > 0) do
-  begin
-    sTemp  := copy(result, iPos + length(search), length(result));
-    result := copy(result, 1, iPos - 1) + rep + sTEmp;
-    iPos   := Pos(search, result);
-  end;
-*)
-  result := text;
-
-  if search = rep then
-    exit;
-
-  for iPos := 1 to length(result) do
-  begin
-    if result[iPos] = search then
-      result[iPos] := rep;
-  end;
 end;
 
 function TransliterateToASCII(const str: UTF8String) : UTF8String;

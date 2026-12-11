@@ -68,7 +68,6 @@ type
                                         R, G, B: real;
                         end;
 
-      MaxScore:          word;
       
       constructor Create; override;
       destructor Destroy; override;

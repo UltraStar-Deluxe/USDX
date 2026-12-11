@@ -6,6 +6,7 @@
   <summary>Karaoke for your PC</summary>
   <description>
     <p>UltraStar Deluxe is a free open source karaoke game for your PC. It records the voice of the players and gives points if they hit the notes. Unlike the commercial alternatives, UltraStar Deluxe allows users to add their own songs.</p>
+    <p>Songs go into ~/.ultrastardx/songs/ (Flatpak: ~/.var/app/eu.usdx.UltraStarDeluxe/.ultrastardx/songs/).</p>
   </description>
   <project_license>GPL-2.0</project_license>
   <developer id="eu.usdx">
