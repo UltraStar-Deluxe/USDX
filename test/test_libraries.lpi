@@ -33,7 +33,7 @@
         <PackageName Value="FCL"/>
       </Item2>
     </RequiredPackages>
-    <Units Count="4">
+    <Units Count="3">
       <Unit0>
         <Filename Value="test_libraries.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -63,15 +63,6 @@
         <UsageCount Value="10"/>
         <Loaded Value="True"/>
       </Unit2>
-      <Unit3>
-        <Filename Value="TestSongFilter.pas"/>
-        <IsPartOfProject Value="True"/>
-        <UnitName Value="TestSongFilter"/>
-        <CursorPos X="1" Y="1"/>
-        <TopLine Value="1"/>
-        <EditorIndex Value="3"/>
-        <UsageCount Value="1"/>
-      </Unit3>
     </Units>
     <JumpHistory Count="11" HistoryIndex="10">
       <Position1>
