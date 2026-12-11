@@ -6,6 +6,7 @@ uses
   Classes,
   consoletestrunner,
   TestSQLLite,
+  TestSongFilter,
   SQLite3 in '../lib/SQLite/SQLite3.pas',
 
   SQLiteTable3 in '../lib/SQLite/SQLiteTable3.pas';

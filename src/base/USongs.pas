@@ -141,7 +141,8 @@ type
     function VisibleSongs: integer;                         // returns number of visible songs (for tabs)
     function VisibleIndex(Index: integer): integer;         // returns visible song index (skips invisible)
 
-    function SetFilter(FilterStr: UTF8String; Filter: TSongFilter): cardinal;
+    function SetFilter(FilterStr: UTF8String; Filter: TSongFilter;
+      PlaylistIndex: integer = -1): cardinal;
   end;
 
 var
@@ -1078,17 +1079,43 @@ begin
   Result := Song[Index].VisibleIndex;
 end;
 
-function TCatSongs.SetFilter(FilterStr: UTF8String; Filter: TSongFilter): cardinal;
+function TCatSongs.SetFilter(FilterStr: UTF8String; Filter: TSongFilter;
+  PlaylistIndex: integer): cardinal;
 var
   I, J:      integer;
   TmpString: UTF8String;
   WordArray: array of UTF8String;
+  PlaylistSongs: array of boolean;
+  InPlaylist: boolean;
+  PlaylistCount: integer;
 begin
+  if (PlaylistIndex >= 0) then
+  begin
+    PlaylistCount := 0;
     if Assigned(PlayListMan) then
+      PlaylistCount := Length(PlayListMan.Playlists);
+    if (PlaylistIndex >= PlaylistCount) then
     begin
-      if (Filter = fltAll) and (Trim(FilterStr) = '') then
-        PlayListMan.RestoreSongOrder;
+      Log.LogError('Cannot filter songs by an invalid playlist index');
+      Result := 0;
+      for I := 0 to High(Song) do
+        Song[I].Visible := false;
+      CatNumShow := -2;
+      ResetVisibleIndexCache;
+      Exit;
     end;
+
+    SetLength(PlaylistSongs, Length(Song));
+    for I := 0 to High(PlayListMan.Playlists[PlaylistIndex].Items) do
+    begin
+      J := PlayListMan.Playlists[PlaylistIndex].Items[I].SongID;
+      if (J >= 0) and (J <= High(Song)) and not Song[J].Main then
+        PlaylistSongs[J] := true;
+    end;
+  end
+  else if Assigned(PlayListMan) and (Filter = fltAll) and
+    (Trim(FilterStr) = '') then
+    PlayListMan.RestoreSongOrder;
 
   FilterStr := Trim(LowerCase(TransliterateToASCII(FilterStr)));
 
@@ -1115,7 +1142,10 @@ begin
 
     for I := 0 to High(Song) do
     begin
-      if not Song[i].Main then
+      InPlaylist := (PlaylistIndex < 0);
+      if (PlaylistIndex >= 0) then
+        InPlaylist := PlaylistSongs[I];
+      if not Song[i].Main and InPlaylist then
       begin
         case Filter of
           fltAll:
@@ -1154,12 +1184,26 @@ begin
   end
   else
   begin
-    for i := 0 to High(Song) do
+    if (PlaylistIndex >= 0) then
     begin
-      Song[i].Visible := (Ini.Tabs = 1) = Song[i].Main;
-      CatNumShow := -1;
+      Result := 0;
+      for I := 0 to High(Song) do
+      begin
+        Song[I].Visible := PlaylistSongs[I];
+        if Song[I].Visible then
+          Inc(Result);
+      end;
+      CatNumShow := -3;
+    end
+    else
+    begin
+      for I := 0 to High(Song) do
+      begin
+        Song[I].Visible := (Ini.Tabs = 1) = Song[I].Main;
+        CatNumShow := -1;
+      end;
+      Result := 0;
     end;
-    Result := 0;
   end;
   ResetVisibleIndexCache;
 end;
