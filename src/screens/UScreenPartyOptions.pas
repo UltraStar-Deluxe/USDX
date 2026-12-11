@@ -368,6 +368,8 @@ begin
       PlaylistMan.CurPlayList := Playlist2;
   end;
 
+  ScreenSong.PartyPlaylistMode := PlaylistMan.Mode;
+  ScreenSong.PartyPlaylistIndex := PlaylistMan.CurPlayList;
   Result := true;
 end;
 

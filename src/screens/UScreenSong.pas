@@ -104,6 +104,8 @@ type
       MakeMedley:   boolean;
       PartyMedleySelection: boolean;
       PartyMedleySongCount: integer;
+      PartyPlaylistMode: TSongMode;
+      PartyPlaylistIndex: integer;
 
       //Video Icon Mod
       VideoIcon: cardinal;
@@ -337,6 +339,7 @@ type
       function  SaveState: TSongScreenState;
       procedure RestoreState(const State: TSongScreenState);
       procedure ApplyPartyPlaylistRestriction(SongID: integer = -1);
+      function PartyPlaylistRestrictionShown: boolean;
       procedure OpenCategory(Cat: integer);
       procedure SelectSong(Target: integer);
   end;
@@ -623,6 +626,24 @@ begin
       PlaylistMan.SetPlayList(PlaylistMan.CurPlayList, SongID);
   end;
   FilterDuetsInPartyMode;
+end;
+
+function TScreenSong.PartyPlaylistRestrictionShown: boolean;
+begin
+  Result := true;
+
+  case PartyPlaylistMode of
+    smCategory:
+      if (PartyPlaylistIndex >= 0) and
+        (PartyPlaylistIndex <= High(CatSongs.Song)) and
+        CatSongs.Song[PartyPlaylistIndex].Main then
+        Result := CatSongs.CatNumShow = CatSongs.Song[PartyPlaylistIndex].OrderNum;
+    smPlaylist:
+      if (PartyPlaylistIndex >= 0) and
+        (PartyPlaylistIndex <= High(PlaylistMan.Playlists)) then
+        Result := (CatSongs.CatNumShow = -3) and
+          (PlaylistMan.CurPlayList = PartyPlaylistIndex);
+  end;
 end;
 
 procedure TScreenSong.SelectSong(Target: integer);
@@ -1266,11 +1287,26 @@ begin
           CloseMessage();
 
           if Party.bPartyGame and PartyMedleySelection and
-            (PlaylistMan.Mode in [smCategory, smPlaylist]) then
+            (PartyPlaylistMode in [smCategory, smPlaylist]) then
           begin
-            ApplyPartyPlaylistRestriction(Interaction);
-            FixSelected;
-            SetScrollRefresh;
+            if not PartyPlaylistRestrictionShown then
+            begin
+              PlaylistMan.Mode := PartyPlaylistMode;
+              PlaylistMan.CurPlayList := PartyPlaylistIndex;
+              ApplyPartyPlaylistRestriction(Interaction);
+              FixSelected;
+              SetScrollRefresh;
+              Exit;
+            end;
+
+            PartyMedleySelection := false;
+            MakeMedley := false;
+            StopMusicPreview();
+            AudioPlayback.PlaySound(SoundLib.Back);
+            if PartyMode = smPartyTournament then
+              FadeTo(@ScreenPartyTournamentRounds)
+            else
+              FadeTo(@ScreenPartyNewRound);
             Exit;
           end;
 
