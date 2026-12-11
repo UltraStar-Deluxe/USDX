@@ -235,6 +235,7 @@ begin
   if (CatSongs.CatNumShow <> -2) then
   begin
     fSearchPlaylist := -1;
+    // Save playlist context before filtering changes the view to search results.
     if (CatSongs.CatNumShow = -3) then
     begin
       if Assigned(PlayListMan) then
@@ -270,6 +271,7 @@ end;
 
 function TScreenSongJumpto.RestorePlaylistAfterSearch: boolean;
 begin
+  // Restore the playlist view from its saved index after leaving search results.
   Result := (CatSongs.CatNumShow = -2) and (fSearchPlaylist >= 0) and
     (Length(Button[0].Text[0].Text) > 0);
   if Result then

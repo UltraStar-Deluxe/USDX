@@ -120,7 +120,7 @@ type
 
     Selected:   integer; // selected song index
     Order:      integer; // order type (0=title)
-    CatNumShow: integer; // Category Number being seen
+    CatNumShow: integer; // Category index, or the default, search, or playlist view
     CatCount:   integer; // Number of Categorys
     LastVisChecked: integer; // The real index of the last song that had its VisibilityIndex updated
     LastVisIndex:   integer; // The VisibilityIndex of the last song that had this value updated
