@@ -15,7 +15,10 @@ RUN apt-get install -y --no-install-recommends \
     wget curl ca-certificates vim-common desktop-file-utils libglib2.0-dev libcairo2-dev libfuse-dev libarchive-dev libgl1-mesa-glx
 
 RUN mkdir /tmp/fpcinst \
-    && wget --progress=dot:giga -O - %%fpcpackage%% | tar xC /tmp/fpcinst --strip-components=1 \
+    && wget --progress=dot:giga -O /tmp/fpc.tar %%fpcpackage%% \
+    && echo "%%fpcsha256%%  /tmp/fpc.tar" | sha256sum -c - \
+    && tar xf /tmp/fpc.tar -C /tmp/fpcinst --strip-components=1 \
+    && rm /tmp/fpc.tar \
     && (echo /usr/local ; echo n ; echo n) | (cd /tmp/fpcinst ; ./install.sh) \
     && rm -Rf /tmp/fpcinst
 

@@ -109,7 +109,7 @@ task_projectm() {
 	cmake -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release -DENABLE_PLAYLIST=OFF
 	make $makearg
 	make install
-	ln -s /usr/lib/x86_64-linux-gnu/pkgconfig/gl.pc $PREFIX/lib/pkgconfig/opengl.pc
+	ln -s "$(pkg-config --variable=pcfiledir gl)/gl.pc" $PREFIX/lib/pkgconfig/opengl.pc
 }
 
 task_desktop_file_utils() {
@@ -152,7 +152,10 @@ task_libpng() {
 
 task_libwebp() {
 	start_build libwebp || return 0
-	./configure --prefix="$PREFIX" PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" \
+	local extra_flags=()
+	# The NEON code needs a newer GCC than Debian Jessie's GCC 4.9
+	[ "$ARCH" != "aarch64" ] || extra_flags+=(--disable-neon --disable-neon-rtcd)
+	./configure "${extra_flags[@]}" --prefix="$PREFIX" PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" \
 		--disable-static --disable-libwebpmux --disable-gl --disable-sdl \
 		--disable-png --disable-jpeg --disable-tiff --disable-gif --disable-wic
 	make $makearg
