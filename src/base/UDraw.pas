@@ -1212,7 +1212,6 @@ var
   LyricEngineDuetP2: TLyricEngine;
   I: integer;
   Difficulty: integer;
-  TrackP1, TrackP2, TrackP3, TrackP4, TrackP5, TrackP6: integer;
 const
   LineSpacingOneRow = 15;
   LineSpacingTwoRows = 15;
@@ -1240,20 +1239,11 @@ begin
   NR.WMid  := 380; //NR.Width / 2;
   NR.Mid   := 400; //NR.Left + NR.WMid;
 
-  TrackP1 := 0;
-  TrackP2 := 0;
-  TrackP3 := 0;
-  TrackP4 := 0;
-  TrackP5 := 0;
-  TrackP6 := 0;
   // FIXME: accessing ScreenSing is not that generic
   if (CurrentSong.isDuet) and (PlayersPlay <> 1) then
   begin
     LyricEngineDuetP1 := ScreenSing.LyricsDuetP1;
     LyricEngineDuetP2 := ScreenSing.LyricsDuetP2;
-    TrackP2 := 1;
-    TrackP4 := 1;
-    TrackP6 := 1;
   end
   else
     LyricEngine := ScreenSing.Lyrics;
