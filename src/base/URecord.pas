@@ -128,6 +128,7 @@ type
 
       AudioFormat:     TAudioFormatInfo; // capture format info (e.g. 44.1kHz SInt16 stereo)
       CaptureChannel:  array of TCaptureBuffer; // sound-buffer references used for mono or stereo channel's capture data
+      LastError:       UTF8String; // reason of the last failed Start(), shown to the user
 
       destructor Destroy; override;
 
@@ -191,15 +192,24 @@ type
     protected
       ScanMode: TAudioInputScanMode;
       SeenDeviceNames: array of UTF8String;
+      LastError: UTF8String;
 
       procedure PrepareDeviceScan(AScanMode: TAudioInputScanMode);
       function IsDeviceAssigned(const name: UTF8String): boolean;
+      function IsDeviceKnown(const name: UTF8String): boolean;
       function ShouldProbeDevice(const name: UTF8String): boolean;
       function UnifyDeviceName(const name: UTF8String; deviceIndex: integer): UTF8String;
     public
       function GetName: String;           virtual; abstract;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; virtual; abstract;
       function FinalizeRecord: boolean;   virtual;
+
+      function GetBackendIds(): TAudioInputBackendIds; virtual; abstract;
+      function SelectBackend(const Id: UTF8String): boolean; virtual; abstract;
+      function GetLastError(): UTF8String;
+      // devices the backend reported in the last scan, probed or not
+      function GetFoundDeviceCount(): integer;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean; virtual;
 
       procedure CaptureStart;
       procedure CaptureStop;
@@ -213,6 +223,8 @@ type
 implementation
 
 uses
+  UGraphic,
+  ULanguage,
   ULog,
   UNote;
 
@@ -686,7 +698,24 @@ var
   channelCount:   integer;
   channelIndex:   integer;
   i:              integer;
+  seedCfg:        TInputDeviceConfig;
+  newDevices:     array of integer; // DeviceList indices not in the config yet
+  usedPlayers:    array of integer;
+
+  function PlayerUsed(Player: integer): boolean;
+  var
+    j: integer;
+  begin
+    Result := false;
+    for j := 0 to High(usedPlayers) do
+      if (usedPlayers[j] = Player) then
+        Exit(true);
+  end;
+
 begin
+  newDevices := nil;
+  usedPlayers := nil;
+
   // Input devices - append detected soundcards
   for deviceIndex := 0 to High(DeviceList) do
   begin
@@ -742,7 +771,49 @@ begin
         // It is better to force the user to configure the mics himself.
         deviceCfg.ChannelToPlayerMap[channelIndex] := CHANNEL_OFF;
       end;
+
+      SetLength(newDevices, Length(newDevices)+1);
+      newDevices[High(newDevices)] := deviceIndex;
     end;
+  end;
+
+  if (Length(newDevices) = 0) then
+    Exit;
+
+  // players already on a present device of this backend
+  for deviceIndex := 0 to High(DeviceList) do
+  begin
+    deviceCfg := @Ini.InputDeviceConfig[DeviceList[deviceIndex].CfgIndex];
+    for channelIndex := 0 to High(deviceCfg.ChannelToPlayerMap) do
+    begin
+      if (deviceCfg.ChannelToPlayerMap[channelIndex] <> CHANNEL_OFF) then
+      begin
+        SetLength(usedPlayers, Length(usedPlayers)+1);
+        usedPlayers[High(usedPlayers)] := deviceCfg.ChannelToPlayerMap[channelIndex];
+      end;
+    end;
+  end;
+
+  // A new device known under another audio input backend (e.g. after
+  // switching from PortAudio to SDL) takes over its player assignment,
+  // except for players that already have a microphone here.
+  for i := 0 to High(newDevices) do
+  begin
+    deviceCfg := @Ini.InputDeviceConfig[DeviceList[newDevices[i]].CfgIndex];
+    if not Ini.FindInputDeviceConfigInOtherBackends(deviceCfg.Name, seedCfg) then
+      continue;
+    for channelIndex := 0 to Min(Length(deviceCfg.ChannelToPlayerMap), Length(seedCfg.ChannelToPlayerMap))-1 do
+    begin
+      if (seedCfg.ChannelToPlayerMap[channelIndex] = CHANNEL_OFF) or
+         PlayerUsed(seedCfg.ChannelToPlayerMap[channelIndex]) then
+        continue;
+      deviceCfg.ChannelToPlayerMap[channelIndex] := seedCfg.ChannelToPlayerMap[channelIndex];
+      SetLength(usedPlayers, Length(usedPlayers)+1);
+      usedPlayers[High(usedPlayers)] := seedCfg.ChannelToPlayerMap[channelIndex];
+    end;
+    deviceCfg.Latency := seedCfg.Latency;
+    Log.LogStatus('Took over the player assignment of "' + deviceCfg.Name +
+        '" from another audio input backend', 'UpdateInputDeviceConfig');
   end;
 end;
 
@@ -932,6 +1003,25 @@ procedure TAudioInputBase.PrepareDeviceScan(AScanMode: TAudioInputScanMode);
 begin
   ScanMode := AScanMode;
   SeenDeviceNames := nil;
+  LastError := '';
+end;
+
+function TAudioInputBase.GetLastError(): UTF8String;
+begin
+  Result := LastError;
+end;
+
+function TAudioInputBase.GetFoundDeviceCount(): integer;
+begin
+  // every enumerated input device passes UnifyDeviceName() before probing
+  Result := Length(SeenDeviceNames);
+end;
+
+function TAudioInputBase.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+begin
+  // unknown until the backend is started
+  Reason := '';
+  Result := false;
 end;
 
 function TAudioInputBase.IsDeviceAssigned(const name: UTF8String): boolean;
@@ -961,9 +1051,30 @@ begin
   end;
 end;
 
-function TAudioInputBase.ShouldProbeDevice(const name: UTF8String): boolean;
+function TAudioInputBase.IsDeviceKnown(const name: UTF8String): boolean;
+var
+  DeviceIniIndex: integer;
 begin
-  Result := (ScanMode = aimFull) or IsDeviceAssigned(name);
+  Result := false;
+  for DeviceIniIndex := 0 to High(Ini.InputDeviceConfig) do
+  begin
+    if (Ini.InputDeviceConfig[DeviceIniIndex].Name = Trim(name)) then
+    begin
+      Result := true;
+      Exit;
+    end;
+  end;
+end;
+
+function TAudioInputBase.ShouldProbeDevice(const name: UTF8String): boolean;
+var
+  OtherCfg: TInputDeviceConfig;
+begin
+  // A device this backend has not seen yet is also opened if it has players
+  // under another backend: UpdateInputDeviceConfig takes them over (e.g. after
+  // a fallback at start to a backend that was never set up).
+  Result := (ScanMode = aimFull) or IsDeviceAssigned(name) or
+      (not IsDeviceKnown(name) and Ini.FindInputDeviceConfigInOtherBackends(Trim(name), OtherCfg));
 end;
 
 {*
@@ -978,9 +1089,12 @@ var
   DeviceCfg:    PInputDeviceConfig;
   DeviceUsed:   boolean;
   Player:       integer;
+  FailedDevices: UTF8String;
 begin
   if (Started) then
     CaptureStop();
+
+  FailedDevices := '';
 
   // reset buffers
   for S := 0 to High(AudioInputProcessor.Sound) do
@@ -1014,12 +1128,22 @@ begin
     // start device if used
     if (DeviceUsed) then
     begin
-      //Log.BenchmarkStart(2);
-      Device.Start();
-      //Log.BenchmarkEnd(2);
-      //Log.LogBenchmark('Device.Start', 2) ;
+      Device.LastError := '';
+      if not Device.Start() then
+      begin
+        Log.LogError('Could not start "' + Device.Name + '": ' + Device.LastError, 'TAudioInputBase.CaptureStart');
+        if (FailedDevices <> '') then
+          FailedDevices := FailedDevices + ', ';
+        FailedDevices := FailedDevices + '"' + Device.Name + '"';
+        if (Device.LastError <> '') then
+          FailedDevices := FailedDevices + ' (' + Device.LastError + ')';
+      end;
     end;
   end;
+
+  // The other players keep working; tell the user which mic is silent.
+  if (FailedDevices <> '') and assigned(ScreenPopupError) then
+    ScreenPopupError.ShowPopup(Format(Language.Translate('AUDIO_INPUT_ERROR_DEVICE_START'), [FailedDevices]));
 
   Started := true;
 end;

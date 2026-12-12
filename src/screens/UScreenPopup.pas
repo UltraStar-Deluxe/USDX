@@ -1534,6 +1534,8 @@ begin
     begin
       Text[i].Visible := false;
     end;}
+  // a long text shrinks Size to fit the theme's H, so start from the theme size again
+  Text[0].Size := Theme.ErrorPopup.TextError.Size;
   Text[0].Text := msg;
 
   Button[0].Visible := true;

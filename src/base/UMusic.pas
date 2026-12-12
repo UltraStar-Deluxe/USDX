@@ -47,6 +47,19 @@ type
     aimFull
   );
 
+  // Stable ids of the selectable audio input backends ([Record] AudioInput in config.ini).
+  TAudioInputBackendIds = array of UTF8String;
+
+const
+  AUDIO_INPUT_SDL                 = 'SDL';
+  AUDIO_INPUT_PORTAUDIO_WASAPI    = 'PortAudio.WASAPI';
+  AUDIO_INPUT_PORTAUDIO_ASIO      = 'PortAudio.ASIO';
+  AUDIO_INPUT_PORTAUDIO_ALSA      = 'PortAudio.ALSA';
+  AUDIO_INPUT_PORTAUDIO_JACK      = 'PortAudio.JACK';
+  AUDIO_INPUT_PORTAUDIO_COREAUDIO = 'PortAudio.CoreAudio';
+
+type
+
   TNoteType = (ntFreestyle, ntNormal, ntGolden, ntRap, ntRapGolden);
 
   TPos = record // Tracks[track].Lines[line].Notes[note]
@@ -553,10 +566,23 @@ type
   end;
 
   IAudioInput = Interface
-  ['{A5C8DA92-2A0C-4AB2-849B-2F7448C6003A}']
+  ['{6E3B1A0C-4C59-4D7E-9B1F-0C2D3E4F5A61}']
       function GetName: String;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
       function FinalizeRecord(): boolean;
+
+      // backend ids this module can run (e.g. PortAudio: one per host API)
+      function GetBackendIds(): TAudioInputBackendIds;
+      // choose the backend for the next InitializeRecord(); false if unsupported
+      function SelectBackend(const Id: UTF8String): boolean;
+      // why the last InitializeRecord() failed (may be empty)
+      function GetLastError(): UTF8String;
+      // devices reported by the backend in the last scan (probed or not)
+      function GetFoundDeviceCount(): integer;
+      // True only if it is already known, without starting anything, that
+      // backend Id cannot work (e.g. its PortAudio host API is missing while
+      // PortAudio runs for another host API). Reason is user-readable.
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
 
       procedure CaptureStart;
       procedure CaptureStop;
@@ -651,11 +677,26 @@ type
 var
   LyricsState: TLyricsState;
   SoundLib: TSoundLibrary;
+  // set if the configured audio input could not be used (at startup or on a
+  // rescan); shown and cleared by the main menu / record options once popups exist
+  AudioInputMessage: UTF8String = '';
 
 procedure InitializeSound;
 procedure InitializeVideo;
 procedure FinalizeMedia;
 function RefreshAudioInputDevices(ScanMode: TAudioInputScanMode): boolean;
+
+// all audio input backends compiled into this build, SDL first
+function AudioInputBackendIds(): TAudioInputBackendIds;
+// backend that is running now ('' if none)
+function ActiveAudioInputBackend(): UTF8String;
+function AudioInputBackendLabel(const Id: UTF8String): UTF8String;
+{**
+ * Stops the current audio input completely, then starts NewId.
+ * If NewId fails, the previous backend is started again (then SDL, then the
+ * rest). Ini.AudioInput is set only on success. ErrorMsg is user-readable.
+ *}
+function SwitchAudioInput(const NewId: UTF8String; out ErrorMsg: UTF8String): boolean;
 
 function  Visualization(): IVideoPlayback;
 function  VideoPlayback(): IVideoPlayback;
@@ -680,18 +721,21 @@ implementation
 uses
   math,
   UIni,
+  ULanguage,
   UNote,
   UCommandLine,
   UCommon,
   URecord,
   ULog,
-  UPathUtils;
+  UPathUtils,
+  UPlatform;
 
 var
   DefaultVideoPlayback : IVideoPlayback;
   DefaultVisualization : IVideoPlayback;
   DefaultAudioPlayback : IAudioPlayback;
   DefaultAudioInput    : IAudioInput;
+  ActiveAudioInputId   : UTF8String = '';
   AudioDecoderList     : TInterfaceList;
   MediaInterfaceList   : TInterfaceList;
 
@@ -776,23 +820,481 @@ begin
   Result := AudioDecoderList;
 end;
 
-function RefreshAudioInputDevices(ScanMode: TAudioInputScanMode): boolean;
+{ audio input backends }
+
+procedure FilterInterfaceList(const IID: TGUID; InList, OutList: TInterfaceList); forward;
+
+function FindAudioInputModule(const Id: UTF8String): IAudioInput;
 var
-  CurrentAudioInput: IAudioInput;
+  Modules: TInterfaceList;
+  Module:  IAudioInput;
+  Ids:     TAudioInputBackendIds;
+  i, j:    integer;
 begin
-  CurrentAudioInput := AudioInput();
-  if not assigned(CurrentAudioInput) then
+  Result := nil;
+  Modules := TInterfaceList.Create();
+  try
+    FilterInterfaceList(IAudioInput, MediaManager, Modules);
+    for i := 0 to Modules.Count-1 do
+    begin
+      Module := Modules[i] as IAudioInput;
+      Ids := Module.GetBackendIds();
+      for j := 0 to High(Ids) do
+      begin
+        if (Ids[j] = Id) then
+        begin
+          Result := Module;
+          Exit;
+        end;
+      end;
+    end;
+  finally
+    Modules.Free;
+  end;
+end;
+
+procedure AppendBackendId(var List: TAudioInputBackendIds; const Id: UTF8String);
+var
+  i: integer;
+begin
+  if (Id = '') then
+    Exit;
+  for i := 0 to High(List) do
+    if (List[i] = Id) then
+      Exit;
+  SetLength(List, Length(List)+1);
+  List[High(List)] := Id;
+end;
+
+function AudioInputBackendIds(): TAudioInputBackendIds;
+var
+  Modules: TInterfaceList;
+  Ids:     TAudioInputBackendIds;
+  i, j:    integer;
+begin
+  Result := nil;
+  if assigned(FindAudioInputModule(AUDIO_INPUT_SDL)) then
+    AppendBackendId(Result, AUDIO_INPUT_SDL);
+  Modules := TInterfaceList.Create();
+  try
+    FilterInterfaceList(IAudioInput, MediaManager, Modules);
+    for i := 0 to Modules.Count-1 do
+    begin
+      Ids := (Modules[i] as IAudioInput).GetBackendIds();
+      for j := 0 to High(Ids) do
+        AppendBackendId(Result, Ids[j]);
+    end;
+  finally
+    Modules.Free;
+  end;
+end;
+
+function ActiveAudioInputBackend(): UTF8String;
+begin
+  Result := ActiveAudioInputId;
+end;
+
+function AudioInputBackendLabel(const Id: UTF8String): UTF8String;
+begin
+  if (Id = '') then
+    Result := Language.Translate('AUDIO_INPUT_NONE')
+  else
+    Result := StringReplace(Id, '.', ' ', [rfReplaceAll]);
+end;
+
+// First, then SDL, then every other backend of this build.
+function AudioInputFallbackOrder(const First: UTF8String): TAudioInputBackendIds;
+var
+  All: TAudioInputBackendIds;
+  i:   integer;
+begin
+  Result := nil;
+  AppendBackendId(Result, First);
+  AppendBackendId(Result, AUDIO_INPUT_SDL);
+  All := AudioInputBackendIds();
+  for i := 0 to High(All) do
+    AppendBackendId(Result, All[i]);
+end;
+
+// Stops capturing and fully finalizes the running backend, so the next one
+// can open the devices.
+procedure StopAudioInput();
+begin
+  if assigned(DefaultAudioInput) then
   begin
+    Log.LogStatus('Stopping audio input ' + ActiveAudioInputId, 'AudioInput');
+    try
+      DefaultAudioInput.CaptureStop;
+      DefaultAudioInput.FinalizeRecord();
+    except
+      on E: Exception do
+        Log.LogError('Error while stopping audio input ' + ActiveAudioInputId + ': ' + E.Message, 'AudioInput');
+    end;
+  end;
+  DefaultAudioInput := nil;
+  ActiveAudioInputId := '';
+end;
+
+const
+  // A switch may come right after the sound server (or the previous backend)
+  // used the capture hardware. PipeWire closes idle hardware after 5 s
+  // (WirePlumber's default), so a switch waits up to this long for it.
+  AUDIO_INPUT_SWITCH_WAIT_MS = 6000;
+  AUDIO_INPUT_WAIT_STEP_MS   = 250;
+  AUDIO_INPUT_RESCAN_MS      = 500;
+
+var
+  // while a switch runs: until when StartAudioInput may wait for hardware
+  // (0 = no waiting, e.g. at startup or when Record options is opened)
+  SwitchWaitUntil: QWord = 0;
+  // devices opened at the last full scan of each backend in this session
+  LastOpenedCounts: TStringList = nil;
+
+function LastOpenedCount(const Id: UTF8String): integer;
+begin
+  Result := 0;
+  if assigned(LastOpenedCounts) then
+    Result := StrToIntDef(LastOpenedCounts.Values[Id], 0);
+end;
+
+procedure StoreOpenedCount(const Id: UTF8String; Count: integer);
+begin
+  if not assigned(LastOpenedCounts) then
+    LastOpenedCounts := TStringList.Create;
+  LastOpenedCounts.Values[Id] := IntToStr(Count);
+end;
+
+// backends that open the hardware themselves and so need it free
+function OpensHardwareDirectly(const Id: UTF8String): boolean;
+begin
+  Result := (Id = AUDIO_INPUT_PORTAUDIO_ALSA) or (Id = AUDIO_INPUT_PORTAUDIO_ASIO);
+end;
+
+function SwitchTimeLeft(): boolean;
+begin
+  Result := (SwitchWaitUntil <> 0) and (GetTickCount64() < SwitchWaitUntil);
+end;
+
+procedure WaitForCaptureHardware(const Id: UTF8String);
+begin
+  if not Platform.CaptureHardwareBusy() then
+    Exit;
+  Log.LogStatus('Capture hardware is still in use (e.g. by the sound server), waiting before starting ' +
+      Id, 'AudioInput');
+  repeat
+    Sleep(AUDIO_INPUT_WAIT_STEP_MS);
+  until (not Platform.CaptureHardwareBusy()) or not SwitchTimeLeft();
+  if Platform.CaptureHardwareBusy() then
+    Log.LogWarn('Capture hardware is still in use, some devices may be missing', 'AudioInput')
+  else
+    Log.LogStatus('Capture hardware is free now', 'AudioInput');
+end;
+
+{**
+ * Starts one backend. Nothing may be running (see StopAudioInput).
+ * With RequireDevices, a backend without input devices counts as failed. In
+ * aimFull mode the devices must also open; aimFast only opens assigned ones.
+ * During a switch it waits a few seconds for hardware that is still in use.
+ * Reason is user-readable.
+ *}
+function StartAudioInput(const Id: UTF8String; ScanMode: TAudioInputScanMode;
+    RequireDevices: boolean; out Reason: UTF8String): boolean;
+var
+  Module: IAudioInput;
+
+  // one InitializeRecord, guarded against crashes and exceptions
+  function InitModule(): boolean;
+  begin
+    Result := false;
+    Reason := '';
+    // Crash guard: a driver can crash or hang the whole game during init.
+    // If this marker is still there at the next start, that backend is skipped.
+    if (Id <> AUDIO_INPUT_SDL) then
+      Ini.SetPendingAudioInput(Id);
+    try
+      try
+        Result := Module.InitializeRecord(ScanMode);
+        if not Result then
+          Reason := Module.GetLastError();
+      except
+        on E: Exception do
+        begin
+          Result := false;
+          Reason := E.Message;
+        end;
+      end;
+    finally
+      if (Id <> AUDIO_INPUT_SDL) then
+        Ini.SetPendingAudioInput('');
+    end;
+  end;
+
+  procedure FinalizeModule();
+  begin
+    try
+      Module.FinalizeRecord();
+    except
+      on E: Exception do
+        Log.LogError('Error while stopping audio input ' + Id + ': ' + E.Message, 'AudioInput');
+    end;
+  end;
+
+begin
+  Result := false;
+  Reason := '';
+
+  Module := FindAudioInputModule(Id);
+  if not assigned(Module) then
+  begin
+    Reason := Language.Translate('AUDIO_INPUT_ERROR_NOT_IN_BUILD');
+    Log.LogWarn('Audio input "' + Id + '" is not available in this build', 'AudioInput');
+    Exit;
+  end;
+
+  Log.LogStatus('Starting audio input ' + Id, 'AudioInput');
+
+  // the device scan uses the player assignments of this backend
+  Ini.SelectInputBackendConfig(Id);
+
+  if not Module.SelectBackend(Id) then
+    Reason := Language.Translate('AUDIO_INPUT_ERROR_NOT_IN_BUILD')
+  else
+  begin
+    if SwitchTimeLeft() and OpensHardwareDirectly(Id) then
+      WaitForCaptureHardware(Id);
+    Result := InitModule();
+
+    // Fewer devices than at the last full scan of this backend: some may still
+    // be held (by the backend that just stopped or the sound server), so scan
+    // again for a while. Works on every OS, no OS knowledge needed.
+    while Result and (ScanMode = aimFull) and SwitchTimeLeft() and
+          (Length(AudioInputProcessor.DeviceList) < LastOpenedCount(Id)) do
+    begin
+      Log.LogStatus(Format('%s opened %d of %d devices of its last scan, scanning again',
+          [Id, Length(AudioInputProcessor.DeviceList), LastOpenedCount(Id)]), 'AudioInput');
+      FinalizeModule();
+      Sleep(AUDIO_INPUT_RESCAN_MS);
+      Result := InitModule();
+    end;
+  end;
+
+  if Result and RequireDevices then
+  begin
+    if (Module.GetFoundDeviceCount() = 0) then
+    begin
+      Result := false;
+      // ASIO lists one device per installed driver
+      if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
+        Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_ASIO_DRIVER')
+      else
+        Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_DEVICES');
+    end
+    else if (ScanMode = aimFull) and (Length(AudioInputProcessor.DeviceList) = 0) then
+    begin
+      // found, but none could be opened (e.g. another program holds them)
+      Result := false;
+      Reason := Language.Translate('AUDIO_INPUT_ERROR_NO_DEVICE_OPENED');
+    end;
+  end;
+
+  if not Result then
+  begin
+    if (Reason = '') then
+      Reason := Language.Translate('AUDIO_INPUT_ERROR_UNKNOWN');
+    Log.LogError('Audio input ' + Id + ' failed: ' + Reason, 'AudioInput');
+    FinalizeModule();
+    Exit;
+  end;
+
+  if (ScanMode = aimFull) then
+    StoreOpenedCount(Id, Length(AudioInputProcessor.DeviceList));
+
+  DefaultAudioInput := Module;
+  ActiveAudioInputId := Id;
+  AudioInputProcessor.UpdateInputDeviceConfig();
+  Log.LogStatus('Audio input active: ' + Id + ' (' +
+      IntToStr(Module.GetFoundDeviceCount()) + ' devices found, ' +
+      IntToStr(Length(AudioInputProcessor.DeviceList)) + ' opened)', 'AudioInput');
+end;
+
+// No real backend works: use the dummy module (no devices), so callers of
+// AudioInput() never get nil. ActiveAudioInputId stays empty.
+procedure UseDummyAudioInput();
+var
+  Modules: TInterfaceList;
+  Module:  IAudioInput;
+  i:       integer;
+begin
+  Modules := TInterfaceList.Create();
+  try
+    FilterInterfaceList(IAudioInput, MediaManager, Modules);
+    for i := 0 to Modules.Count-1 do
+    begin
+      Module := Modules[i] as IAudioInput;
+      // by name: a PortAudio library without usable host APIs also has no ids
+      if (Module.GetName() = 'AudioDummy') and Module.InitializeRecord(aimFast) then
+      begin
+        DefaultAudioInput := Module;
+        Log.LogStatus('Using ' + Module.GetName() + ' as audio input (no microphones)', 'AudioInput');
+        Exit;
+      end;
+    end;
+  finally
+    Modules.Free;
+  end;
+end;
+
+{**
+ * Starts the first backend of Order that works (Skip is left out). A PortAudio
+ * backend must also have devices. SDL, the default, only has to start: without
+ * a mic it stays in use, so mics plugged in later show up after a rescan and
+ * no other backend (e.g. every ASIO driver) is loaded for nothing.
+ * FirstReason: why Order[0] failed.
+ *}
+function StartFirstWorkingAudioInput(const Order: TAudioInputBackendIds;
+    const Skip: UTF8String; ScanMode: TAudioInputScanMode;
+    out FirstReason: UTF8String): boolean;
+var
+  i:      integer;
+  Reason: UTF8String;
+begin
+  FirstReason := '';
+  for i := 0 to High(Order) do
+  begin
+    if (Order[i] = Skip) then
+      continue;
+    if StartAudioInput(Order[i], ScanMode, Order[i] <> AUDIO_INPUT_SDL, Reason) then
+      break;
+    if (i = 0) then
+      FirstReason := Reason;
+  end;
+
+  if (ActiveAudioInputId = '') and (Skip <> AUDIO_INPUT_SDL) then
+    StartAudioInput(AUDIO_INPUT_SDL, ScanMode, false, Reason);
+
+  Result := (ActiveAudioInputId <> '');
+  if not Result then
+  begin
+    Log.LogError('No audio input could be started', 'AudioInput');
+    UseDummyAudioInput();
+  end;
+end;
+
+procedure InitializeAudioInput();
+var
+  Configured: UTF8String;
+  Crashed:    UTF8String;
+  Reason:     UTF8String;
+begin
+  DefaultAudioInput := nil;
+  ActiveAudioInputId := '';
+
+  Configured := Ini.AudioInput;
+  Crashed := Ini.PendingAudioInputAtStart;
+  if (Crashed <> '') then
+  begin
+    Log.LogError('The last start of USDX did not finish starting audio input ' +
+        Crashed + ' (crash or hang). Skipping it this time.', 'AudioInput');
+    Ini.SetPendingAudioInput('');
+  end;
+
+  StartFirstWorkingAudioInput(AudioInputFallbackOrder(Configured), Crashed, aimFast, Reason);
+
+  if (Crashed <> '') then
+    AudioInputMessage := Format(Language.Translate('AUDIO_INPUT_ERROR_CRASHED'),
+        [AudioInputBackendLabel(Crashed), AudioInputBackendLabel(ActiveAudioInputId)])
+  else if (ActiveAudioInputId = '') then
+    AudioInputMessage := Language.Translate('AUDIO_INPUT_ERROR_NONE')
+  else if (ActiveAudioInputId <> Configured) then
+    AudioInputMessage := Format(Language.Translate('AUDIO_INPUT_ERROR_FALLBACK'),
+        [AudioInputBackendLabel(Configured), Reason, AudioInputBackendLabel(ActiveAudioInputId)]);
+end;
+
+function SwitchAudioInput(const NewId: UTF8String; out ErrorMsg: UTF8String): boolean;
+var
+  OldId:  UTF8String;
+  Reason: UTF8String;
+  Dummy:  UTF8String;
+  Module: IAudioInput;
+
+  function SwitchError(): UTF8String;
+  begin
+    if (ActiveAudioInputId = '') then
+      Result := Format(Language.Translate('AUDIO_INPUT_ERROR_SWITCH'),
+          [AudioInputBackendLabel(NewId), Reason, AudioInputBackendLabel('')]) + ' ' +
+          Language.Translate('AUDIO_INPUT_ERROR_NONE')
+    else
+      Result := Format(Language.Translate('AUDIO_INPUT_ERROR_SWITCH'),
+          [AudioInputBackendLabel(NewId), Reason, AudioInputBackendLabel(ActiveAudioInputId)]);
+  end;
+
+begin
+  ErrorMsg := '';
+  OldId := ActiveAudioInputId;
+
+  if (NewId = OldId) and assigned(DefaultAudioInput) then
+  begin
+    Ini.AudioInput := NewId;
+    Result := true;
+    Exit;
+  end;
+
+  Log.LogStatus('Switching audio input from ' + OldId + ' to ' + NewId, 'AudioInput');
+
+  // If it is already clear that NewId cannot work, keep the running backend:
+  // stopping it only to start it again costs time and may lose devices
+  // (the sound server can hold the hardware for a few seconds).
+  Module := FindAudioInputModule(NewId);
+  if not assigned(Module) then
+    Reason := Language.Translate('AUDIO_INPUT_ERROR_NOT_IN_BUILD')
+  else if not Module.BackendKnownUnavailable(NewId, Reason) then
+    Reason := '';
+  if (Reason <> '') then
+  begin
+    Log.LogError('Audio input ' + NewId + ' cannot work: ' + Reason + '. ' +
+        'Keeping ' + OldId, 'AudioInput');
+    ErrorMsg := SwitchError();
     Result := false;
     Exit;
   end;
 
-  CurrentAudioInput.FinalizeRecord();
-  Result := CurrentAudioInput.InitializeRecord(ScanMode);
-  if not Result then
-    Log.LogError('Failed to refresh input devices for ' + CurrentAudioInput.GetName());
+  StopAudioInput();
+  SwitchWaitUntil := GetTickCount64() + AUDIO_INPUT_SWITCH_WAIT_MS;
+  try
+    Result := StartAudioInput(NewId, aimFull, NewId <> AUDIO_INPUT_SDL, Reason);
+    if not Result then
+      // go back to what worked before (then SDL, then the rest)
+      StartFirstWorkingAudioInput(AudioInputFallbackOrder(OldId), NewId, aimFull, Dummy);
+  finally
+    SwitchWaitUntil := 0;
+  end;
 
-  AudioInputProcessor.UpdateInputDeviceConfig();
+  if Result then
+  begin
+    Ini.AudioInput := NewId;
+    Ini.Save;
+    Exit;
+  end;
+
+  ErrorMsg := SwitchError();
+end;
+
+function RefreshAudioInputDevices(ScanMode: TAudioInputScanMode): boolean;
+var
+  Id:     UTF8String;
+  Reason: UTF8String;
+begin
+  // rescan the running backend; if it fails now, fall back like at startup
+  Id := ActiveAudioInputId;
+  if (Id = '') then
+    Id := Ini.AudioInput;
+  StopAudioInput();
+  Result := StartFirstWorkingAudioInput(AudioInputFallbackOrder(Id), '', ScanMode, Reason);
+  if Result and (ActiveAudioInputId <> Id) then
+    AudioInputMessage := Format(Language.Translate('AUDIO_INPUT_ERROR_FALLBACK'),
+        [AudioInputBackendLabel(Id), Reason, AudioInputBackendLabel(ActiveAudioInputId)])
+  else if not Result then
+    AudioInputMessage := Language.Translate('AUDIO_INPUT_ERROR_NONE');
 end;
 
 procedure SetAudioVolumePercent(Value: integer);
@@ -905,7 +1407,6 @@ var
   InterfaceList: TInterfaceList;
   CurrentAudioDecoder: IAudioDecoder;
   CurrentAudioPlayback: IAudioPlayback;
-  CurrentAudioInput: IAudioInput;
 begin
   // create a temporary list for interface enumeration
   InterfaceList := TInterfaceList.Create();
@@ -941,25 +1442,10 @@ begin
     MediaManager.Remove(CurrentAudioPlayback);
   end;
 
-  // find and initialize input interface
-  DefaultAudioInput := nil;
-  FilterInterfaceList(IAudioInput, MediaManager, InterfaceList);
-  for i := 0 to InterfaceList.Count-1 do
-  begin
-    CurrentAudioInput := InterfaceList[i] as IAudioInput;
-    if (CurrentAudioInput.InitializeRecord(aimFast)) then
-    begin
-      DefaultAudioInput := CurrentAudioInput;
-      break;
-    end;
-    Log.LogError('Initialize failed, Removing input: '+ CurrentAudioInput.GetName);
-    MediaManager.Remove(CurrentAudioInput);
-  end;
-
   InterfaceList.Free;
 
-  // Update input-device list with registered devices
-  AudioInputProcessor.UpdateInputDeviceConfig();
+  // find and initialize input interface (with fallback, see InitializeAudioInput)
+  InitializeAudioInput();
 
   // Load in-game sounds
   SoundLib := TSoundLibrary.Create;
@@ -1087,7 +1573,8 @@ begin
   writeln( '  In-use Media Interfaces                                     ' );
   writeln( '--------------------------------------------------------------' );
   writeln( 'Registered Audio Playback Interface : ' + AudioPlayback.GetName );
-  writeln( 'Registered Audio Input    Interface : ' + AudioInput.GetName    );
+  if assigned(AudioInput) then
+    writeln( 'Registered Audio Input    Interface : ' + AudioInput.GetName + ' (' + ActiveAudioInputId + ')' );
   writeln( 'Registered Video Playback Interface : ' + VideoPlayback.GetName );
   writeln( 'Registered Visualization  Interface : ' + Visualization.GetName );
   writeln( '--------------------------------------------------------------' );
@@ -1687,5 +2174,8 @@ begin
     end;
   end;
 end;
+
+finalization
+  FreeAndNil(LastOpenedCounts);
 
 end.

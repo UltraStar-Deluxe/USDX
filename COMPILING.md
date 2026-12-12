@@ -5,7 +5,7 @@ For linking and running the game, the following libraries are also required:
 - FFmpeg 4.0-9.0
 - SQLite 3
 - some fonts like DejaVu
-- PortAudio (not on Windows, where SDL is used for audio input)
+- PortAudio (optional; an additional audio input the user can select, SDL is the default)
 - Lua 5.1, 5.2, 5.3, 5.4, or 5.5
 - OpenCV if you want webcam support
 - projectM 4,x if you want audio visualisation support
@@ -47,9 +47,13 @@ Optional libraries:
 
 #### configure flags
 * `--enable-debug`: Outputs warnings and errors from Error.log also to the console, and prints stacktraces when an EAccessViolation occurs.
-* `--with-portaudio`: This is the default.
-* `--without-portaudio`: Use SDL audio input instead.
-  This should support newer platforms like PulseAudio and PipeWire.
+* `--with-portaudio`: This is the default (if PortAudio is found). SDL audio input is always
+  built in and is the default; PortAudio adds selectable audio inputs in Options » Record:
+  WASAPI and ASIO on Windows (`dists/windows` builds PortAudio with the Steinberg ASIO SDK,
+  see `game/LICENSE.asio-sdk.txt`), ALSA and JACK on Linux, Core Audio on macOS.
+  If the selected input does not start, USDX falls back to SDL, then to the others.
+* `--without-portaudio`: Build with SDL audio input only.
+  SDL audio input supports newer platforms like PulseAudio and PipeWire.
   Opens each micophone soundcard with its native channel count and sample rate (if SDL is >= 2.0.16).
   With PulseAudio/PipeWire, channels beyond the first two only arrive separately
   if the device's channel layout matches SDL's: for 4 channels: FL FR FC LFE with

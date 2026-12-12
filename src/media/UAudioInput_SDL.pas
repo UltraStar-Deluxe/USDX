@@ -34,6 +34,8 @@ type
       function EnumDevices(): boolean;
     public
       function GetName: string; override;
+      function GetBackendIds(): TAudioInputBackendIds; override;
+      function SelectBackend(const Id: UTF8String): boolean; override;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; override;
       function FinalizeRecord: boolean; override;
   end;
@@ -100,7 +102,10 @@ begin
       SDL_PauseAudioDevice(DevID, 0);
     end;
     if DevID <= 0 then
-      Log.LogError('Could not open input device "' + Name + '": ' + SDL_GetError, 'SDL');
+    begin
+      LastError := SDL_GetError;
+      Log.LogError('Could not open input device "' + Name + '": ' + LastError, 'SDL');
+    end;
   end;
 
   Result := (DevID > 0);
@@ -118,6 +123,18 @@ begin
   Result := 'SDL';
   if SDL_WasInit(SDL_INIT_AUDIO) <> 0 then
     Result := Result + ' (' + SDL_GetCurrentAudioDriver + ')';
+end;
+
+function TAudioInput_SDL.GetBackendIds(): TAudioInputBackendIds;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0] := AUDIO_INPUT_SDL;
+end;
+
+function TAudioInput_SDL.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := (Id = AUDIO_INPUT_SDL);
 end;
 
 function TAudioInput_SDL.EnumDevices(): boolean;
@@ -220,13 +237,21 @@ end;
 function TAudioInput_SDL.InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
 begin
   Result := false;
+  LastError := '';
 
   if SDL_InitSubSystem(SDL_INIT_AUDIO) = -1 then
+  begin
+    LastError := SDL_GetError;
+    Log.LogError('SDL_InitSubSystem(SDL_INIT_AUDIO) failed: ' + LastError, 'TAudioInput_SDL.InitializeRecord');
     Exit;
+  end;
 
   Initialized := true;
   PrepareDeviceScan(ScanMode);
-  Result := EnumDevices();
+  // SDL works even without a microphone; StartAudioInput decides whether
+  // that is enough
+  EnumDevices();
+  Result := true;
 end;
 
 function TAudioInput_SDL.FinalizeRecord: boolean;

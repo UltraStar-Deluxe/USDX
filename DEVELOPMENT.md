@@ -32,7 +32,8 @@ Have fun and enjoy working on a game that easily can hit 5.000 downloads in a we
   `BASE_REF=origin/main make whitespace-check`
 
 ### About the engine / used libraries:
-- **SDL2** is used as general framework for spawning the window, getting keyboard / other input, and getting microphone and speaker device lists stuff. SDL2 also gets the OpenGL context for the window for us, plays the audio and, on Windows (or with `--without-portaudio`), records the microphones.
+- **SDL2** is used as general framework for spawning the window, getting keyboard / other input, and getting microphone and speaker device lists stuff. SDL2 also gets the OpenGL context for the window for us, plays the audio and records the microphones (default audio input).
+- **PortAudio** (optional) provides additional audio inputs the user can select in Options » Record (WASAPI/ASIO, ALSA/JACK, Core Audio). Only one audio input runs at a time; switching fully stops the old one first. Settings per input are stored in `config.ini` sections `[Record.<input>]`.
 - **OpenGL** is used for all the graphics drawing + rendering stuff. Currently, this is using OpenGL 2.0 and later or OpenGL ES 2.0 and later.
 - **projectM** is used for visualisation.
 - **ffmpeg** is used for decoding video and audio files.
