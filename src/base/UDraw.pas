@@ -1207,9 +1207,6 @@ end;
 procedure SingDraw;
 var
   NR: TRecR;         // lyrics area bounds (NR = NoteRec?)
-  LyricEngine: TLyricEngine;
-  LyricEngineDuetP1: TLyricEngine;
-  LyricEngineDuetP2: TLyricEngine;
   I: integer;
   Difficulty: integer;
 const
@@ -1240,28 +1237,20 @@ begin
   NR.Mid   := 400; //NR.Left + NR.WMid;
 
   // FIXME: accessing ScreenSing is not that generic
-  if (CurrentSong.isDuet) and (PlayersPlay <> 1) then
-  begin
-    LyricEngineDuetP1 := ScreenSing.LyricsDuetP1;
-    LyricEngineDuetP2 := ScreenSing.LyricsDuetP2;
-  end
-  else
-    LyricEngine := ScreenSing.Lyrics;
-
   // draw lyrics
   if (ScreenSing.Settings.LyricsVisible) then
   begin
     if (CurrentSong.isDuet) and (PlayersPlay <> 1) then
     begin
-      LyricEngineDuetP1.Draw(LyricsState.MidBeat);
+      ScreenSing.LyricsDuetP1.Draw(LyricsState.MidBeat);
       SingDrawLyricHelper(0, NR.Left, NR.WMid);
 
-      LyricEngineDuetP2.Draw(LyricsState.MidBeat);
+      ScreenSing.LyricsDuetP2.Draw(LyricsState.MidBeat);
       SingDrawLyricHelper(1, NR.Left, NR.WMid);
     end
     else
     begin
-      LyricEngine.Draw(LyricsState.MidBeat);
+      ScreenSing.Lyrics.Draw(LyricsState.MidBeat);
       SingDrawLyricHelper(0, NR.Left, NR.WMid);
     end;
   end;
