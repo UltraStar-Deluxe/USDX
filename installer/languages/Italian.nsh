@@ -87,19 +87,19 @@ ${LangFileString} page_components_info "Passa il puntatore del mouse su un compo
 
 ${LangFileString} page_settings_subtitle "Specifica le tue preferenze per ${name}."
 ${LangFileString} page_settings_config_title "Configurazione di ${name} (facoltativa)"
-${LangFileString} page_settings_config_info "Tutte le impostazioni possono essere modificate anche successivamente dall'interfaccia del gioco."
-${LangFileString} page_settings_fullscreen_label "Modalità a schermo intero:"
-${LangFileString} page_settings_fullscreen_info "Avviare il gioco in una finestra o a schermo intero?"
+${LangFileString} page_settings_config_info "Le impostazioni saranno modificabili successivamente."
+${LangFileString} page_settings_fullscreen_label "Schermo:"
+${LangFileString} page_settings_fullscreen_info "Giochi in finestra o a schermo intero?"
 ${LangFileString} page_settings_language_label "Lingua:"
-${LangFileString} page_settings_language_info "Imposta la lingua dell'interfaccia del gioco."
+${LangFileString} page_settings_language_info "Lingua dell'interfaccia del gioco."
 ${LangFileString} page_settings_resolution_label "Risoluzione:"
-${LangFileString} page_settings_resolution_info "Scegli la risoluzione dello schermo o le dimensioni della finestra."
+${LangFileString} page_settings_resolution_info "Risoluzione dello schermo/finestra."
 ${LangFileString} page_settings_tabs_label "Schede:"
 ${LangFileString} page_settings_tabs_info "Utilizzare una struttura di cartelle virtuali per visualizzare i brani?"
 ${LangFileString} page_settings_sorting_label "Ordinamento:"
 ${LangFileString} page_settings_sorting_info "Seleziona il criterio per ordinare i brani."
 ${LangFileString} page_settings_songdir_label "Cartella dei brani"
-${LangFileString} page_settings_songdir_info "Scegli una cartella aggiuntiva contenente i brani da utilizzare con ${name}."
+${LangFileString} page_settings_songdir_info "Cartella aggiuntiva con i brani per ${name}."
 
 ; Finish Page:
 
