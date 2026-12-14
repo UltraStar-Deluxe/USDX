@@ -107,6 +107,41 @@ begin
     Result := DecodeStringUTF8(Str, encLocale);  
 end;
 
+{$IF Defined(MSWINDOWS)}
+type
+  TPaAsio_GetInputChannelName = function(device: TPaDeviceIndex; channelIndex: cint;
+      channelName: PPAnsiChar): TPaError; cdecl;
+
+// Fills Device.ChannelName with the names the ASIO driver gives its inputs.
+// ASIO shows a whole driver as one device (ASIO4ALL even merges several
+// sound cards), so the names are the only way to tell the channels apart.
+// PortAudio reads them in Pa_Initialize, so this does not call the driver.
+// Looked up at runtime: only PortAudio builds with ASIO export the function.
+procedure ReadAsioChannelNames(Device: TAudioInputDevice; PaDeviceIndex: TPaDeviceIndex);
+var
+  GetInputChannelName: TPaAsio_GetInputChannelName;
+  Lib: HMODULE;
+  ChannelIndex: integer;
+  Name: PAnsiChar;
+begin
+  Lib := GetModuleHandle(PChar(LibName));
+  if (Lib = 0) then
+    Exit;
+  GetInputChannelName := TPaAsio_GetInputChannelName(GetProcAddress(Lib, 'PaAsio_GetInputChannelName'));
+  if not Assigned(GetInputChannelName) then
+    Exit;
+
+  SetLength(Device.ChannelName, Device.AudioFormat.Channels);
+  for ChannelIndex := 0 to High(Device.ChannelName) do
+  begin
+    Name := nil;
+    if (GetInputChannelName(PaDeviceIndex, ChannelIndex, @Name) = paNoError) and (Name <> nil) then
+      Device.ChannelName[ChannelIndex] := Trim(ConvertPaStringToUTF8(Name));
+    Log.LogStatus('Channel ' + Device.ChannelLabel(ChannelIndex), 'Portaudio.EnumDevices');
+  end;
+end;
+{$IFEND}
+
 
 { TPortaudioInputDevice }
 
@@ -390,6 +425,11 @@ begin
         FloatToStr(paDevice.AudioFormat.SampleRate)+'Hz ('+
         FloatTostr(inputParams.suggestedLatency)+'sec)' ,
         'Portaudio.EnumDevices');
+
+{$IF Defined(MSWINDOWS)}
+    if (HostApiType = paASIO) then
+      ReadAsioChannelNames(paDevice, paDeviceIndex);
+{$IFEND}
 
     // close test-stream
     Pa_CloseStream(stream);
