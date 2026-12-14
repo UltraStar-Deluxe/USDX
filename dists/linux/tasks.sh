@@ -152,10 +152,7 @@ task_libpng() {
 
 task_libwebp() {
 	start_build libwebp || return 0
-	local extra_flags=()
-	# The NEON code needs a newer GCC than Debian Jessie's GCC 4.9
-	[ "$ARCH" != "aarch64" ] || extra_flags+=(--disable-neon --disable-neon-rtcd)
-	./configure "${extra_flags[@]}" --prefix="$PREFIX" PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" \
+	./configure --prefix="$PREFIX" PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" \
 		--disable-static --disable-libwebpmux --disable-gl --disable-sdl \
 		--disable-png --disable-jpeg --disable-tiff --disable-gif --disable-wic
 	make $makearg
