@@ -120,6 +120,11 @@ all-deps:
 	  $(MAKE) -C "$$dir" all; \
 	done
 
+# Run the registered FPCUnit suite with the Windows target and dependencies.
+.PHONY: test-windows
+test-windows:
+	bash "$(top_srcdir)/test/run-windows-tests.sh"
+
 .PHONY: clean
 clean: clean-src clean-deps
 
