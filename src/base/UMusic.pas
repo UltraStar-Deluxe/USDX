@@ -478,6 +478,9 @@ type
       function FinalizePlayback: boolean;
 
       function GetOutputDeviceList(): TAudioOutputDeviceList;
+      // reopens the output device if the system took it away (e.g. an ASIO
+      // driver that uses the sound card exclusively), called once per frame
+      procedure CheckOutputDevice;
 
       procedure SetAppVolume(Volume: single);
       procedure SetVolume(Volume: single);

@@ -97,9 +97,11 @@ const
   SDL_AUDIO_ALLOW_FREQUENCY_CHANGE  = $00000001;
   SDL_AUDIO_ALLOW_FORMAT_CHANGE     = $00000002;
   SDL_AUDIO_ALLOW_CHANNELS_CHANGE   = $00000004;
+  SDL_AUDIO_ALLOW_SAMPLES_CHANGE    = $00000008;
   SDL_AUDIO_ALLOW_ANY_CHANGE        = (SDL_AUDIO_ALLOW_FREQUENCY_CHANGE or
                                        SDL_AUDIO_ALLOW_FORMAT_CHANGE or
-                                                SDL_AUDIO_ALLOW_CHANNELS_CHANGE);
+                                       SDL_AUDIO_ALLOW_CHANNELS_CHANGE or
+                                       SDL_AUDIO_ALLOW_SAMPLES_CHANGE);
 
   {*Audio flags*}
 
