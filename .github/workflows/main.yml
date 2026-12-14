@@ -13,8 +13,9 @@ jobs:
     name: Build for Windows
     runs-on: windows-2022
     env:
-      FPC_VERSION: 3.2.2
-      FPC_SHA256: 8c255390544b051388b577eb61c6191a04883264afe0e3369b3600a56daf7bde
+      FPC_VERSION: 3.2.4
+      FPC32_SHA256: 476d558f271bf13525b8f4e7394ff07c350afcd1cc6c05d2e616e0c7b4175586
+      FPC64_SHA256: cf6ffda042ea784141fca8b44e1f470202df3d4d49f80eb7b7ecd7480d62b32c
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -43,11 +44,15 @@ jobs:
         timeout-minutes: 20
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o fpc-installer.exe "https://downloads.freepascal.org/fpc/dist/$env:FPC_VERSION/i386-win32/fpc-$env:FPC_VERSION.win32.and.win64.exe"
-          if ((Get-FileHash fpc-installer.exe -Algorithm SHA256).Hash -ne $env:FPC_SHA256) { throw "FPC installer checksum mismatch" }
+          curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o fpc32-installer.exe https://downloads.freepascal.org/fpc/dist/$env:FPC_VERSION/i386-win32/fpc-$env:FPC_VERSION.i386-win32.exe
+          if ((Get-FileHash fpc32-installer.exe -Algorithm SHA256).Hash -ne $env:FPC32_SHA256) { throw "FPC 32 bit installer checksum mismatch" }
+          curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o fpc64-installer.exe "https://downloads.freepascal.org/fpc/dist/$env:FPC_VERSION/i386-win32/fpc-$env:FPC_VERSION.i386-win32.cross.x86_64-win64.exe"
+          if ((Get-FileHash fpc64-installer.exe -Algorithm SHA256).Hash -ne $env:FPC64_SHA256) { throw "FPC 64 bit installer checksum mismatch" }
           curl.exe -fL --retry 5 --connect-timeout 30 --max-time 300 -o nsis-3.05-setup.exe "https://sourceforge.net/projects/nsis/files/NSIS%203/3.05/nsis-3.05-setup.exe/download"
-          $fpc = Start-Process -FilePath ".\\fpc-installer.exe" -ArgumentList "/TYPE=full /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
-          if ($fpc.ExitCode -ne 0) { throw "FPC installer failed with exit code $($fpc.ExitCode)" }
+          $fpc = Start-Process -FilePath ".\\fpc32-installer.exe" -ArgumentList "/TYPE=full /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($fpc.ExitCode -ne 0) { throw "FPC 32 bit installer failed with exit code $($fpc.ExitCode)" }
+          $fpc = Start-Process -FilePath ".\\fpc64-installer.exe" -ArgumentList "/TYPE=full /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($fpc.ExitCode -ne 0) { throw "FPC 64 bit installer failed with exit code $($fpc.ExitCode)" }
           ./nsis-3.05-setup.exe /S
       - name: Cache DLLs
         id: cache-dlls
