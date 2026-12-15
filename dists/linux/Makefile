@@ -24,7 +24,7 @@ build/$(ARCH)/usr/bin/ultrastardx build/$(ARCH)/usr/bin/VERSION: prefix/$(ARCH)/
 
 # run with Docker:
 # ./dockerenv.sh make bundle # x86_64
-# linux32 ./dockerenv.sh make bundle # i386/i686
+# ARCH=aarch64 ./dockerenv.sh make bundle # aarch64 (natively, or emulated via QEMU)
 bundle: clean compress
 	@echo Complete!
 
