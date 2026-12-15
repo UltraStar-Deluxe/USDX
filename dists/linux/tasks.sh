@@ -106,7 +106,11 @@ task_projectm() {
 	# When the AppImage OS is upgraded to a later release, the patch can be deleted
 	patch -p1 < $root/projectM-gcc-4.9.patch
 
-	cmake -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release -DENABLE_PLAYLIST=OFF
+	# USDX defaults to the GLES renderer on ARM, and projectM 4.0 can only be built for either GL or GLES
+	local gles=OFF
+	[ "$ARCH" != "aarch64" ] || gles=ON
+
+	cmake -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release -DENABLE_PLAYLIST=OFF -DENABLE_GLES=$gles
 	make $makearg
 	make install
 	ln -s "$(pkg-config --variable=pcfiledir gl)/gl.pc" $PREFIX/lib/pkgconfig/opengl.pc
