@@ -89,6 +89,7 @@ uses
   UBeatTimer,
   UPlatform,
   URenderer,
+  UScreenScore,
   UScreenSingController,
   USkins,
   USongs,
@@ -130,7 +131,21 @@ begin
     end;
   end;
 
+  if Params.AskPlayers then
+  begin
+    // the player screen sets up the players and the sing and score screens
+    ScreenName.Goto_SingScreen := true;
+    Display.CurrentScreen^.FadeTo(@ScreenName);
+    Exit;
+  end;
+
   ScreenName.LoadPlayersFromIni;
+  if Params.ShowScores then
+  begin
+    LoadPlayersColors;
+    Theme.ThemeScoreLoad;
+    ScreenScore := TScreenScore.Create;
+  end;
   ScreenSing := TScreenSingController.Create;
   Display.CurrentScreen^.FadeTo(@ScreenSing);
 end;
