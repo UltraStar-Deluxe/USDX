@@ -337,7 +337,7 @@ begin
     end;
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-              + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+              + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     // check special keys
     case PressedKey of

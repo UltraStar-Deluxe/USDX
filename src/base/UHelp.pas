@@ -99,7 +99,19 @@ uses
   UFiles,
   ULanguage,
   Classes,
+  StrUtils,
   sdl2;
+
+const
+  {$IF Defined(MSWINDOWS)}
+  PLATFORM_STRING = 'WINDOWS';
+  {$ELSEIF Defined(DARWIN)}
+  PLATFORM_STRING = 'MAC';
+  {$ELSEIF Defined(UNIX)}
+  PLATFORM_STRING = 'LINUX';
+  {$ELSE}
+  PLATFORM_STRING = 'UNKNOWN';
+  {$ENDIF}
 
 //----------
 //Create - Construct Class then LoadList + Standard Language + Set Standard Implode Glues
@@ -190,6 +202,7 @@ var
   ActSub:     integer;
   ActKey:     integer;
   ActSubEntry:    integer;
+  Key: string;
 
   function GetIDStr(ID: integer):string;
   var
@@ -215,6 +228,36 @@ var
     end;
   end;
 
+  // Returns true if the entry is supported on the current platform
+  // Output variable 'K' is the input variable 'S' with the platform specifier stripped
+  function EntrySupported(S: string; out K: string): boolean;
+  var
+    I: integer;
+    PlatformStr: string;
+  begin
+    Result := true;
+    I := Pos('|', S);
+    if (I <= 0) then
+    begin
+      K := S;
+      Exit;
+    end;
+    if (I >= High(S)) then
+    begin
+      Result := false;
+      Exit;
+    end;
+    PlatformStr := S.Substring(I);
+    if (PlatformStr[1] = '!') then
+    begin
+      if (PLATFORM_STRING = PlatformStr.Substring(1)) then
+        Result := false;
+    end
+    else if (PlatformStr <> PLATFORM_STRING) then
+      Result := false;
+    K := S.Substring(0, I - 1);
+  end;
+
 begin
   IniFile := TIniFile.Create(LanguagesPath.toNative() + Language + '.ini');
 
@@ -224,6 +267,7 @@ begin
   IniFile.ReadSectionValues('Keymap', S);
 
   SetLength(Keys, S.Count);
+  I := 0;
   for E := 0 to high(Keys) do
   begin
     if S.Names[E] = 'IMPLODE_GLUE1' then
@@ -231,9 +275,14 @@ begin
     else if S.Names[E] = 'IMPLODE_GLUE2' then
       Implode_Glue2 := ' ' + S.ValueFromIndex[E] + ' ';
 
-    Keys[E].Key := S.Names[E];
-    Keys[E].Translation := S.ValueFromIndex[E];
+    if (EntrySupported(S.Names[E], Key)) then
+    begin
+      Keys[I].Key := Key;
+      Keys[I].Translation := S.ValueFromIndex[E];
+      Inc(I, 1);
+    end;
   end;
+  SetLength(Keys, I);
 
   SetLength(Entry, 0);
   num := IniFile.ReadInteger('config', 'NumIDs', 0);
@@ -302,8 +351,9 @@ begin
             else if ActSection=-1 then
             begin
               Log.LogError('No section in keymapping of ' + GetIDStr(I) + ' in ' + language + '.ini');
-            end else
+            end else if (EntrySupported(SL[SL.Count - 1], Key)) then
             begin
+              SL[SL.Count -1] := Key;
               inc(ActKey);
               SetLength(Entry[I-1].Sections[ActSection].Keys, ActKey +1);
               Entry[I-1].Sections[ActSection].Keys[ActKey].Text := S.ValueFromIndex[E];

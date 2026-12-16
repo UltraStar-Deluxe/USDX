@@ -254,7 +254,7 @@ begin
   begin // Key Down
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     // check special keys
     case PressedKey of
@@ -335,7 +335,7 @@ begin
             end
             else
             begin
-              if (SDL_ModState and (KMOD_LCTRL or KMOD_RCTRL) <> 0) and (SelectsS[SelInteraction].SelectOptInt + 99 < 9999) then
+              if (SDL_ModState and (LCTRL_MODIFIER or RCTRL_MODIFIER) <> 0) and (SelectsS[SelInteraction].SelectOptInt + 99 < 9999) then
               begin
                 SelectsS[SelInteraction].SelectOptInt := SelectsS[SelInteraction].SelectOptInt + 99;
                 InteractInc;
@@ -389,7 +389,7 @@ begin
             end
             else
             begin
-              if (SDL_ModState and (KMOD_LCTRL or KMOD_RCTRL) <> 0) and (SelectsS[SelInteraction].SelectOptInt - 99 > 0) then
+              if (SDL_ModState and (LCTRL_MODIFIER or RCTRL_MODIFIER) <> 0) and (SelectsS[SelInteraction].SelectOptInt - 99 > 0) then
               begin
                 SelectsS[SelInteraction].SelectOptInt := SelectsS[SelInteraction].SelectOptInt - 99;
                 InteractDec;

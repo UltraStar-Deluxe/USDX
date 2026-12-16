@@ -1226,7 +1226,7 @@ begin
   end;
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT +
-    KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT + KMOD_RALT);
+    LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT + KMOD_RALT);
 
   if (PressedDown) then
   begin // key down
@@ -1448,7 +1448,7 @@ begin
 
         SDLK_L:
         begin
-          if (SDL_ModState = KMOD_LCTRL) then
+          if (SDL_ModState = LCTRL_MODIFIER) then
           begin
             LastTick := SDL_GetTicks();
 
@@ -1471,7 +1471,7 @@ begin
         SDLK_S:
         begin
 
-          if (SongListVisible) and (SDL_ModState = KMOD_LCTRL) then
+          if (SongListVisible) and (SDL_ModState = LCTRL_MODIFIER) then
           begin
             ChangeOrderList();
             Exit;
@@ -1482,7 +1482,7 @@ begin
         // repeat songlist
         SDLK_X:
         begin
-          if (SDL_ModState = KMOD_LCTRL) then
+          if (SDL_ModState = LCTRL_MODIFIER) then
           begin
             LastTick := SDL_GetTicks();
 
@@ -1495,7 +1495,7 @@ begin
         SDLK_F:
         begin
 
-          if (SongListVisible) and (SDL_ModState = KMOD_LCTRL) then
+          if (SongListVisible) and (SDL_ModState = LCTRL_MODIFIER) then
           begin
             LastTick := SDL_GetTicks();
 
@@ -1528,7 +1528,7 @@ begin
         SDLK_R:
         begin
 
-          if (SongListVisible) and (SDL_ModState = KMOD_LCTRL) then
+          if (SongListVisible) and (SDL_ModState = LCTRL_MODIFIER) then
           begin
             RandomList();
           end;
@@ -1573,7 +1573,7 @@ begin
 
         SDLK_TAB:
         begin
-          if (SDL_ModState = KMOD_LCTRL) then // change visualization preset
+          if (SDL_ModState = LCTRL_MODIFIER) then // change visualization preset
           begin
             if fShowVisualization then
               fCurrentVideo.Position := now; // move to a random position
@@ -1661,7 +1661,7 @@ begin
           begin
             LastTick := SDL_GetTicks();
 
-            if (SDL_ModState = KMOD_LCTRL) and (ActualInteraction < High(JukeboxVisibleSongs)) then
+            if (SDL_ModState = LCTRL_MODIFIER) and (ActualInteraction < High(JukeboxVisibleSongs)) then
             begin
               Button[JukeboxSongListOrder].SetSelect(false);
               OrderMode := false;
@@ -1704,7 +1704,7 @@ begin
           begin
             LastTick := SDL_GetTicks();
 
-            if (SDL_ModState = KMOD_LCTRL) and (ActualInteraction > 0) then
+            if (SDL_ModState = LCTRL_MODIFIER) and (ActualInteraction > 0) then
             begin
               Button[JukeboxSongListOrder].SetSelect(false);
               OrderMode := false;

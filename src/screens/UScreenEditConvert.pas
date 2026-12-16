@@ -238,7 +238,7 @@ begin
     end;
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     // check special keys
     case PressedKey of
@@ -410,7 +410,7 @@ begin
 
       SDLK_TAB:
         begin
-          if (SDL_ModState = KMOD_LCTRL) then // toggle channels
+          if (SDL_ModState = LCTRL_MODIFIER) then // toggle channels
             begin
               if Length(Channels) > 0 then
               begin
