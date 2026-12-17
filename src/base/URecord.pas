@@ -128,11 +128,14 @@ type
 
       AudioFormat:     TAudioFormatInfo; // capture format info (e.g. 44.1kHz SInt16 stereo)
       CaptureChannel:  array of TCaptureBuffer; // sound-buffer references used for mono or stereo channel's capture data
+      ChannelName:     array of UTF8String; // optional channel names from the driver (e.g. ASIO), '' or missing if unknown
       LastError:       UTF8String; // reason of the last failed Start(), shown to the user
 
       destructor Destroy; override;
 
       procedure LinkCaptureBuffer(ChannelIndex: integer; Sound: TCaptureBuffer);
+      // "2" or "2: <driver channel name>" (ChannelIndex counts from 0)
+      function ChannelLabel(ChannelIndex: integer): UTF8String;
 
       // TODO: add Open/Close functions so Start/Stop becomes faster
       //function Open():    boolean; virtual; abstract;
@@ -249,6 +252,14 @@ begin
   CaptureChannel := nil;
   FreeAndNil(AudioFormat);
   inherited Destroy;
+end;
+
+function TAudioInputDevice.ChannelLabel(ChannelIndex: integer): UTF8String;
+begin
+  Result := IntToStr(ChannelIndex+1);
+  if (ChannelIndex >= 0) and (ChannelIndex <= High(ChannelName)) and
+     (ChannelName[ChannelIndex] <> '') then
+    Result := Result + ': ' + ChannelName[ChannelIndex];
 end;
 
 procedure TAudioInputDevice.LinkCaptureBuffer(ChannelIndex: integer; Sound: TCaptureBuffer);
