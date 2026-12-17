@@ -89,6 +89,7 @@ type
 
       //function SetOutputDevice(Device: TAudioOutputDevice): boolean;
       function GetOutputDeviceList(): TAudioOutputDeviceList;
+      procedure CheckOutputDevice; virtual;
 
       procedure SetAppVolume(Volume: single); virtual; abstract;
       procedure SetVolume(Volume: single);
@@ -608,6 +609,11 @@ end;
 function TAudioPlaybackBase.GetOutputDeviceList(): TAudioOutputDeviceList;
 begin
   Result := OutputDeviceList;
+end;
+
+procedure TAudioPlaybackBase.CheckOutputDevice;
+begin
+  // nothing to do for engines that cannot lose their device
 end;
 
 { TAudioBufferSourceStream }
