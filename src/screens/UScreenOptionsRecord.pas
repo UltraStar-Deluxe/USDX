@@ -58,6 +58,7 @@ type
       procedure DrawPitch;
 
     public
+      Visible: boolean;
       constructor Create(PosX, PosY, Width, Height: single);
       procedure Draw; override;
   end;
@@ -73,7 +74,20 @@ type
       InputDeviceNames: array of UTF8String;
       SelectChannelOptions: array of UTF8String;
 
+      // audio input backend selection (SDL, PortAudio ...)
+      AudioInputIds: TAudioInputBackendIds;
+      AudioInputLabels: array of UTF8String;
+      AudioInputIndex: integer;
+      // switch is applied a moment after the last Left/Right press
+      // (starting a backend can take seconds, e.g. ASIO)
+      SwitchDueTime: cardinal;   // 0 = no switch pending
+      SwitchNextFrame: boolean;  // "switching..." is shown, switch on the next frame
+      FailedAudioInputId: UTF8String; // last switch target that failed, see ContinueAfterFailedSwitch
+      CardIndex: integer;        // card slide data when there is no device
+
       // indices for widget-updates
+      SelectAudioInputID: integer;
+      SelectCardID: integer;
       SelectChannelID: integer;
       SelectAssigneeID: integer;
       SelectThresholdID: integer;
@@ -89,7 +103,13 @@ type
       procedure StartPreview;
       procedure StopPreview;
       procedure UpdateInputDevice;
+      procedure UpdateDeviceWidgets;
+      procedure ApplyAudioInputSwitch;
+      procedure BuildAudioInputList;
+      procedure ContinueAfterFailedSwitch(Direction: integer);
+      procedure SelectActiveAudioInput;
       function ValidateSettings: boolean;
+      procedure LeaveScreen;
 
     protected
       PreviewChannel: TCaptureBuffer;
@@ -140,8 +160,12 @@ uses
   SysUtils,
   UText;
 
+const
+  AUDIO_INPUT_SWITCH_DELAY_MS = 600;
+
 type
   InteractionID = (
+    iAudioInputSlide,
     iCardSlide,
     iChannelSlide,
     iAssigneeSlide,
@@ -157,6 +181,8 @@ end;
 
 procedure TVUMeter.Draw;
 begin
+  if not Visible then
+    Exit;
   DrawMeter;
   DrawPitch;
 end;
@@ -417,12 +443,7 @@ begin
       SDLK_BACKSPACE:
         begin
           // TODO: Show Save/Abort screen
-          if (ValidateSettings()) then
-          begin
-            Ini.Save;
-            AudioPlayback.PlaySound(SoundLib.Back);
-            FadeTo(@ScreenOptions);
-          end;
+          LeaveScreen;
         end;
       SDLK_TAB:
       begin
@@ -431,14 +452,7 @@ begin
       SDLK_RETURN:
         begin
           if (SelInteraction = ExitButtonIID) then
-          begin
-            if (ValidateSettings()) then
-            begin
-              Ini.Save;
-              AudioPlayback.PlaySound(SoundLib.Back);
-              FadeTo(@ScreenOptions);
-            end;
-          end;
+            LeaveScreen;
         end;
       SDLK_DOWN:
         InteractNext;
@@ -449,20 +463,44 @@ begin
           if (Interactions[SelInteraction].Typ = iSelectS) then
           begin
             AudioPlayback.PlaySound(SoundLib.Option);
+            if (SelInteraction = ord(iAudioInputSlide)) then
+              ContinueAfterFailedSwitch(1);
             InteractInc;
           end;
-          UpdateInputDevice;
+          if (SelInteraction = ord(iAudioInputSlide)) then
+            SwitchDueTime := SDL_GetTicks() + AUDIO_INPUT_SWITCH_DELAY_MS
+          else
+            UpdateInputDevice;
         end;
       SDLK_LEFT:
         begin
           if (Interactions[SelInteraction].Typ = iSelectS) then
           begin
             AudioPlayback.PlaySound(SoundLib.Option);
+            if (SelInteraction = ord(iAudioInputSlide)) then
+              ContinueAfterFailedSwitch(-1);
             InteractDec;
           end;
-          UpdateInputDevice;
+          if (SelInteraction = ord(iAudioInputSlide)) then
+            SwitchDueTime := SDL_GetTicks() + AUDIO_INPUT_SWITCH_DELAY_MS
+          else
+            UpdateInputDevice;
         end;
     end;
+  end;
+end;
+
+procedure TScreenOptionsRecord.LeaveScreen;
+begin
+  // a backend change still waiting for its delay is applied before leaving
+  if (SwitchDueTime <> 0) or SwitchNextFrame then
+    ApplyAudioInputSwitch;
+
+  if (ValidateSettings()) then
+  begin
+    Ini.Save;
+    AudioPlayback.PlaySound(SoundLib.Back);
+    FadeTo(@ScreenOptions);
   end;
 end;
 
@@ -491,11 +529,8 @@ begin
   WhereAmI := Language.Translate('SING_OPTIONS_RECORD_WHEREAMI');
   Load;
 
-  // store InteractionID
-  if (Length(AudioInputProcessor.DeviceList) > 0) then
-    ExitButtonIID := ord(iBackButton)
-  else
-    ExitButtonIID := 0; // only the back button exists
+  // store InteractionID (all widgets always exist, unused ones are hidden)
+  ExitButtonIID := ord(iBackButton);
 
   // set focus
   Interaction := 0;
@@ -513,6 +548,9 @@ begin
 
   // set CurrentDeviceIndex to a valid device
   if (CurrentDeviceIndex > High(AudioInputProcessor.DeviceList)) then
+    CurrentDeviceIndex := 0;
+
+  if (CurrentDeviceIndex < 0) and (Length(AudioInputProcessor.DeviceList) > 0) then
     CurrentDeviceIndex := 0;
 
   // update sliders if at least one device was detected
@@ -571,6 +609,9 @@ begin
   SoundLib.PauseBgMusic;
 
   Interaction := 0;
+  SwitchDueTime := 0;
+  SwitchNextFrame := false;
+  FailedAudioInputId := '';
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenOptionsRecord');
@@ -578,8 +619,172 @@ begin
   // create preview sound-buffer
   PreviewChannel := TCaptureBuffer.Create();
 
-  ValidateSettings();
+  // the rescan before this screen may have fallen back to another backend
+  SelectActiveAudioInput;
+  if (AudioInputMessage <> '') then
+  begin
+    ScreenPopupError.ShowPopup(AudioInputMessage);
+    AudioInputMessage := '';
+  end
+  else
+    ValidateSettings();
   UpdateInputDevice();
+end;
+
+// Backend list with the running backend selected. If none runs (all failed),
+// an extra first entry "none" (id '') shows that.
+procedure TScreenOptionsRecord.BuildAudioInputList;
+var
+  Ids: TAudioInputBackendIds;
+  i:   integer;
+begin
+  Ids := AudioInputBackendIds();
+  AudioInputIds := nil;
+  if (ActiveAudioInputBackend() = '') or (Length(Ids) = 0) then
+  begin
+    SetLength(AudioInputIds, 1);
+    AudioInputIds[0] := '';
+  end;
+  for i := 0 to High(Ids) do
+  begin
+    SetLength(AudioInputIds, Length(AudioInputIds)+1);
+    AudioInputIds[High(AudioInputIds)] := Ids[i];
+  end;
+
+  SetLength(AudioInputLabels, Length(AudioInputIds));
+  AudioInputIndex := 0;
+  for i := 0 to High(AudioInputIds) do
+  begin
+    AudioInputLabels[i] := AudioInputBackendLabel(AudioInputIds[i]);
+    if (AudioInputIds[i] = ActiveAudioInputBackend()) then
+      AudioInputIndex := i;
+  end;
+end;
+
+{**
+ * After a failed switch the slide shows the running backend again. A
+ * Left/Right towards the backend that failed then moves on from that one, so
+ * a backend that does not work never blocks the ones behind it (e.g. WASAPI
+ * before ASIO). The other direction moves normally from the running backend.
+ *}
+procedure TScreenOptionsRecord.ContinueAfterFailedSwitch(Direction: integer);
+var
+  i: integer;
+begin
+  if (FailedAudioInputId = '') then
+    Exit;
+  for i := 0 to High(AudioInputIds) do
+  begin
+    if (AudioInputIds[i] = FailedAudioInputId) then
+    begin
+      // only towards the failed entry; at the end of the list stay put, so
+      // the failed one can be retried
+      if ((i - AudioInputIndex) * Direction > 0) and
+         (i + Direction >= 0) and (i + Direction <= High(AudioInputIds)) then
+      begin
+        AudioInputIndex := i;
+        UpdateSelectSlideOptions(SelectAudioInputID, AudioInputLabels, AudioInputIndex);
+      end;
+      break;
+    end;
+  end;
+  FailedAudioInputId := '';
+end;
+
+// sets the backend slide to the backend that is running now
+procedure TScreenOptionsRecord.SelectActiveAudioInput;
+begin
+  BuildAudioInputList;
+  UpdateSelectSlideOptions(SelectAudioInputID, AudioInputLabels, AudioInputIndex);
+end;
+
+procedure TScreenOptionsRecord.ApplyAudioInputSwitch;
+var
+  ErrorMsg: UTF8String;
+  ShowedSwitching: boolean;
+begin
+  ShowedSwitching := SwitchNextFrame;
+  SwitchDueTime := 0;
+  SwitchNextFrame := false;
+
+  if (AudioInputIndex < 0) or (AudioInputIndex > High(AudioInputIds)) then
+    Exit;
+  if (AudioInputIds[AudioInputIndex] = ActiveAudioInputBackend()) then
+  begin
+    // The user chose the running backend. After a fallback at start that
+    // makes the fallback the configured backend, so its message stops.
+    if (ActiveAudioInputBackend() <> '') and (Ini.AudioInput <> ActiveAudioInputBackend()) then
+    begin
+      Ini.AudioInput := ActiveAudioInputBackend();
+      Ini.Save;
+    end;
+    // the device slide already shows "switching...": show the devices again
+    if ShowedSwitching then
+    begin
+      UpdateDeviceWidgets;
+      UpdateInputDevice;
+    end;
+    Exit;
+  end;
+
+  // the old backend must be completely stopped before the new one starts
+  StopPreview();
+  if not SwitchAudioInput(AudioInputIds[AudioInputIndex], ErrorMsg) then
+  begin
+    FailedAudioInputId := AudioInputIds[AudioInputIndex];
+    ScreenPopupError.ShowPopup(ErrorMsg);
+  end;
+
+  // after a failed switch another backend may run
+  SelectActiveAudioInput;
+  CurrentDeviceIndex := 0;
+  UpdateDeviceWidgets;
+  UpdateInputDevice;
+end;
+
+// device list changed (other backend): refresh device-dependent widgets
+procedure TScreenOptionsRecord.UpdateDeviceWidgets;
+var
+  DeviceIndex: integer;
+  HasDevices:  boolean;
+begin
+  HasDevices := (Length(AudioInputProcessor.DeviceList) > 0);
+
+  SetLength(CurrentChannel, Max(Length(AudioInputProcessor.DeviceList), 1));
+  for DeviceIndex := 0 to High(CurrentChannel) do
+    CurrentChannel[DeviceIndex] := 0;
+
+  if HasDevices then
+  begin
+    CurrentDeviceIndex := 0;
+    SetLength(InputDeviceNames, Length(AudioInputProcessor.DeviceList));
+    for DeviceIndex := 0 to High(AudioInputProcessor.DeviceList) do
+      InputDeviceNames[DeviceIndex] := AudioInputProcessor.DeviceList[DeviceIndex].Name;
+  end
+  else
+  begin
+    CurrentDeviceIndex := -1;
+    SetLength(InputDeviceNames, 1);
+    InputDeviceNames[0] := Language.Translate('SING_OPTIONS_RECORD_NO_DEVICE');
+  end;
+
+  CardIndex := 0;
+  if HasDevices then
+    UpdateSelectSlideOptions(SelectCardID, InputDeviceNames, CurrentDeviceIndex)
+  else
+  begin
+    // the slide only shows the "no microphone" text; point hidden slides at dummies
+    UpdateSelectSlideOptions(SelectCardID, InputDeviceNames, CardIndex);
+    SetLength(SelectChannelOptions, 1);
+    SelectChannelOptions[0] := '1';
+    UpdateSelectSlideOptions(SelectChannelID, SelectChannelOptions, CurrentChannel[0]);
+    ChannelToPlayerMapDummy := CHANNEL_OFF;
+    UpdateSelectSlideOptions(SelectAssigneeID, IChannelPlayerTranslated, ChannelToPlayerMapDummy);
+  end;
+
+  SelectsS[SelectChannelID].Visible := HasDevices;
+  SelectsS[SelectAssigneeID].Visible := HasDevices;
+  VUMeter.Visible := HasDevices;
 end;
 
 procedure TScreenOptionsRecord.OnHide;
@@ -630,7 +835,27 @@ var
   Device: TAudioInputDevice;
   DeviceCfg: PInputDeviceConfig;
   ChannelIndex: integer;
+  SwitchingText: array of UTF8String;
 begin
+  // pending backend switch: first show "switching..." for one frame,
+  // because the switch blocks until the new backend has scanned its devices
+  if SwitchNextFrame then
+    ApplyAudioInputSwitch
+  else if (SwitchDueTime <> 0) and (SDL_GetTicks() >= SwitchDueTime) then
+  begin
+    SwitchDueTime := 0;
+    if (AudioInputIndex >= 0) and (AudioInputIndex <= High(AudioInputIds)) and
+       (AudioInputIds[AudioInputIndex] <> ActiveAudioInputBackend()) then
+    begin
+      SwitchNextFrame := true;
+      SetLength(SwitchingText, 1);
+      SwitchingText[0] := Language.Translate('AUDIO_INPUT_SWITCHING');
+      UpdateSelectSlideOptions(SelectCardID, SwitchingText, CardIndex);
+    end
+    else
+      ApplyAudioInputSwitch; // back on the running backend: keep it as the choice
+  end;
+
   if ((PreviewDeviceIndex >= 0) and
       (PreviewDeviceIndex <= High(AudioInputProcessor.DeviceList))) then
   begin
@@ -662,73 +887,44 @@ end;
 
 procedure TScreenOptionsRecord.LoadWidgets;
 var
-  DeviceIndex:  integer;
-  ChannelIndex: integer;
-  InputDevice: TAudioInputDevice;
-  InputDeviceCfg: PInputDeviceConfig;
   NumWidgets: integer;
 begin
-  // set CurrentDeviceIndex to a valid device
-  if (Length(AudioInputProcessor.DeviceList) > 0) then
-    CurrentDeviceIndex := 0
-  else
-    CurrentDeviceIndex := -1;
-
   PreviewDeviceIndex := -1;
 
-  // init sliders if at least one device was detected
-  if (Length(AudioInputProcessor.DeviceList) > 0) then
-  begin
-    SetLength(CurrentChannel, Length(AudioInputProcessor.DeviceList));
+  // audio input backend (InteractionID: iAudioInputSlide)
+  BuildAudioInputList;
+  SelectAudioInputID := AddSelectSlide('SING_OPTIONS_RECORD_AUDIO_INPUT', AudioInputIndex, AudioInputLabels);
 
-    InputDevice := AudioInputProcessor.DeviceList[CurrentDeviceIndex];
-    InputDeviceCfg := @Ini.InputDeviceConfig[InputDevice.CfgIndex];
+  // All other widgets always exist; without devices the device-dependent
+  // ones are hidden (see UpdateDeviceWidgets). The device list can change
+  // while the screen is open (backend switch).
+  SetLength(InputDeviceNames, 1);
+  InputDeviceNames[0] := '';
+  CardIndex := 0;
+  SelectCardID := AddSelectSlide('SING_OPTIONS_RECORD_CARD', CardIndex, InputDeviceNames);
 
-    // init device-selection slider
-    SetLength(InputDeviceNames, Length(AudioInputProcessor.DeviceList));
-    for DeviceIndex := 0 to High(AudioInputProcessor.DeviceList) do
-      InputDeviceNames[DeviceIndex] := AudioInputProcessor.DeviceList[DeviceIndex].Name;
+  SetLength(SelectChannelOptions, 1);
+  SelectChannelOptions[0] := '1';
+  SetLength(CurrentChannel, 1);
+  CurrentChannel[0] := 0;
+  SelectChannelID := AddSelectSlide('SING_OPTIONS_RECORD_CHANNEL', CurrentChannel[0], SelectChannelOptions);
 
-    // add device-selection slider (InteractionID: 0)
-    AddSelectSlide('SING_OPTIONS_RECORD_CARD', CurrentDeviceIndex, InputDeviceNames);
+  ChannelToPlayerMapDummy := CHANNEL_OFF;
+  SelectAssigneeID := AddSelectSlide('SING_OPTIONS_RECORD_ASSIGNEE', ChannelToPlayerMapDummy, IChannelPlayerTranslated);
+  SelectsS[SelectAssigneeID].showArrows := false;
+  SelectsS[SelectAssigneeID].oneItemOnly := false;
 
-    // compute list of selectable channels
-    SetLength(SelectChannelOptions, InputDevice.AudioFormat.Channels);
-    for ChannelIndex := 0 to InputDevice.AudioFormat.Channels-1 do
-    begin
-      SelectChannelOptions[ChannelIndex] := IntToStr(ChannelIndex + 1);
-    end;
+  YNextWidget := Round(SelectsS[SelectAssigneeID].Y + SelectsS[SelectAssigneeID].H + BarUpperSpacing);
+  VUMeter := TVUMeter.Create(SelectsS[SelectAssigneeID].TextureSBG.X, YNextWidget, SelectsS[SelectAssigneeID].TextureSBG.W, 2.0*BarHeight);
+  YNextWidget := Round(VUMeter.Y + VUMeter.H + BarLowerSpacing);
+  NumWidgets := Length(Widgets);
+  SetLength(Widgets, NumWidgets + 1);
+  Widgets[NumWidgets] := VUMeter;
 
-    SelectChannelID := AddSelectSlide('SING_OPTIONS_RECORD_CHANNEL', CurrentChannel[CurrentDeviceIndex], SelectChannelOptions);
+  SelectThresholdID := AddSelectSlide('SING_OPTIONS_SOUND_THRESHOLD', Ini.ThresholdIndex, IThreshold);
+  AddSelectSlide('SING_OPTIONS_SOUND_MIC_BOOST', Ini.MicBoost, IMicBoostTranslated);
 
-    // show/hide widgets depending on whether the channel exists
-    if (Length(InputDeviceCfg.ChannelToPlayerMap) > 0) then
-    begin
-      // current device has a channel
-      // add slider, assign to first channel of the device
-      SelectAssigneeID := AddSelectSlide('SING_OPTIONS_RECORD_ASSIGNEE', InputDeviceCfg.ChannelToPlayerMap[0], IChannelPlayerTranslated);
-      SelectsS[SelectAssigneeID].showArrows := false;
-      SelectsS[SelectAssigneeID].oneItemOnly := false;
-    end
-    else
-    begin
-      // current device does not have any channels
-      // add slider but hide it and assign a dummy variable to it
-      SelectAssigneeID := AddSelectSlide('SING_OPTIONS_RECORD_ASSIGNEE', ChannelToPlayerMapDummy, IChannelPlayerTranslated);
-      SelectsS[SelectAssigneeID].Visible := false;
-      SelectsS[SelectAssigneeID].showArrows := false;
-    end;
-
-    YNextWidget := Round(SelectsS[SelectAssigneeID].Y + SelectsS[SelectAssigneeID].H + BarUpperSpacing);
-    VUMeter := TVUMeter.Create(SelectsS[SelectAssigneeID].TextureSBG.X, YNextWidget, SelectsS[SelectAssigneeID].TextureSBG.W, 2.0*BarHeight);
-    YNextWidget := Round(VUMeter.Y + VUMeter.H + BarLowerSpacing);
-    NumWidgets := Length(Widgets);
-    SetLength(Widgets, NumWidgets + 1);
-    Widgets[NumWidgets] := VUMeter;
-
-    SelectThresholdID := AddSelectSlide('SING_OPTIONS_SOUND_THRESHOLD', Ini.ThresholdIndex, IThreshold);
-    AddSelectSlide('SING_OPTIONS_SOUND_MIC_BOOST', Ini.MicBoost, IMicBoostTranslated);
-  end;
+  UpdateDeviceWidgets;
 end;
 
 end.
