@@ -2890,7 +2890,7 @@ begin
   LastC := C;
 
   // players colors
-  SetLength(Color, Length(Color)+18);
+  SetLength(Color, Length(Color) + IMaxPlayerCount*3);
 
   LoadPlayersColors;
 
@@ -2900,89 +2900,24 @@ end;
 
 procedure LoadPlayersColors;
 var
-  C:      integer;
+  C, I:      integer;
 begin
 
   C := LastC;
 
-  // P1
-  C := C+1;
-  Color[C].Name := 'P1Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[0]);
+  for I := 0 to UIni.IMaxPlayerCount-1 do begin
+    C := C+1;
+    Color[C].Name := 'P'+IntToStr(I + 1)+'Dark';
+    Color[C].RGB := GetPlayerColor(Ini.PlayerColor[I]);
 
-  C := C+1;
-  Color[C].Name := 'P1Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[0]);
+    C := C+1;
+    Color[C].Name := 'P'+IntToStr(I + 1)+'Light';
+    Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[I]);
 
-  C := C+1;
-  Color[C].Name := 'P1Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
-  // P2
-  C := C+1;
-  Color[C].Name := 'P2Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[1]);
-
-  C := C+1;
-  Color[C].Name := 'P2Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[1]);
-
-  C := C+1;
-  Color[C].Name := 'P2Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
-  // P3
-  C := C+1;
-  Color[C].Name := 'P3Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[2]);
-
-  C := C+1;
-  Color[C].Name := 'P3Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[2]);
-
-  C := C+1;
-  Color[C].Name := 'P3Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
-  // P4
-  C := C+1;
-  Color[C].Name := 'P4Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[3]);
-
-  C := C+1;
-  Color[C].Name := 'P4Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[3]);
-
-  C := C+1;
-  Color[C].Name := 'P4Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
-  // P5
-  C := C+1;
-  Color[C].Name := 'P5Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[4]);
-
-  C := C+1;
-  Color[C].Name := 'P5Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[4]);
-
-  C := C+1;
-  Color[C].Name := 'P5Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
-  // P6
-  C := C+1;
-  Color[C].Name := 'P6Dark';
-  Color[C].RGB := GetPlayerColor(Ini.PlayerColor[5]);
-
-  C := C+1;
-  Color[C].Name := 'P6Light';
-  Color[C].RGB := GetPlayerLightColor(Ini.PlayerColor[5]);
-
-  C := C+1;
-  Color[C].Name := 'P6Lightest';
-  Color[C].RGB := ColorSqrt(Color[C-1].RGB);
-
+    C := C+1;
+    Color[C].Name := 'P'+IntToStr(I + 1)+'Lightest';
+    Color[C].RGB := ColorSqrt(Color[C-1].RGB);
+  end;
 end;
 
 procedure LoadTeamsColors;
