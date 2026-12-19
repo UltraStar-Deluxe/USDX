@@ -28,6 +28,7 @@ uses
 
 const
   FF_BUG_AUTODETECT = 1;
+  AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX = $01;
   AV_PKT_DATA_SKIP_SAMPLES = 11;
 type
   TAVCodecID = (
@@ -71,6 +72,12 @@ type
     codec_id: TAVCodecID;
     do_not_instantiate_this_record: incomplete_record;
   end;
+  PAVCodecHWConfig = ^TAVCodecHWConfig;
+  TAVCodecHWConfig = record
+    pix_fmt: TAVPixelFormat;
+    methods: cint;
+    device_type: TAVHWDeviceType;
+  end;
   PAVCodecContext = ^TAVCodecContext;
   PPAVCodecContext = ^PAVCodecContext;
   PAVCodec = ^TAVCodec;
@@ -94,7 +101,7 @@ type
     we_do_not_use_codec_tag: cuint;
     we_do_not_use_priv_data: pointer;
     we_do_not_use_internal: pointer;
-    we_do_not_use_opaque: pointer;
+    opaque: pointer;
     we_do_not_use_bit_rate: cint64;
     we_do_not_use_flags: cint;
     we_do_not_use_flags2: cint;
@@ -114,8 +121,8 @@ type
     we_do_not_use_sw_pix_fmt: TAVPixelFormat;
     we_do_not_use_color_primaries: cenum;
     we_do_not_use_color_trc: cenum;
-    we_do_not_use_colorspace: cenum;
-    we_do_not_use_color_range: cenum;
+    colorspace: cenum;
+    color_range: cenum;
     we_do_not_use_chroma_sample_location: cenum;
     we_do_not_use_field_order: cenum;
     we_do_not_use_refs: cint;
@@ -195,7 +202,7 @@ type
     we_do_not_use_hwaccel: pointer;
     we_do_not_use_hwaccel_context: pointer;
     we_do_not_use_hw_frames_ctx: pointer;
-    we_do_not_use_hw_device_ctx: pointer;
+    hw_device_ctx: PAVBufferRef;
     we_do_not_use_hwaccel_flags: cint;
     we_do_not_use_extra_hw_frames: cint;
     we_do_not_use_error: array [0..AV_NUM_DATA_POINTERS-1] of cuint64;
@@ -210,6 +217,7 @@ function av_packet_ref(dst: PAVPacket; src: PAVPacket): cint; cdecl; external av
 procedure av_packet_unref(pkt: PAVPacket); cdecl; external av__codec;
 function avcodec_version(): cuint; cdecl; external av__codec;
 function av_codec_is_decoder(codec: PAVCodec): cint; cdecl; external av__codec;
+function avcodec_get_hw_config(codec: PAVCodec; index: cint): PAVCodecHWConfig; cdecl; external av__codec;
 function av_codec_iterate(opaque: ppointer): PAVCodec; cdecl; external av__codec;
 function avcodec_find_decoder(id: TAVCodecID): PAVCodec; cdecl; external av__codec;
 function avcodec_find_decoder_by_name(name: PAnsiChar): PAVCodec; cdecl; external av__codec;

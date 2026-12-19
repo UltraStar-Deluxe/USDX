@@ -50,6 +50,7 @@ type
       MainProgram: GLuint;
       TextProgram: GLuint;
       LineStripProgram: GLuint;
+      YUVProgram: GLuint; // 0 if the YUV shader could not be compiled
 
       // Vertex information
       MainVAO: GLuint;
@@ -69,8 +70,13 @@ type
       TransformLocationText: GLint;
       TransformLocationLineStrip: GLint;
       ColorLocationLineStrip: GLint;
+      TransformLocationYUV: GLint;
+      MatrixLocationYUV: GLint;
+      OffsetLocationYUV: GLint;
+      NV12LocationYUV: GLint;
       UpdateTransformMain: boolean;
       UpdateTransformText: boolean;
+      UpdateTransformYUV: boolean;
 
       WhiteTexture: GLuint;
       ErrorCode: GLenum;
@@ -78,7 +84,10 @@ type
       SupportsFBO: boolean;
       SupportsMappedBuffer: boolean;
       SupportsMipMap: boolean;
+      SupportsUnpackRowLength: boolean; // false for OpenGL ES 2.0 without GL_EXT_unpack_subimage
       GlyphTextureFormat: GLint;
+      UVTextureFormat: GLint; // two channel texture format for the interleaved UV plane of NV12 frames
+      SizedRGFormats: boolean; // OpenGL ES 3 needs GL_R8/GL_RG8 as internal format of GL_RED/GL_RG textures
 
       MappedBuffer: PGLfloat; // OpenGL 2.0 doesn't support mapped buffers, so we manage it ourself.
 
@@ -94,7 +103,8 @@ type
       procedure UploadMatrix(Location: GLuint; var Mat: Tmatrix4_single);
       procedure CheckVersion(); virtual; abstract;
       procedure SetDepthRange(NearVal, FarVal: single); virtual; abstract;
-      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string); virtual; abstract;
+      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string); virtual; abstract;
+      procedure DrawYUVTexture(Texture: TTexture);
 
       {$IFDEF DEBUG_MODE}
       procedure RaiseExceptionIfError();
@@ -132,6 +142,9 @@ type
       procedure ResetState(); override;
       function GetFrameBufferData(out RowSize: integer): PByte; override;
       function CreateEmptyTexture(const Identifier: IPath): TTexture; override;
+      function CreateYUVTexture(W, H: integer): TTexture; override;
+      procedure UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
+                                 NV12, BT709, FullRange: boolean); override;
 
   end;
 
@@ -142,7 +155,7 @@ type
     public
       constructor Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
       procedure CheckVersion() override;
-      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string); override;
+      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string); override;
     end;
 
   // Renderer subclass for legacy OpengGL 2.x
@@ -152,7 +165,7 @@ type
     public
       constructor Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
       procedure CheckVersion() override;
-      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string); override;
+      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string); override;
     end;
 
   // Renderer subclass for OpenGL ES 2.0 and later
@@ -162,7 +175,7 @@ type
     public
       constructor Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
       procedure CheckVersion() override;
-      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string); override;
+      procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string); override;
     end;
 
 
@@ -264,6 +277,29 @@ const
     '  [FRAG_OUT] = vec4(col.rgb, [TEXTURE_FUNC](tex, tc).r * col.a);' + #10 +
     '}';
 
+  // Fragment shader for video frames in YUV 4:2:0 format: Y in tex, U and V in tex_u and tex_v,
+  // or interleaved UV in tex_u (NV12). [UV_SWIZZLE] picks the two channels of the UV texture.
+  YUV_FRAGMENT_SHADER_SOURCE =
+    '[FRAG_IN] vec4 col;                                                       ' + #10 +
+    '[FRAG_IN] vec2 tc;                                                        ' + #10 +
+    '[FRAG_OUT_DECL]                                                           ' + #10 +
+    'uniform sampler2D tex;                                                    ' + #10 +
+    'uniform sampler2D tex_u;                                                  ' + #10 +
+    'uniform sampler2D tex_v;                                                  ' + #10 +
+    'uniform float nv12;                                                       ' + #10 +
+    'uniform mat3 yuv_matrix;                                                  ' + #10 +
+    'uniform vec3 yuv_offset;                                                  ' + #10 +
+    'void main()                                                               ' + #10 +
+    '{                                                                         ' + #10 +
+    '  vec3 yuv;                                                               ' + #10 +
+    '  yuv.x = [TEXTURE_FUNC](tex, tc).r;                                      ' + #10 +
+    '  if (nv12 > 0.5)                                                         ' + #10 +
+    '    yuv.yz = [TEXTURE_FUNC](tex_u, tc).[UV_SWIZZLE];                      ' + #10 +
+    '  else                                                                    ' + #10 +
+    '    yuv.yz = vec2([TEXTURE_FUNC](tex_u, tc).r, [TEXTURE_FUNC](tex_v, tc).r);' + #10 +
+    '  [FRAG_OUT] = vec4(yuv_matrix * (yuv - yuv_offset), 1.0) * col;          ' + #10 +
+    '}';
+
   // Special vertex shader used to render line strips for the oscilloscope
   LINE_STRIP_VERTEX_SHADER_SOURCE =
     '[VTX_IN] vec2 pos;                               ' + #10 +
@@ -287,6 +323,7 @@ const
   EBO_INDICES = MAX_QUADS * 6; // 2 triangles, 6 total vertices per quad
   EBO_SIZE = EBO_INDICES * SizeOf(GLuint);
   GL_LUMINANCE = $1909;
+  GL_LUMINANCE_ALPHA = $190A;
 
 type
   TTexture_OpenGL = class(TTexture)
@@ -303,6 +340,55 @@ type
       function Clone(): TTexture; overload; override;
   end;
 
+  // Video frame in YUV 4:2:0 format: TexID holds the Y plane, TexU the U plane (or the
+  // interleaved UV plane of NV12 frames) and TexV the V plane.
+  TTextureYUV_OpenGL = class(TTexture_OpenGL)
+    protected
+      TexU, TexV: GLuint;
+      UVFormat: GLint;  // format TexU was allocated with
+      PlaneW, PlaneH: integer; // size of the Y plane (W and H are the size on screen)
+      NV12, BT709, FullRange: boolean;
+      procedure DeletePlanes();
+    public
+      constructor Create(W, H: integer; LumaFormat: GLint); overload;
+      destructor Destroy; override;
+      procedure Release(); override;
+      function Clone(): TTexture; overload; override;
+  end;
+
+
+var
+  RowBuffer: array of byte; // used by UploadRows, kept to avoid an allocation per frame
+
+// Uploads W x H pixels from Data (Stride bytes per row) to the bound texture.
+// OpenGL ES 2.0 has no GL_UNPACK_ROW_LENGTH, so padded rows are copied
+// together first there.
+procedure UploadRows(Format: GLenum; W, H: integer; Data: PByte; Stride, BytesPerPixel: integer);
+var
+  RowBytes, Row: integer;
+  Alignment: GLint;
+begin
+  RowBytes := W * BytesPerPixel;
+  glGetIntegerv(GL_UNPACK_ALIGNMENT, @Alignment);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  if (Stride = RowBytes) then
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, W, H, Format, GL_UNSIGNED_BYTE, Data)
+  else if TRenderer_OpenGLBase(Renderer).SupportsUnpackRowLength then
+  begin
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, Stride div BytesPerPixel);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, W, H, Format, GL_UNSIGNED_BYTE, Data);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  end
+  else
+  begin
+    if (Length(RowBuffer) < RowBytes * H) then
+      SetLength(RowBuffer, RowBytes * H);
+    for Row := 0 to H - 1 do
+      Move((Data + Row * Stride)^, RowBuffer[Row * RowBytes], RowBytes);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, W, H, Format, GL_UNSIGNED_BYTE, @RowBuffer[0]);
+  end;
+  glPixelStorei(GL_UNPACK_ALIGNMENT, Alignment);
+end;
 
 constructor TTexture_OpenGL.Create(Data: PByte; W, H: integer; const Identifier: IPath; Format: GLint; Alignment: GLint; WrapMode: GLint; UseMipmaps: boolean);
 begin
@@ -358,12 +444,10 @@ end;
 procedure TTexture_OpenGL.UpdateData(Data: PByte; Width, Height: word; PixelsPerRow: integer; Typ: TTextureType);
 begin
   glBindTexture(GL_TEXTURE_2D, TexID);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, PixelsPerRow);
   if (Typ = TEXTURE_TYPE_PLAIN) then
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, Width, Height, GL_RGB, GL_UNSIGNED_BYTE, Data)
+    UploadRows(GL_RGB, Width, Height, Data, PixelsPerRow * 3, 3)
   else
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, Width, Height, GL_RGBA, GL_UNSIGNED_BYTE, Data);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    UploadRows(GL_RGBA, Width, Height, Data, PixelsPerRow * 4, 4);
   fIsEmpty := false;
 
   {$IFDEF DEBUG_MODE}
@@ -405,6 +489,85 @@ begin
   Result := T;
 end;
 
+function CreatePlaneTexture(Format: GLint; W, H: integer): GLuint;
+var
+  InternalFormat: GLint;
+begin
+  InternalFormat := Format;
+  if TRenderer_OpenGLBase(Renderer).SizedRGFormats then
+  begin
+    if (Format = GL_RED) then
+      InternalFormat := GL_R8
+    else if (Format = GL_RG) then
+      InternalFormat := GL_RG8;
+  end;
+  glGenTextures(1, @Result);
+  glBindTexture(GL_TEXTURE_2D, Result);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glTexImage2D(GL_TEXTURE_2D, 0, InternalFormat, W, H, 0, Format, GL_UNSIGNED_BYTE, nil);
+end;
+
+constructor TTextureYUV_OpenGL.Create(W, H: integer; LumaFormat: GLint);
+begin
+  inherited Create(PATH_NONE);
+  self.W := W;
+  self.H := H;
+  PlaneW := W;
+  PlaneH := H;
+  TexID := CreatePlaneTexture(LumaFormat, W, H);
+  TexU := CreatePlaneTexture(LumaFormat, (W + 1) div 2, (H + 1) div 2);
+  TexV := CreatePlaneTexture(LumaFormat, (W + 1) div 2, (H + 1) div 2);
+  UVFormat := LumaFormat;
+  fIsEmpty := false;
+  {$IFDEF DEBUG_MODE}
+  TRenderer_OpenGLBase(Renderer).RaiseExceptionIfError;
+  {$ENDIF}
+end;
+
+procedure TTextureYUV_OpenGL.DeletePlanes();
+begin
+  if (OwnsTex) then
+  begin
+    glDeleteTextures(1, @TexU);
+    glDeleteTextures(1, @TexV);
+  end;
+  TexU := 0;
+  TexV := 0;
+end;
+
+destructor TTextureYUV_OpenGL.Destroy();
+begin
+  DeletePlanes();
+  inherited;
+end;
+
+procedure TTextureYUV_OpenGL.Release();
+begin
+  DeletePlanes();
+  inherited;
+end;
+
+function TTextureYUV_OpenGL.Clone(): TTexture;
+var
+  T: TTextureYUV_OpenGL;
+begin
+  T := TTextureYUV_OpenGL.Create(Name);
+  T.TexID := TexID;
+  T.TexU := TexU;
+  T.TexV := TexV;
+  T.UVFormat := UVFormat;
+  T.PlaneW := PlaneW;
+  T.PlaneH := PlaneH;
+  T.NV12 := NV12;
+  T.BT709 := BT709;
+  T.FullRange := FullRange;
+  Clone(T);
+  Result := T;
+end;
+
 constructor TRenderer_OpenGLBase.Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
 var
   WhitePixel: array[0..3] of GLubyte = (255, 255, 255, 255);
@@ -439,6 +602,7 @@ begin
     SWRendering := false;
 
   // Basic setup
+  SupportsUnpackRowLength := true;
   CheckVersion;
   InitShaderPrograms;
   InitBuffers;
@@ -455,6 +619,18 @@ begin
   TransformLocationText := glGetUniformLocation(TextProgram, 'transform');
   TransformLocationLineStrip := glGetUniformLocation(LineStripProgram, 'transform');
   ColorLocationLineStrip := glGetUniformLocation(LineStripProgram, 'color');
+  if (YUVProgram <> 0) then
+  begin
+    TransformLocationYUV := glGetUniformLocation(YUVProgram, 'transform');
+    MatrixLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_matrix');
+    OffsetLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_offset');
+    NV12LocationYUV := glGetUniformLocation(YUVProgram, 'nv12');
+    glUseProgram(YUVProgram);
+    glUniform1i(glGetUniformLocation(YUVProgram, 'tex'), 0);
+    glUniform1i(glGetUniformLocation(YUVProgram, 'tex_u'), 1);
+    glUniform1i(glGetUniformLocation(YUVProgram, 'tex_v'), 2);
+    glUseProgram(MainProgram);
+  end;
 
   // Changing the active shader program is expensive. For drawing basic shapes (quads, triangles, lines), we define
   // a 1x1 white texture to sample color from, which lets us use the same fragment shader for quads that we use
@@ -478,6 +654,8 @@ begin
   glDeleteProgram(MainProgram);
   glDeleteProgram(TextProgram);
   glDeleteProgram(LineStripProgram);
+  if (YUVProgram <> 0) then
+    glDeleteProgram(YUVProgram);
   if (SupportsVAO) then
   begin
     glDeleteVertexArrays(1, @MainVAO);
@@ -496,7 +674,8 @@ end;
 procedure TRenderer_OpenGLBase.InitShaderPrograms();
 var
   VertexShader, MainFragmentShader, TextFragmentShader, LineStripVertexShader, LineStripFragmentShader: GLuint;
-  MainVertexSource, MainFragmentSource, TextFragmentSource, LineStripVertexSource, LineStripFragmentSource: string;
+  MainVertexSource, MainFragmentSource, TextFragmentSource, LineStripVertexSource, LineStripFragmentSource, YUVFragmentSource: string;
+  YUVFragmentShader: GLuint;
   CompileResult: GLint;
   ErrorBuf: array[0..511] of GLcharARB;
 
@@ -509,13 +688,14 @@ var
     if (ByteBool(CompileResult) = GL_FALSE) then
     begin
       glGetShaderInfoLog(Result, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
+      glDeleteShader(Result);
       raise Exception.Create('Failed to compile ' + Name + ' shader. OpenGL Error: ' + ErrorBuf);
     end;
   end;
 
 begin
   // Get shader sources from subclass
-  GetShaderSource(MainVertexSource, MainFragmentSource, TextFragmentSource, LineStripVertexSource, LineStripFragmentSource);
+  GetShaderSource(MainVertexSource, MainFragmentSource, TextFragmentSource, LineStripVertexSource, LineStripFragmentSource, YUVFragmentSource);
 
   // Compile vertex and fragment shaders
   VertexShader := CompileShader(GL_VERTEX_SHADER, MainVertexSource, 'main vertex');
@@ -565,6 +745,42 @@ begin
   begin
     glGetProgramInfoLog(LineStripProgram, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
     raise Exception.Create('Failed to link line strip shader program. OpenGL Error: ' + ErrorBuf);
+  end;
+
+  // Video frames in YUV format. Optional: without it, videos are converted to RGB by the CPU.
+  YUVProgram := 0;
+  if (GlyphTextureFormat = GL_RED) then
+    UVTextureFormat := GL_RG
+  else
+    UVTextureFormat := GL_LUMINANCE_ALPHA;
+  if (UVTextureFormat = GL_RG) then
+    YUVFragmentSource := StringReplace(YUVFragmentSource, '[UV_SWIZZLE]', 'rg', [rfReplaceAll])
+  else
+    YUVFragmentSource := StringReplace(YUVFragmentSource, '[UV_SWIZZLE]', 'ra', [rfReplaceAll]);
+  try
+    YUVFragmentShader := CompileShader(GL_FRAGMENT_SHADER, YUVFragmentSource, 'YUV fragment');
+    YUVProgram := glCreateProgram();
+    glAttachShader(YUVProgram, VertexShader);
+    glAttachShader(YUVProgram, YUVFragmentShader);
+    glBindAttribLocation(YUVProgram, 0, 'pos');
+    glBindAttribLocation(YUVProgram, 1, 'color');
+    glBindAttribLocation(YUVProgram, 2, 'tex_coords');
+    glLinkProgram(YUVProgram);
+    glDeleteShader(YUVFragmentShader);
+    glGetProgramiv(YUVProgram, GL_LINK_STATUS, @CompileResult);
+    if (ByteBool(CompileResult) = GL_FALSE) then
+    begin
+      glGetProgramInfoLog(YUVProgram, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
+      raise Exception.Create('Failed to link YUV shader program. OpenGL Error: ' + ErrorBuf);
+    end;
+  except
+    on E: Exception do
+    begin
+      Log.LogWarn(E.Message + '. Videos will be converted to RGB by the CPU', 'TRenderer_OpenGLBase.InitShaderPrograms');
+      if (YUVProgram <> 0) then
+        glDeleteProgram(YUVProgram);
+      YUVProgram := 0;
+    end;
   end;
 
   glDeleteShader(VertexShader);
@@ -711,6 +927,7 @@ procedure TRenderer_OpenGLBase.UpdateTransformationMatrix();
 begin
   UpdateTransformMain := true;
   UpdateTransformText := true;
+  UpdateTransformYUV := true;
 end;
 
 procedure TRenderer_OpenGLBase.UploadMatrix(Location: GLuint; var Mat: Tmatrix4_single);
@@ -902,7 +1119,122 @@ end;
 
 procedure TRenderer_OpenGLBase.DrawTexture(Texture: TTexture);
 begin
-  DrawTexture(Texture, MainProgram, UpdateTransformMain, TransformLocationMain);
+  if (Texture is TTextureYUV_OpenGL) then
+    DrawYUVTexture(Texture)
+  else
+    DrawTexture(Texture, MainProgram, UpdateTransformMain, TransformLocationMain);
+end;
+
+function TRenderer_OpenGLBase.CreateYUVTexture(W, H: integer): TTexture;
+begin
+  Result := nil;
+  if (YUVProgram <> 0) then
+    Result := TTextureYUV_OpenGL.Create(W, H, GlyphTextureFormat);
+end;
+
+procedure TRenderer_OpenGLBase.UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
+                                                NV12, BT709, FullRange: boolean);
+var
+  Tex: TTextureYUV_OpenGL;
+  CW, CH: integer;
+
+  procedure Upload(TexID: GLuint; Format: GLint; W, H: integer; Data: PByte; Stride, BytesPerPixel: integer);
+  begin
+    glBindTexture(GL_TEXTURE_2D, TexID);
+    UploadRows(Format, W, H, Data, Stride, BytesPerPixel);
+  end;
+
+begin
+  Tex := TTextureYUV_OpenGL(Texture);
+  CW := (Tex.PlaneW + 1) div 2;
+  CH := (Tex.PlaneH + 1) div 2;
+
+  // the U texture holds both channels for NV12 frames
+  if (NV12 and (Tex.UVFormat <> UVTextureFormat)) or ((not NV12) and (Tex.UVFormat <> GlyphTextureFormat)) then
+  begin
+    glDeleteTextures(1, @Tex.TexU);
+    if NV12 then
+      Tex.UVFormat := UVTextureFormat
+    else
+      Tex.UVFormat := GlyphTextureFormat;
+    Tex.TexU := CreatePlaneTexture(Tex.UVFormat, CW, CH);
+  end;
+
+  Upload(Tex.TexID, GlyphTextureFormat, Tex.PlaneW, Tex.PlaneH, Planes[0], Strides[0], 1);
+  if NV12 then
+    Upload(Tex.TexU, UVTextureFormat, CW, CH, Planes[1], Strides[1], 2)
+  else
+  begin
+    Upload(Tex.TexU, GlyphTextureFormat, CW, CH, Planes[1], Strides[1], 1);
+    Upload(Tex.TexV, GlyphTextureFormat, CW, CH, Planes[2], Strides[2], 1);
+  end;
+
+  Tex.NV12 := NV12;
+  Tex.BT709 := BT709;
+  Tex.FullRange := FullRange;
+  {$IFDEF DEBUG_MODE}
+  RaiseExceptionIfError;
+  {$ENDIF}
+end;
+
+// Converts YUV to RGB with the BT.601 or BT.709 matrix, for limited (TV) or full range input
+procedure TRenderer_OpenGLBase.DrawYUVTexture(Texture: TTexture);
+var
+  Tex: TTextureYUV_OpenGL;
+  Kr, Kb, Kg, YScale, CScale: single;
+  Matrix: array[0..8] of GLfloat; // column major
+  Offset: array[0..2] of GLfloat;
+begin
+  Tex := TTextureYUV_OpenGL(Texture);
+  if Tex.BT709 then
+  begin
+    Kr := 0.2126;
+    Kb := 0.0722;
+  end
+  else
+  begin
+    Kr := 0.299;
+    Kb := 0.114;
+  end;
+  Kg := 1 - Kr - Kb;
+  if Tex.FullRange then
+  begin
+    YScale := 1;
+    CScale := 1;
+    Offset[0] := 0;
+  end
+  else
+  begin
+    YScale := 255 / 219;
+    CScale := 255 / 224;
+    Offset[0] := 16 / 255;
+  end;
+  Offset[1] := 128 / 255;
+  Offset[2] := 128 / 255;
+  // column 0: Y, column 1: U (Cb), column 2: V (Cr)
+  Matrix[0] := YScale;
+  Matrix[1] := YScale;
+  Matrix[2] := YScale;
+  Matrix[3] := 0;
+  Matrix[4] := -CScale * 2 * Kb * (1 - Kb) / Kg;
+  Matrix[5] := CScale * 2 * (1 - Kb);
+  Matrix[6] := CScale * 2 * (1 - Kr);
+  Matrix[7] := -CScale * 2 * Kr * (1 - Kr) / Kg;
+  Matrix[8] := 0;
+
+  glUseProgram(YUVProgram);
+  glUniformMatrix3fv(MatrixLocationYUV, 1, GL_FALSE, @Matrix[0]);
+  glUniform3fv(OffsetLocationYUV, 1, @Offset[0]);
+  if Tex.NV12 then
+    glUniform1f(NV12LocationYUV, 1)
+  else
+    glUniform1f(NV12LocationYUV, 0);
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, Tex.TexU);
+  glActiveTexture(GL_TEXTURE2);
+  glBindTexture(GL_TEXTURE_2D, Tex.TexV);
+  glActiveTexture(GL_TEXTURE0);
+  DrawTexture(Texture, YUVProgram, UpdateTransformYUV, TransformLocationYUV);
 end;
 
 procedure TRenderer_OpenGLBase.DrawGlyph(Texture: TTexture);
@@ -1789,7 +2121,7 @@ begin
     fSupportsProjectM := true;
 end;
 
-procedure TRenderer_OpenGL3.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string);
+procedure TRenderer_OpenGL3.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string);
 var
   Header: string;
   function GetVertexShader(const ShaderSource: string): string;
@@ -1817,6 +2149,7 @@ begin
   TextFragment := GetFragmentShader(TEXT_FRAGMENT_SHADER_SOURCE);
   LineStripVertex := GetVertexShader(LINE_STRIP_VERTEX_SHADER_SOURCE);
   LineStripFragment := GetFragmentShader(LINE_STRIP_FRAGMENT_SHADER_SOURCE);
+  YUVFragment := GetFragmentShader(YUV_FRAGMENT_SHADER_SOURCE);
 end;
 
 constructor TRenderer_OpenGLES.Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
@@ -1849,6 +2182,7 @@ begin
     SupportsMappedBuffer := true;
     SupportsMipMap := true;
     GlyphTextureFormat := GL_RED;
+    SizedRGFormats := true;
   end
   else
   begin
@@ -1869,11 +2203,12 @@ begin
       SupportsMipMap := true
     else
       Log.LogInfo('OpenGL ES driver does not support mipmapping for NPOT textures. Mipmapping will be disabled', 'TRenderer_OpenGLES.CheckVersion');
+    SupportsUnpackRowLength := Int_CheckExtension(Extensions, 'GL_EXT_unpack_subimage');
   end;
   SupportsFBO := true;
 end;
 
-procedure TRenderer_OpenGLES.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string);
+procedure TRenderer_OpenGLES.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string);
   function GetVertexShader(const ShaderSource: string): string;
   begin
     Result := StringReplace(ShaderSource, '[VTX_IN]', 'attribute', [rfReplaceAll]);
@@ -1893,6 +2228,7 @@ begin
   TextFragment := GetFragmentShader(TEXT_FRAGMENT_SHADER_SOURCE);
   LineStripVertex := GetVertexShader(LINE_STRIP_VERTEX_SHADER_SOURCE);
   LineStripFragment := GetFragmentShader(LINE_STRIP_FRAGMENT_SHADER_SOURCE);
+  YUVFragment := GetFragmentShader(YUV_FRAGMENT_SHADER_SOURCE);
 end;
 
 constructor TRenderer_OpenGL2.Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
@@ -1925,7 +2261,7 @@ begin
   GlyphTextureFormat := GL_LUMINANCE;
 end;
 
-procedure TRenderer_OpenGL2.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment: string);
+procedure TRenderer_OpenGL2.GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string);
   function GetVertexShader(const ShaderSource: string): string;
   begin
     Result := GLSL_LEGACY_HEADER + ShaderSource;
@@ -1946,6 +2282,7 @@ begin
   TextFragment := GetFragmentShader(TEXT_FRAGMENT_SHADER_SOURCE);
   LineStripVertex := GetVertexShader(LINE_STRIP_VERTEX_SHADER_SOURCE);
   LineStripFragment := GetFragmentShader(LINE_STRIP_FRAGMENT_SHADER_SOURCE);
+  YUVFragment := GetFragmentShader(YUV_FRAGMENT_SHADER_SOURCE);
 end;
 
 end.
