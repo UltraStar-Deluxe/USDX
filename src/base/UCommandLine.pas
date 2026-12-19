@@ -74,6 +74,8 @@ type
       ConfigFile: IPath;
       ScoreFile:  IPath;
       Song:       IPath;
+      AskPlayers: boolean;
+      ShowScores: boolean;
 
       Renderer: string;
 
@@ -96,6 +98,8 @@ const
   cCheckSongs      = 'check-songs';
   cMediaInterfaces = 'showinterfaces';
   cSong            = 'song';
+  cAskPlayers      = 'askplayers';
+  cShowScores      = 'showscores';
 
 
 implementation
@@ -136,6 +140,8 @@ begin
   writeln('  '+ Fmt(cDebug) +' : Display Debugging info');
   writeln('  '+ Fmt(cCheckSongs) +' : Fully validate song files during startup');
   writeln('  '+ Fmt(cSong + ' <file>') +' : Sing only the given song file, then exit');
+  writeln('  '+ Fmt(cAskPlayers) +' : With -song, show the player screen before singing');
+  writeln('  '+ Fmt(cShowScores) +' : With -song, show the score and highscore screens before exiting');
   writeln;
 
   platform.halt;
@@ -165,6 +171,8 @@ begin
   ConfigFile  := PATH_NONE;
   ScoreFile   := PATH_NONE;
   Song        := PATH_NONE;
+  AskPlayers  := False;
+  ShowScores  := False;
 end;
 
 {**
@@ -197,6 +205,10 @@ begin
         Debug       := True
       else if (Command = cCheckSongs) then
         CheckSongs  := True
+      else if (Command = cAskPlayers) then
+        AskPlayers  := True
+      else if (Command = cShowScores) then
+        ShowScores  := True
       else if (Command = 'benchmark') then
         Benchmark   := True
       else if (Command = 'nolog') then

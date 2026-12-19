@@ -1748,8 +1748,8 @@ begin
 
     if not FadeOut then
     begin
-      // single song mode -> quit instead of showing the score screen
-      if Params.Song.IsSet then
+      // single song mode -> quit instead of showing the score screen, unless asked for
+      if Params.Song.IsSet and not Params.ShowScores then
       begin
         Display.Fade := 0;
         Display.NextScreenWithCheck := nil;
