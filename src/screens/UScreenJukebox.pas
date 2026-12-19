@@ -178,6 +178,9 @@ type
     ListMin:             integer;
     CurrentSongID:       integer;
 
+    // accessibility: counts shuffles (Ctrl+R), so a new shuffle can be announced
+    AccShuffleCount:     integer;
+
     //VideoAspect
     AspectCorrection:    TAspectCorrection;
 
@@ -189,6 +192,9 @@ type
     LyricHelper: TRGB;
 
     constructor Create; override;
+    // accessibility: search and list settings for the screen reader
+    procedure AccGetState(out Searching: boolean; out SearchText: UTF8String;
+      out RepeatOn, RandomOn, OrderOn: boolean; out Order: integer);
     destructor Destroy; override;
     procedure OnShow; override;
     procedure OnShowFinish; override;
@@ -244,6 +250,7 @@ const
 implementation
 
 uses
+  UAccessibility,
   UBeatTimer,
   UDisplay,
   UDraw,
@@ -1098,11 +1105,23 @@ begin
   end;
 end;
 
+procedure TScreenJukebox.AccGetState(out Searching: boolean; out SearchText: UTF8String;
+  out RepeatOn, RandomOn, OrderOn: boolean; out Order: integer);
+begin
+  Searching := FindSongList and SongListVisible;
+  SearchText := Filter;
+  RepeatOn := RepeatSongList;
+  RandomOn := RandomMode;
+  OrderOn := OrderMode;
+  Order := OrderType;
+end;
+
 procedure TScreenJukebox.RandomList();
 var
   I, RValueI, RValueE: integer;
   tmp: integer;
 begin
+  Inc(AccShuffleCount);
   LastTick := SDL_GetTicks();
 
   Button[JukeboxRandomSongList].SetSelect(true);
@@ -1259,6 +1278,10 @@ begin
     end
     else
     begin
+      // accessibility: F5 = playing song and remaining time
+      if AccJukeboxKey(PressedKey) then
+        Exit;
+
       case PressedKey of
         SDLK_Q:
         begin
@@ -1379,8 +1402,9 @@ begin
           end;
         end;
 
-        // skip intro
+        // skip intro (Ctrl+S is "sort the song list", handled below)
         SDLK_S:
+        if (SDL_ModState <> LCTRL_MODIFIER) then
         begin
           if (AudioPlayback.Position < CurrentSong.gap / 1000 - 6) then
           begin
