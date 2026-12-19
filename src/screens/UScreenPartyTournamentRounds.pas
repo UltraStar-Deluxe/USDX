@@ -153,7 +153,7 @@ begin
     end;
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     // check special keys
     case PressedKey of
@@ -197,7 +197,7 @@ begin
       begin
        if not (PartyTournament.TournamentFinish) then
        begin
-        if (SDL_ModState = KMOD_LCTRL) then
+        if (SDL_ModState = LCTRL_MODIFIER) then
          begin
            if (Interaction = PartyTournament.Next.Player1) then
              Player := 0
@@ -216,7 +216,7 @@ begin
       begin
        if not (PartyTournament.TournamentFinish) then
        begin
-         if (SDL_ModState = KMOD_LCTRL) then
+         if (SDL_ModState = LCTRL_MODIFIER) then
          begin
            if (Interaction = PartyTournament.Next.Player1) then
              Player := 0

@@ -297,7 +297,7 @@ begin
 
   if (PressedDown) then
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-        + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT)
+        + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT)
   else
     SDL_ModState := 0;
 
@@ -368,7 +368,7 @@ begin
     // functions like this one, called so many times
     SDLK_DOWN:
       begin
-        if (Interaction in [1, 7, 13]) and (SDL_ModState = KMOD_LCTRL) then
+        if (Interaction in [1, 7, 13]) and (SDL_ModState = LCTRL_MODIFIER) then
         begin
 
           case Interaction of
@@ -386,7 +386,7 @@ begin
       end;
     SDLK_UP:
       begin
-        if (Interaction in [1, 7, 13]) and (SDL_ModState = KMOD_LCTRL) then
+        if (Interaction in [1, 7, 13]) and (SDL_ModState = LCTRL_MODIFIER) then
         begin
 
           case Interaction of
@@ -446,7 +446,7 @@ begin
       end;
     SDLK_R:
       begin
-        if (SDL_ModState = KMOD_LCTRL) then
+        if (SDL_ModState = LCTRL_MODIFIER) then
         begin
           AudioPlayback.PlaySound(SoundLib.Option);
           //InteractDec;

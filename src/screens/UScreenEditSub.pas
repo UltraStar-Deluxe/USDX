@@ -527,7 +527,7 @@ begin
   Result := true;
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT + KMOD_RALT {+ KMOD_CAPS});
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT + KMOD_RALT {+ KMOD_CAPS});
 
   {$IFDEF UseMIDIPort}
   if PressedDown and
@@ -583,7 +583,7 @@ begin
       SDLK_D:
         begin
           if (SDL_ModState = KMOD_LSHIFT) then HandleDivideBPM(SDL_ModState);
-          if (SDL_ModState = KMOD_LCTRL or KMOD_LSHIFT) then ToggleDuet(SDL_ModState);
+          if (SDL_ModState = LCTRL_MODIFIER or KMOD_LSHIFT) then ToggleDuet(SDL_ModState);
         end;
       SDLK_M: HandleMultiplyBPM(SDL_ModState);
       SDLK_C: CapitalizeLyrics(SDL_ModState);
@@ -1055,7 +1055,7 @@ end;
 procedure TScreenEditSub.ToggleDuet(SDL_ModState: word);
 begin
   // create duet or convert duet to normal song
-  if (SDL_ModState = KMOD_LCTRL or KMOD_LSHIFT) then
+  if (SDL_ModState = LCTRL_MODIFIER or KMOD_LSHIFT) then
   begin
     if (CurrentSong.isDuet) then
     begin
@@ -1107,7 +1107,7 @@ begin
     end;
 
   // Copy sentence
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     MarkCopySrc;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_MARKED_FOR_COPY');
@@ -1158,7 +1158,7 @@ end;
 procedure TScreenEditSub.HandlePaste(SDL_ModState: word);
 begin
   // paste notes + text (enforce length of src line)
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CopyToUndo;
     CopySentence(CopySrc.track, CopySrc.line, CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine, true, true, true);
@@ -1166,7 +1166,7 @@ begin
   end;
 
   // paste text only (use minimum of src and dst length)
-  if SDL_ModState = KMOD_LCTRL + KMOD_LSHIFT then
+  if SDL_ModState = LCTRL_MODIFIER + KMOD_LSHIFT then
   begin
     CopyToUndo;
     CopySentence(CopySrc.track, CopySrc.line, CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine, true, false, false);
@@ -1174,7 +1174,7 @@ begin
   end;
 
   // paste notes only (use minimum of src and dst length)
-  if SDL_ModState = KMOD_LCTRL + KMOD_LALT then
+  if SDL_ModState = LCTRL_MODIFIER + KMOD_LALT then
   begin
     CopyToUndo;
     CopySentence(CopySrc.track, CopySrc.line, CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine, false, true, false);
@@ -1182,7 +1182,7 @@ begin
   end;
 
   // paste notes + text (use minimum of src and dst length)
-  if SDL_ModState = KMOD_LCTRL + KMOD_LSHIFT + KMOD_LALT then
+  if SDL_ModState = LCTRL_MODIFIER + KMOD_LSHIFT + KMOD_LALT then
   begin
     CopyToUndo;
     CopySentence(CopySrc.track, CopySrc.line, CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine, true, true, false);
@@ -1242,7 +1242,7 @@ begin
     LastClick := -100;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_PLAY_SENTENCE_MIDI');
   end
-  else if SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL then
+  else if SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER then
   begin
     CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].Color := 1;
     CurrentNote[CurrentTrack] := 0;
@@ -1323,7 +1323,7 @@ end;
 procedure TScreenEditSub.Undo(SDL_ModState: word);
 // undo
 begin
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
       CopyFromUndo;
       GoldenRec.KillAll;
@@ -1378,7 +1378,7 @@ begin
     CurrentSong.BPM := CurrentSong.BPM + 4; // (1/1)
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_BPM_INCREASED_BY') + ' 1.0';
   end;
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CurrentSong.BPM := Round((CurrentSong.BPM * 25) + 1) / 25; // (1/100)
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_BPM_INCREASED_BY') + ' 0.01';
@@ -1400,7 +1400,7 @@ begin
     CurrentSong.BPM := CurrentSong.BPM - 4;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_BPM_DECREASED_BY') + ' 1.0';
   end;
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CurrentSong.BPM := Round((CurrentSong.BPM * 25) - 1) / 25;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_BPM_DECREASED_BY') + ' 0.01';
@@ -1428,28 +1428,28 @@ begin
 
   for LineCount := 0 to NumLines - 1 do
   begin
-    if (SDL_ModState = KMOD_LCTRL) then
+    if (SDL_ModState = LCTRL_MODIFIER) then
     begin
       CopyToUndo;
       // paste notes + text (use src length, ignore dst length)
       CopySentence(CopySrc.track, CopySrc.line + LineCount, DstTrack, DstLine + LineCount, true, true, true);
       Text[TextInfo].Text := Format(Language.Translate('EDIT_INFO_PASTE_SENTENCE_N'), [NumLines]);
     end;
-    if SDL_ModState = KMOD_LCTRL + KMOD_LSHIFT then
+    if SDL_ModState = LCTRL_MODIFIER + KMOD_LSHIFT then
     begin
       CopyToUndo;
       // paste text only (use minimum of src and dst length)
       CopySentence(CopySrc.track, CopySrc.line + LineCount, DstTrack, DstLine + LineCount, true, false, false);
       Text[TextInfo].Text := Format(Language.Translate('EDIT_INFO_PASTE_TEXT_N'), [NumLines]);
     end;
-    if SDL_ModState = KMOD_LCTRL + KMOD_LALT then
+    if SDL_ModState = LCTRL_MODIFIER + KMOD_LALT then
     begin
       CopyToUndo;
       // paste notes only (use minimum of src and dst length)
       CopySentence(CopySrc.track, CopySrc.line + LineCount, DstTrack, DstLine + LineCount, false, true, false);
       Text[TextInfo].Text := Format(Language.Translate('EDIT_INFO_PASTE_NOTES_N'), [NumLines]);
     end;
-    if SDL_ModState = KMOD_LCTRL + KMOD_LSHIFT + KMOD_LALT then
+    if SDL_ModState = LCTRL_MODIFIER + KMOD_LSHIFT + KMOD_LALT then
     begin
       CopyToUndo;
       // paste notes + text (use minimum of src and dst length)
@@ -1461,7 +1461,7 @@ begin
   ShowInteractiveBackground;
 
   // does this insert additional 4 lines before the current line?
-  {if SDL_ModState = KMOD_LCTRL + KMOD_LSHIFT + KMOD_LALT then
+  {if SDL_ModState = LCTRL_MODIFIER + KMOD_LSHIFT + KMOD_LALT then
   begin
     CopyToUndo;
     CopySentences(CopySrc.track, CopySrc.line, CurrentTrack, CurrentSong.Tracks[CurrentTrack].CurrentLine, 4);
@@ -1485,7 +1485,7 @@ begin
     CurrentSong.VideoGAP := (round(CurrentSong.VideoGAP*100) - 10) / 100;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_VIDEOGAP_DECREASED_BY') + ' 0.1';
   end;
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CurrentSong.VideoGAP := (round(CurrentSong.VideoGAP*100) - 100) / 100;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_VIDEOGAP_DECREASED_BY') + ' 1.0';
@@ -1507,7 +1507,7 @@ begin
     CurrentSong.VideoGAP := (round(CurrentSong.VideoGAP*100) + 10) / 100;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_VIDEOGAP_INCREASED_BY') + ' 0.1 s';
   end;
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CurrentSong.VideoGAP := (round(CurrentSong.VideoGAP*100) + 100) / 100;
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_VIDEOGAP_INCREASED_BY') + ' 1.0 s';
@@ -1613,7 +1613,7 @@ begin
     GoldenRec.KillAll;
   end;
 
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     // divide note
     DivideNote(false);
@@ -1661,7 +1661,7 @@ end;
       // SDLK_SPACE: PlayNote
 procedure TScreenEditSub.PlayNote(SDL_ModState: word);
 begin
-  if (SDL_ModState = 0) or (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL) then
+  if (SDL_ModState = 0) or (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER) then
   begin
     // Play current note
     PlaySentenceMidi := false; // stop midi
@@ -1682,7 +1682,7 @@ begin
     Text[TextInfo].Text := Language.Translate('EDIT_INFO_PLAY_NOTE_AUDIO');
   end;
 
-  if (SDL_ModState = KMOD_LSHIFT) or (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL) then
+  if (SDL_ModState = KMOD_LSHIFT) or (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER) then
   begin
     // Play Midi
     PlaySentenceMidi := false;
@@ -2033,7 +2033,7 @@ end;
       // SDLK_DELETE: DeleteNotes
 procedure TScreenEditSub.DeleteNotes(SDL_ModState: word);
 begin
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     // deletes current note
     CopyToUndo;
@@ -2043,7 +2043,7 @@ begin
     ShowInteractiveBackground;
   end;
 
-  if (SDL_ModState = KMOD_LCTRL or KMOD_LSHIFT) then
+  if (SDL_ModState = LCTRL_MODIFIER or KMOD_LSHIFT) then
   begin
     // deletes current sentence
     CopyToUndo;
@@ -2087,7 +2087,7 @@ begin
   end;
 
   // ctrl + right
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CopyToUndo;
     if CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].Duration > 1 then
@@ -2132,7 +2132,7 @@ begin
   end;
 
   // alt + ctrl + shift + right = move all from cursor to right
-  if SDL_ModState = KMOD_LALT + KMOD_LCTRL + KMOD_LSHIFT then
+  if SDL_ModState = KMOD_LALT + LCTRL_MODIFIER + KMOD_LSHIFT then
   begin
     CopyToUndo;
     MoveAllToEnd(1);
@@ -2164,7 +2164,7 @@ begin
   end;
 
   // ctrl + left
-  if SDL_ModState = KMOD_LCTRL then
+  if SDL_ModState = LCTRL_MODIFIER then
   begin
     CopyToUndo;
     Dec(CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].StartBeat);
@@ -2210,7 +2210,7 @@ begin
   end;
 
   // alt + ctrl + shift + right = move all from cursor to left
-  if SDL_ModState = KMOD_LALT + KMOD_LCTRL + KMOD_LSHIFT then
+  if SDL_ModState = KMOD_LALT + LCTRL_MODIFIER + KMOD_LSHIFT then
   begin
     CopyToUndo;
     MoveAllToEnd(-1);
@@ -2241,7 +2241,7 @@ begin
   end;
 
   // switch to second track, if possible
-  if ((SDL_ModState = KMOD_LCTRL) or (SDL_ModState = KMOD_LALT)) and (CurrentSong.isDuet) then
+  if ((SDL_ModState = LCTRL_MODIFIER) or (SDL_ModState = KMOD_LALT)) and (CurrentSong.isDuet) then
   begin
     if (Length(CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes) > 0) then
     begin
@@ -2255,7 +2255,7 @@ begin
   end;
 
   // copy line from first to second track
-  if (CurrentSong.isDuet) and (CurrentTrack = 0) and (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL) then
+  if (CurrentSong.isDuet) and (CurrentTrack = 0) and (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER) then
   begin
     CopyToUndo;
     if (DuetCopyLine) then
@@ -2265,7 +2265,7 @@ begin
   end;
 
   // move line from first to second track
-  if (CurrentSong.isDuet) and (CurrentTrack = 0) and (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL or KMOD_LALT) then
+  if (CurrentSong.isDuet) and (CurrentTrack = 0) and (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER or KMOD_LALT) then
   begin
     CopyToUndo;
     if (DuetMoveLine) then
@@ -2298,7 +2298,7 @@ begin
   end;
 
   // switch to first track, if possible
-  if ((SDL_ModState = KMOD_LCTRL) or (SDL_ModState = KMOD_LALT)) and (CurrentSong.isDuet) then
+  if ((SDL_ModState = LCTRL_MODIFIER) or (SDL_ModState = KMOD_LALT)) and (CurrentSong.isDuet) then
   begin
     if (Length(CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes) > 0) then
     begin
@@ -2312,7 +2312,7 @@ begin
   end;
 
   // copy line from second to first track
-  if (CurrentSong.isDuet) and (CurrentTrack = 1) and (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL) then
+  if (CurrentSong.isDuet) and (CurrentTrack = 1) and (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER) then
   begin
     CopyToUndo;
     if (DuetCopyLine) then
@@ -2322,7 +2322,7 @@ begin
   end;
 
   // move line from second to first track
-  if (CurrentSong.isDuet) and (CurrentTrack = 1) and (SDL_ModState = KMOD_LSHIFT or KMOD_LCTRL or KMOD_LALT) then
+  if (CurrentSong.isDuet) and (CurrentTrack = 1) and (SDL_ModState = KMOD_LSHIFT or LCTRL_MODIFIER or KMOD_LALT) then
   begin
     CopyToUndo;
     if (DuetMoveLine) then
@@ -2342,7 +2342,7 @@ begin
   Result := true;
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
 
   if (PressedDown) then
   begin
@@ -2645,7 +2645,7 @@ begin
       SDLK_SLASH, SDLK_KP_DIVIDE:
         begin
           CopyToUndo;
-          if SDL_ModState = KMOD_LCTRL then
+          if SDL_ModState = LCTRL_MODIFIER then
           begin
             // divide note
             DivideNote(false);
@@ -2672,7 +2672,7 @@ begin
   Result := true;
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
 
   if (PressedDown) then
   begin
@@ -2820,7 +2820,7 @@ begin
   Result := true;
   NewNote := -1000;
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT {+ KMOD_CAPS});
 
   Shift := 0;
   if SDL_ModState = KMOD_LSHIFT then

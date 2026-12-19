@@ -247,6 +247,13 @@ const
   iSelectS          = 3;
   iBCollectionChild = 5;
 
+  {$IFDEF DARWIN}
+  LCTRL_MODIFIER = KMOD_LGUI;
+  RCTRL_MODIFIER = KMOD_RGUI;
+  {$ELSE}
+  LCTRL_MODIFIER = KMOD_LCTRL;
+  RCTRL_MODIFIER = KMOD_RCTRL;
+  {$ENDIF}
 //  fBlack = 0; // fade type
 //  fWhite = 1;
 

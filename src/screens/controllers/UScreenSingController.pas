@@ -239,7 +239,7 @@ begin
   begin // key down
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     // check normal keys
     case PressedKey of
@@ -568,7 +568,7 @@ begin
 
       SDLK_RIGHT:
       begin
-        if ((SDL_ModState and KMOD_LCTRL) <> 0) then
+        if ((SDL_ModState and LCTRL_MODIFIER) <> 0) then
         begin
           NewPosition := AudioPlayback.Position + 5.0;
           AudioPlayback.SetPosition(NewPosition);
@@ -581,7 +581,7 @@ begin
 
       SDLK_LEFT:
       begin
-        if (SDL_ModState = KMOD_LCTRL) then // seek 5 seconds backward and reset scores to avoid cheating
+        if (SDL_ModState = LCTRL_MODIFIER) then // seek 5 seconds backward and reset scores to avoid cheating
         begin
         for i1 := 0 to High(Player) do
         with Player[i1] do
@@ -622,7 +622,7 @@ begin
 
       SDLK_TAB:
       begin
-        if (SDL_ModState = KMOD_LCTRL) then // change visualization preset
+        if (SDL_ModState = {$IFDEF DARWIN}KMOD_LSHIFT{$ELSE}LCTRL_MODIFIER{$ENDIF}) then // change visualization preset
         begin
           if fShowVisualization then
             fCurrentVideo.Position := now; // move to a random position
