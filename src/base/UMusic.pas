@@ -433,6 +433,8 @@ type
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
+      // True once there is a frame to draw. Before that, Draw draws nothing.
+      function HasFrame(): boolean;
 
 
       property Screen: integer read GetScreen;
