@@ -68,6 +68,7 @@ type
 
       Colorized:                 boolean;
       DeSelectTexture:           TTexture; // texture for colorized hack
+      FocusTexture:              TTexture; // preserves the button alpha mask for focus tint
 
       FadeTex:                   TTexture; //Texture for beautiful fading
       FadeTexPos:                byte;     //Pos of the FadeTexture (0: Top, 1: Left, 2: Bottom, 3: Right)
@@ -457,8 +458,33 @@ begin
       FocusAlphaValue := FocusAlpha;
       if FocusAlphaValue > 0.25 then
         FocusAlphaValue := 0.25;
-      Renderer.DrawQuad(PosX, PosY, Texture.Z, DeSelectW, DeSelectH,
-        SelectColR, SelectColG, SelectColB, FocusAlphaValue * FadeProgress);
+      if (FocusTexture <> nil) then
+      begin
+        FocusTexture.X := Texture.X;
+        FocusTexture.Y := Texture.Y;
+        FocusTexture.Z := Texture.Z;
+        FocusTexture.W := Texture.W;
+        FocusTexture.H := Texture.H;
+        FocusTexture.Shear := Texture.Shear;
+        FocusTexture.TexX1 := Texture.TexX1;
+        FocusTexture.TexY1 := Texture.TexY1;
+        FocusTexture.TexX2 := Texture.TexX2;
+        FocusTexture.TexY2 := Texture.TexY2;
+        FocusTexture.ColR := SelectColR;
+        FocusTexture.ColG := SelectColG;
+        FocusTexture.ColB := SelectColB;
+        FocusTexture.Int := 1;
+        FocusTexture.Alpha := FocusAlphaValue * FadeProgress;
+        FocusTexture.Alpha2 := FocusTexture.Alpha;
+        FocusTexture.AlphaGradient := Texture.AlphaGradient;
+        FocusTexture.Reflection := false;
+        Renderer.DrawTexture(FocusTexture);
+      end
+      else
+      begin
+        Renderer.DrawQuad(PosX, PosY, Texture.Z, DeSelectW, DeSelectH,
+          SelectColR, SelectColG, SelectColB, FocusAlphaValue * FadeProgress);
+      end;
     end;
 
     //Draw FadeTex
@@ -499,6 +525,7 @@ destructor TButton.Destroy;
 begin
   Texture.Free;
   DeSelectTexture.Free;
+  FocusTexture.Free;
   FadeTex.Free;
   inherited;
 end;
@@ -507,6 +534,9 @@ constructor TButton.Create();
 begin
   inherited Create;
   // We initialize all to 0, nil or false
+  Texture         := nil;
+  DeSelectTexture := nil;
+  FocusTexture   := nil;
   Visible        := true;
   SelectBool     := false;
   DeselectType   := 0;
@@ -545,6 +575,7 @@ begin
   Create();
   Texture         := Textura;
   DeSelectTexture := Textura.Clone();
+  FocusTexture    := Textura.Clone();
   Texture.ColR    := 0;
   Texture.ColG    := 0.5;
   Texture.ColB    := 0;
@@ -560,6 +591,7 @@ begin
   Create();
   Texture         := Textura;
   DeSelectTexture := DSTexture;
+  FocusTexture    := Textura.Clone();
   Texture.ColR    := 1;
   Texture.ColG    := 1;
   Texture.ColB    := 1;
