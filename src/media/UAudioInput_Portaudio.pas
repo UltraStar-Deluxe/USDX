@@ -345,6 +345,15 @@ begin
       continue;
     end;
 
+    // ASIO4ALL takes all sound cards it wraps for itself while recording, so
+    // the game would have no sound while singing. It only wraps devices that
+    // are usable through WASAPI/MME anyway.
+    if (HostApiType = paASIO) and (Pos('ASIO4ALL', UpperCase(string(paDeviceInfo^.name))) = 1) then
+    begin
+      Log.LogWarn('Skipping "' + paDeviceInfo^.name + '", it blocks the sound output while recording. Use WASAPI or MME instead', 'Portaudio.EnumDevices');
+      continue;
+    end;
+
     // retrieve device-name before running expensive tests
     deviceName := ConvertPaStringToUTF8(paDeviceInfo^.name);
     unifiedDeviceName := UnifyDeviceName(deviceName, i);
