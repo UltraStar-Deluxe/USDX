@@ -49,6 +49,8 @@ uses
 type
 
   TScreenMain = class(TMenu)
+  private
+    procedure OpenOptions;
   public
     TextDescription:     integer;
     TextDescriptionLong: integer;
@@ -82,6 +84,11 @@ uses
   USkins,
   USongs,
   UUnicodeUtils;
+
+procedure TScreenMain.OpenOptions;
+begin
+  FadeTo(@ScreenOptions, SoundLib.Start);
+end;
 
 function TScreenMain.ParseInput(PressedKey: Cardinal; CharCode: UCS4Char;
   PressedDown: boolean): boolean;
@@ -132,7 +139,7 @@ begin
       end;
 
       SDLK_O: begin
-        FadeTo(@ScreenOptions, SoundLib.Start);
+        OpenOptions;
         Exit;
       end;
 
@@ -236,7 +243,7 @@ begin
         //Options
         if Interaction = 5 then
         begin
-          FadeTo(@ScreenOptions, SoundLib.Start);
+          OpenOptions;
         end;
 
         //About
