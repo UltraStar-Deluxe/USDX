@@ -969,6 +969,8 @@ begin
   PixelH := RenderH / ScreenH;
   VertexW := ScreenWPerScreen / RenderW;
   VertexH := ScreenH / RenderH;
+  if Assigned(Skin) then
+    Skin.SetScreenSize(ScreenWPerScreen, ScreenH);
 end;
 
 procedure LoadLoadingScreen;

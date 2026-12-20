@@ -58,11 +58,14 @@ type
     SkinTexture: array of TSkinTexture;
     SkinPath:    IPath;
     Color:       integer;
+    FScreenWidth: integer;
+    FScreenHeight: integer;
     constructor Create;
     procedure LoadList;
     procedure ParseDir(Dir: IPath);
     procedure LoadHeader(FileName: IPath);
     procedure LoadSkin(Name, Theme: string);
+    procedure SetScreenSize(Width, Height: integer);
     function GetTextureFileName(TextureName: string): IPath;
     function GetSkinNumber(Name, Theme: string): integer;
     function GetDefaultColor(SkinNo: integer): integer;
@@ -181,8 +184,28 @@ end;
 function TSkin.GetTextureFileName(TextureName: string): IPath;
 var
   T: integer;
+  VariantName: string;
+  VariantPath: IPath;
 begin
   Result := PATH_NONE;
+
+  if (FScreenWidth >= 3840) or (FScreenHeight >= 2160) then
+  begin
+    VariantName := TextureName + '@4k';
+    for T := 0 to High(SkinTexture) do
+    begin
+      if (SkinTexture[T].Name = VariantName) and
+         (SkinTexture[T].FileName.IsSet) then
+      begin
+        VariantPath := SkinPath.Append(SkinTexture[T].FileName);
+        if VariantPath.IsFile then
+        begin
+          Result := VariantPath;
+          Exit;
+        end;
+      end;
+    end;
+  end;
   
   for T := 0 to High(SkinTexture) do
   begin
@@ -198,6 +221,12 @@ begin
     //Log.LogError('', '-----------------------------------------');
     //Log.LogError('Was not able to retrieve Texture for ' + TextureName + ' - ' + Result.ToNative, 'TSkin.GetTextureFileName');
   end;
+end;
+
+procedure TSkin.SetScreenSize(Width, Height: integer);
+begin
+  FScreenWidth := Width;
+  FScreenHeight := Height;
 end;
 
 function TSkin.GetSkinNumber(Name, Theme: string): integer;

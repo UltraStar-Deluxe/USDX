@@ -186,6 +186,7 @@ type
 
     StaticPausePopup: integer;
     StaticPauseDimming: integer;
+    StaticPauseIcon: integer;
     PauseMenuText: array [0..1] of integer;
 
     SongNameStatic:   integer;
@@ -588,6 +589,12 @@ begin
   LoadSingScreenTextures(true);
 
   StaticPausePopup := ScreenSing.AddStatic(Theme.Sing.PausePopUp);
+  StaticPauseIcon := ScreenSing.AddStatic(
+    Theme.Sing.PausePopUp.X + (Theme.Sing.PausePopUp.W - 48) / 2,
+    Theme.Sing.PausePopUp.Y + Theme.Sing.PausePopUp.H * 0.30,
+    48, 48, 1.01, 1, 1, 1,
+    Skin.GetTextureFileName('PauseIcon'), TEXTURE_TYPE_TRANSPARENT);
+  ScreenSing.Statics[StaticPauseIcon].Visible := false;
 
   PauseDimming.X := 0;
   PauseDimming.Y := 0;
@@ -981,6 +988,9 @@ begin
     ScreenSing.Statics[StaticPausePopup].Visible := true;
     ScreenSing.Statics[StaticPausePopup].Draw;
     ScreenSing.Statics[StaticPausePopup].Visible := false;
+    ScreenSing.Statics[StaticPauseIcon].Visible := true;
+    ScreenSing.Statics[StaticPauseIcon].Draw;
+    ScreenSing.Statics[StaticPauseIcon].Visible := false;
     for T := 0 to 1 do
     begin
       ScreenSing.Text[PauseMenuText[T]].Visible := true;

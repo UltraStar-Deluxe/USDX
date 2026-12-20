@@ -29,6 +29,21 @@ Commit hashes refer to this repository or, for the SourceForge SVN era (2007–2
 |---|---|---|
 | `Modern/[score]rating_0.png` | [Face-monkey.svg](https://commons.wikimedia.org/wiki/File:Face-monkey.svg) by the Tango! Desktop Project, via Wikimedia Commons. Converted to PNG for USDX (2018). | Public domain |
 | `Modern/[score]rating_1.png` … `rating_7.png` | GNOME Project emote icons (GNOME icon theme version 3), via Wikimedia Commons: 1 = [Gnome3-wink](https://commons.wikimedia.org/wiki/File:Gnome3-wink.svg), 2 = [Gnome3-glasses](https://commons.wikimedia.org/wiki/File:Gnome3-glasses.svg), 3 = [Gnome3-smile](https://commons.wikimedia.org/wiki/File:Gnome3-smile.svg), 4 = [Gnome3-smile-big](https://commons.wikimedia.org/wiki/File:Gnome3-smile-big.svg), 5 = [Gnome3-laugh](https://commons.wikimedia.org/wiki/File:Gnome3-laugh.svg), 6 = [Gnome3-surprise](https://commons.wikimedia.org/wiki/File:Gnome3-surprise.svg), 7 = [Gnome3-devilish](https://commons.wikimedia.org/wiki/File:Gnome3-devilish.svg). Converted to PNG for USDX (2018). | Wikimedia Commons lists two licenses: [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/) and [LGPL-3.0-or-later](https://www.gnu.org/licenses/lgpl-3.0.html). The PNG versions are distributed under the same licenses. Attribution: "GNOME Project". |
+| `ModernUI/icons/*.png`, `ModernUI/icons/source/*.svg` | [Google Material Design Icons](https://github.com/google/material-design-icons), static `Material Icons Round` SVGs. Attribution and source paths are documented with the assets. | Apache-2.0 (see `ModernUI/icons/LICENSE`) |
+
+The ModernUI icon set uses filled, rounded Material Icons on their original 24x24 viewBox. These static glyphs have no separate stroke or variable weight axis; use the standard 400-style design. Source whitespace is preserved without cropping or extra padding. Rasterize the SVG viewBox at 256x256, convert the antialiased black glyph to alpha, and tint it `#EAF2FF` in the RGBA PNG. When updating an icon, commit both its original SVG and the PNG rendered from it. Icons are mapped by `ModernUI/Blue.ini`, so other themes and runtime font dependencies are unaffected. SVG sources are retained under `ModernUI/icons/source/`.
+
+| PNG | Upstream SVG |
+|---|---|
+| `mic.png` | `src/av/mic/materialiconsround/24px.svg` |
+| `library_music.png` | `src/av/library_music/materialiconsround/24px.svg` |
+| `desktop_windows.png` | `src/hardware/desktop_windows/materialiconsround/24px.svg` |
+| `settings.png` | `src/action/settings/materialiconsround/24px.svg` |
+| `album.png` | `src/av/album/materialiconsround/24px.svg` |
+| `search.png` | `src/action/search/materialiconsround/24px.svg` |
+| `pause.png` | `src/av/pause/materialiconsround/24px.svg` |
+| `group.png` | `src/social/group/materialiconsround/24px.svg` |
+| `account_circle.png` | `src/action/account_circle/materialiconsround/24px.svg` |
 
 ## Avatars (`game/avatars/`)
 

@@ -55,3 +55,29 @@ The logic code about how to handle key pressed events for each screen can be fou
 - `UIni`: reads + writes settings form the config.ini file
 - `UTheme`: loads all the theme files and processes them
 - `UScreenOptions`...: displays the various game screens + handles mouse + keyboard input
+
+## ModernUI: 4K readiness and UI backlog
+
+### 4K rendering findings
+
+- `UGraphic` uses a virtual render area of 800x600 and calculates `VertexW` and `VertexH` from the actual window size. At 3840x2160, those factors are 4.8 horizontally and 3.6 vertically. Verify the final viewport/projection before changing layout scaling; the coordinate-to-pixel factors are not equal.
+- `UMenuText` applies the theme font family, style, and logical size. `UText.FONT_STYLES` maps style 1 to `Bold` and style 3 to `BoldHighRes`; `UText.BuildFonts` defaults an unspecified `MaxResolution` to 64.
+- The ModernUI main heading (`ModernUI.ini`, `[MainText1]`) uses Inter (`Font=3`), `Style=3` (`BoldHighRes`), and `Size=54`. The regular, bold, and outline Inter styles previously used the 64 default; their ModernUI-only limits are now 256, while `BoldHighRes` is 512. These larger font variants disable eager glyph precaching to limit startup memory. The font path uses FreeType-generated scalable fonts and custom font mipmap levels, not a single pre-rendered bitmap-font atlas.
+- Raster assets below native 4K output size include the 1920x1080 main-background fallback (the `@4k` entry selects the existing 3840x2160 background), 300x112 main-menu buttons for 150x56 logical units, and a 27x27 main icon assigned 25x23 logical units. OpenGL uses linear magnification, which smooths enlargement but cannot restore missing detail. Small flat panel/button textures are intended to stretch and do not need high-resolution replacements.
+- `Blue.ini` keeps the original texture mapping as the fallback and may provide an optional `@4k` entry. The renderer also applies its configured texture-size limit, so high-resolution variants are reduced by the renderer when a device limit is lower.
+
+### 4K asset and scaling strategy
+
+1. **Typography first:** ModernUI's prominent heading now selects Inter `BoldHighRes` (style index 3); Inter's regular/bold/outline caps are 256 and the high-resolution bold cap is 512. Other font families and numeric theme keys remain unchanged.
+2. **Separate layout scale from asset density:** keep logical theme coordinates and calculate raster density from the actual rendered pixel size of each element. Do not resize hover visuals independently of their hitboxes. Any viewport or aspect-ratio adjustment must apply the inverse transform in mouse-coordinate parsing so `ParseMouse` remains aligned.
+3. **Add high-density theme assets selectively:** the skin loader now recognizes an optional `<TextureKey>@4k` entry at 3840px width or 2160px height and falls back to the original key if the variant is absent. ModernUI uses its existing 3840x2160 background for `MainBG@4k`; the regular 1920x1080 main background remains the fallback. The 256px Material Symbols PNGs are retained for icons; small flat-color textures and 300x112 main-button fills are not duplicated because they contain no fine artwork to recover.
+4. **Use mipmaps for what they solve:** mipmaps improve minification, not enlargement. Validate magnified assets at native resolution; retain a lower-density fallback for devices with lower texture limits or constrained VRAM.
+5. **Verify at 800x600, 1920x1080, and 3840x2160:** compare text and rounded edges at 100% scale, check the selected font style and fallback fonts, and test mouse clicks on button boundaries before and after hover/focus transitions. The asset selection changes no logical coordinates or `ParseMouse` mapping. Run the existing Linux and Windows CI builds and whitespace checks after implementation.
+
+### Prioritized UI backlog
+
+- [ ] **Stage 1 — 4K typography and assets:** implementation is in place; complete visual/input verification at the listed resolutions and run Linux/Windows builds. Preserve existing theme keys and low-resolution fallbacks.
+- [ ] **Stage 2 — Pause menu:** audit and finish the pause overlay in `src/screens/controllers/UScreenSingController.pas` and its interaction with `src/screens/UScreenPopup.pas`. The controller already contains pause selection and song-restart paths; verify keyboard/mouse selection, resume timing, and restart resets for song time, beat timer, lyrics, scores, audio, and video. Check popup close/resume behavior and prevent duplicate or dangling streams.
+- [ ] **Stage 3 — Start and loading screens:** modernize `src/screens/UScreenMain.pas` and `src/screens/UScreenLoading.pas`, coordinating with `src/base/UGraphic.pas` loading-screen setup. Keep song discovery/loading progress responsive and test both cold start and a populated song library.
+- [ ] **Stage 4 — Party mode:** apply the shared visual system across `UScreenPartyOptions`, `UScreenPartyPlayer`, `UScreenPartyNewRound`, `UScreenPartyRounds`, `UScreenPartyScore`, and tournament screens. Verify Classic, Free, and Tournament flows, team/player counts, navigation, and score transitions.
+- [ ] **Stage 5 — Avatars and multiplayer:** review avatar selection and rendering in `src/screens/UScreenName.pas`, `src/base/UAvatars.pas`, and party player screens. Check missing-avatar fallbacks, multiple players, avatar sizing, and stable input hitboxes.
