@@ -55,12 +55,16 @@ type
       MicDelayOptInt:integer;
       AVDelaySelectNum:  integer;
       MicDelaySelectNum: integer;
+      SongDirectoryButton: integer;
+      ChoosingSongDirectory: boolean;
 
       procedure Leave;
       procedure ReloadCurrentScreen;
       procedure ReloadAllScreens;
       procedure ReloadSongMenu;
       procedure UpdateCalculatedSelectSlides(Init: boolean);
+      procedure UpdateSongDirectoryButtonText;
+      procedure ChooseSongDirectory;
 
     protected
       procedure LoadWidgets; override;
@@ -82,6 +86,7 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UPath,
   UUnicodeUtils,
   SysUtils;
 
@@ -97,6 +102,7 @@ type
     iDebugSlide,
     iAVDelaySlide,
     iMicDelaySlide,
+    iSongDirectoryButton,
     iBackButton
   );
 
@@ -125,7 +131,9 @@ begin
         end;
       SDLK_RETURN:
         begin
-          if SelInteraction = ord(iBackButton) then
+          if SelInteraction = ord(iSongDirectoryButton) then
+            ChooseSongDirectory
+          else if SelInteraction = ord(iBackButton) then
             Leave;
         end;
       SDLK_DOWN:
@@ -247,6 +255,21 @@ procedure TScreenOptionsGame.OnShow;
 begin
   inherited;
 
+  if ChoosingSongDirectory then
+  begin
+    ChoosingSongDirectory := false;
+    if ScreenOpen.Filename.IsSet then
+    begin
+      if Ini.SaveSongDirectory(ScreenOpen.Filename) then
+        RequestSongReload
+      else
+        ScreenPopupError.ShowPopup(Language.Translate('SING_OPTIONS_GAME_INVALID_SONGDIRECTORY'));
+    end;
+    ScreenOpen.Filename := PATH_NONE;
+  end;
+
+  UpdateSongDirectoryButtonText;
+
   // save current settings in order to determine if a refresh is required
   old_Language := Ini.Language;
   old_SongMenu := Ini.SongMenu;
@@ -257,6 +280,34 @@ begin
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenOptionsGame');
+end;
+
+procedure TScreenOptionsGame.UpdateSongDirectoryButtonText;
+var
+  DirectoryText: UTF8String;
+begin
+  if Ini.SongDirectory.IsSet then
+    DirectoryText := Ini.SongDirectory.ToNative
+  else
+    DirectoryText := Language.Translate('SING_OPTIONS_GAME_SONGDIRECTORY_DEFAULT');
+
+  if Length(Button[SongDirectoryButton].Text) > 0 then
+  begin
+    Button[SongDirectoryButton].Text[0].W := Theme.OptionsSub.Area.W - 30;
+    Button[SongDirectoryButton].Text[0].H := 32;
+    Button[SongDirectoryButton].Text[0].Size := 20;
+    Button[SongDirectoryButton].Text[0].Text :=
+      Format(Language.Translate('SING_OPTIONS_GAME_SONGDIRECTORY'), [DirectoryText]);
+  end;
+end;
+
+procedure TScreenOptionsGame.ChooseSongDirectory;
+begin
+  ChoosingSongDirectory := true;
+  ScreenOpen.Filename := PATH_NONE;
+  ScreenOpen.BackScreen := @ScreenOptionsGame;
+  AudioPlayback.PlaySound(SoundLib.Start);
+  FadeTo(@ScreenOpen);
 end;
 
 procedure TScreenOptionsGame.Leave;
@@ -316,6 +367,7 @@ begin
   AddSelectSlide('SING_OPTIONS_GAME_SHOWSCORES', Ini.ShowScores, IShowScoresTranslated);
   AddSelectSlide('SING_OPTIONS_GAME_DEBUG', Ini.Debug, IDebugTranslated);
   UpdateCalculatedSelectSlides(true);
+  SongDirectoryButton := AddButton('SING_OPTIONS_GAME_SONGDIRECTORY');
 end;
 
 end.

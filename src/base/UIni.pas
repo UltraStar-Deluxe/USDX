@@ -139,6 +139,7 @@ type
 
       // Filename of the opened iniFile
       Filename:       IPath;
+      SongDirectory:  IPath;
 
       // Game
       Players:        integer;
@@ -297,6 +298,7 @@ type
 
       procedure Load();
       procedure Save();
+      function SaveSongDirectory(const Directory: IPath): boolean;
       procedure SaveNames;
       function ReloadNames: boolean;
       procedure SaveLevel;
@@ -619,6 +621,7 @@ type
       constructor Create(const FileName, LogSource: string);
       procedure WriteString(const Section, Ident, Value: string); override;
       procedure DeleteKey(const Section, Ident: string); override;
+      property WriteFailed: boolean read FWriteFailed;
   end;
 
 const
@@ -1242,20 +1245,96 @@ procedure TIni.LoadPaths(IniFile: TCustomIniFile);
 var
   PathStrings: TStringList;
   I:           integer;
+  Directory:   IPath;
 begin
   PathStrings := TStringList.Create;
   IniFile.ReadSection('Directories', PathStrings);
+
+  SongDirectory := PATH_NONE;
+  if (SongPaths <> nil) and (SongPaths.Count > 0) then
+    SongDirectory := SongPaths[0] as IPath;
 
   // Load song-paths
   for I := 0 to PathStrings.Count-1 do
   begin
     if (Pos('SONGDIR', UpperCase(PathStrings[I])) = 1) then
     begin
-      AddSongPath(Path(IniFile.ReadString('Directories', PathStrings[I], '')), false);
+      Directory := Path(IniFile.ReadString('Directories', PathStrings[I], ''));
+      AddSongPath(Directory, false);
+      if Directory.IsSet and Directory.IsDirectory then
+        SongDirectory := Directory.GetAbsolutePath;
     end;
   end;
 
   PathStrings.Free;
+end;
+
+function TIni.SaveSongDirectory(const Directory: IPath): boolean;
+var
+  IniFile: TSafeIniFile;
+  Keys: TStringList;
+  I: integer;
+  DirectoryIndex: integer;
+  NormalizedDirectory: IPath;
+  ConfiguredDirectory: IPath;
+  Key: string;
+begin
+  Result := false;
+
+  if not Directory.IsSet then
+  begin
+    Log.LogWarn('Song directory is empty', 'TIni.SaveSongDirectory');
+    Exit;
+  end;
+  if not Directory.IsDirectory then
+  begin
+    Log.LogWarn('Song directory "' + Directory.ToNative + '" is not a directory', 'TIni.SaveSongDirectory');
+    Exit;
+  end;
+  if Filename.IsUnset then
+  begin
+    Log.LogError('Config filename is unavailable', 'TIni.SaveSongDirectory');
+    Exit;
+  end;
+
+  NormalizedDirectory := Directory.GetAbsolutePath().RemovePathDelim();
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveSongDirectory');
+  Keys := TStringList.Create;
+  try
+    IniFile.ReadSection('Directories', Keys);
+    for I := 0 to Keys.Count - 1 do
+    begin
+      if Pos('SONGDIR', UpperCase(Keys[I])) <> 1 then
+        Continue;
+
+      ConfiguredDirectory := Path(IniFile.ReadString('Directories', Keys[I], ''));
+      if ConfiguredDirectory.IsSet and ConfiguredDirectory.IsDirectory and
+         ConfiguredDirectory.GetAbsolutePath().Equals(NormalizedDirectory, true) then
+      begin
+        AddSongPath(NormalizedDirectory, false);
+        SongDirectory := NormalizedDirectory;
+        Result := true;
+        Exit;
+      end;
+    end;
+
+    DirectoryIndex := 1;
+    repeat
+      Key := 'SongDir' + IntToStr(DirectoryIndex);
+      Inc(DirectoryIndex);
+    until not IniFile.ValueExists('Directories', Key);
+
+    IniFile.WriteString('Directories', Key, NormalizedDirectory.ToNative);
+    Result := not IniFile.WriteFailed;
+    if Result then
+    begin
+      AddSongPath(NormalizedDirectory, false);
+      SongDirectory := NormalizedDirectory;
+    end;
+  finally
+    Keys.Free;
+    IniFile.Free;
+  end;
 end;
 
 procedure TIni.LoadThemes(IniFile: TCustomIniFile);
