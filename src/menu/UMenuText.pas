@@ -55,8 +55,8 @@ type
       Z:       single;
       MoveX:   single;       // some modifier for x - position that don't affect the single Y
       MoveY:   single;       // some modifier for y - position that don't affect the single Y
-      W:       single;       // text wider than W is wrapped
-      H:       single;       // text higher than H is decreased in font size
+      W:       single;       // text wider than W is wrapped, including overlong words
+      H:       single;       // excess lines are truncated; ellipsis is added when it fits
       Size:    single;
       ColR:    single;
       ColG:    single;
@@ -118,9 +118,12 @@ var
   LastPos:     cardinal;  // last pos "
   LastBreak:   cardinal;  // last break
   isBreak:     boolean;   // true if the break is not caused because the text is out of the area
-  FirstWord:   word;      // is first word after break?
-  Len:         word;      // length of the tiles array
-  DecFontSize: boolean = true; // how to handle strings that are too long to fit a given height, either decrease font size or cut off with ellipsis
+  FirstWord:   integer;   // is first word after break?
+  Len:         integer;   // length of the tiles array
+  LineHeight:  single;
+  MaxLines:    integer;
+  Candidate,
+  Ellipsis:    UTF8String;
 
   function GetNextPos: boolean;
   var
@@ -173,6 +176,62 @@ var
     end;
   end;
 
+  procedure SplitOverwideTiles;
+  var
+    SourceTiles, WrappedTiles: array of UTF8String;
+    TileIndex, CharacterCount, CharacterStart, CandidateLength: integer;
+    FittingLength, WrappedLength: integer;
+    Candidate: UTF8String;
+
+  begin
+    if (W <= 0) or (Length(TextTiles) = 0) then
+      Exit;
+
+    SourceTiles := TextTiles;
+    SetLength(WrappedTiles, 0);
+
+    for TileIndex := 0 to High(SourceTiles) do
+    begin
+      if (TextWidth(SourceTiles[TileIndex]) <= W) then
+      begin
+        WrappedLength := Length(WrappedTiles);
+        SetLength(WrappedTiles, WrappedLength + 1);
+        WrappedTiles[WrappedLength] := SourceTiles[TileIndex];
+        Continue;
+      end;
+
+      CharacterCount := LengthUTF8(SourceTiles[TileIndex]);
+      CharacterStart := 1;
+      while (CharacterStart <= CharacterCount) do
+      begin
+        FittingLength := 0;
+        CandidateLength := 1;
+        while (CharacterStart + CandidateLength - 1 <= CharacterCount) do
+        begin
+          Candidate := UTF8Copy(SourceTiles[TileIndex], CharacterStart, CandidateLength);
+          if (TextWidth(Candidate) > W) then
+          begin
+            if (FittingLength = 0) then
+              FittingLength := 1;
+            Break;
+          end;
+
+          FittingLength := CandidateLength;
+          Inc(CandidateLength);
+        end;
+
+        WrappedLength := Length(WrappedTiles);
+        SetLength(WrappedTiles, WrappedLength + 1);
+        WrappedTiles[WrappedLength] :=
+          Trim(UTF8Copy(SourceTiles[TileIndex], CharacterStart, FittingLength));
+        Inc(CharacterStart, FittingLength);
+      end;
+    end;
+
+    TextTiles := WrappedTiles;
+    Len := Length(TextTiles);
+  end;
+
 begin
   isBreak := false;
   // set TextString
@@ -183,7 +242,7 @@ begin
   STicks := SDL_GetTicks() div 550;
 
   // exit if there is no need to create tiles
-  if (W <= 0) and (Pos('\n', Value) = 0) then
+  if (W <= 0) and (H <= 0) and (Pos('\n', Value) = 0) then
   begin
     SetLength (TextTiles, 1);
     TextTiles[0] := Value;
@@ -201,7 +260,7 @@ begin
   LastBreak := 1;
   FirstWord := 1;
 
-  if (W > 0) then
+  if (W > 0) or (H > 0) then
   begin
     // set font properties
     SetFontFamily(Font);
@@ -257,22 +316,46 @@ begin
   // add ending
   AddBreak(LastBreak, Length(Value)+1);
 
-  // if a height is given, there are only two ugly solutions (but prettier than overlapping text, e.g. artist/title in song menu)
-  // a) decrease font size
-  // b) cut off the last lines
-  // until the text fits within the given height
-  if (H > 0) and (Len * Size * TEXT_LINE_SPACING > H) then
+  SplitOverwideTiles;
+
+  if (W > 0) or (H > 0) then
   begin
-    if (DecFontSize) then
+    LineHeight := Max(Size * TEXT_LINE_SPACING, Fonts[Font][Style].Font.LineSpacing);
+  end
+  else
+  begin
+    LineHeight := Size * TEXT_LINE_SPACING;
+  end;
+
+  // Keep the font size stable and truncate only when the text box cannot show
+  // every line.
+  if (H > 0) and (LineHeight > 0) then
+  begin
+    MaxLines := Trunc(H / LineHeight);
+    if (Len > MaxLines) then
     begin
-      Size := Size - 1; // round(Size * 0.95 * 10) / 10;
-      SetText(Value);
-    end
-    else
-    begin
-      Len := trunc(H / Size);
-      SetLength(TextTiles, Len);
-      TextTiles[Len-1] := TextTiles[Len-1] + '...';
+      if (MaxLines <= 0) then
+      begin
+        SetLength(TextTiles, 0);
+      end
+      else
+      begin
+        SetLength(TextTiles, MaxLines);
+        Candidate := Trim(TextTiles[MaxLines - 1]);
+        Ellipsis := '...';
+
+        if (W > 0) then
+        begin
+          while (Ellipsis <> '') and (TextWidth(Ellipsis) > W) do
+            Ellipsis := UTF8Copy(Ellipsis, 1, LengthUTF8(Ellipsis) - 1);
+
+          while (Candidate <> '') and (TextWidth(Candidate + Ellipsis) > W) do
+            Candidate := UTF8Copy(Candidate, 1, LengthUTF8(Candidate) - 1);
+        end;
+
+        TextTiles[MaxLines - 1] := Candidate + Ellipsis;
+        Len := MaxLines;
+      end;
     end;
   end;
 end;
@@ -288,6 +371,7 @@ var
   tmpText2, Text2:  UTF8String;
   I:      integer;
   Ticks:  cardinal;
+  LineHeight: single;
 begin
   if Visible then
   begin
@@ -303,6 +387,8 @@ begin
       SetFontReflection(true, ReflectionSpacing)
     else
       SetFontReflection(false,0);
+
+    LineHeight := Max(Size * TEXT_LINE_SPACING, Fonts[Font][Style].Font.LineSpacing);
 
     // if selected set blink...
     if SelectBool then
@@ -365,7 +451,7 @@ begin
 
         PrintText(Text2);
 
-        Y2 := Y2 + Size * TEXT_LINE_SPACING;
+        Y2 := Y2 + LineHeight;
       end;
 
       // reset to default
