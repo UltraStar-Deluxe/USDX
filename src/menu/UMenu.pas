@@ -585,6 +585,19 @@ begin
       Skin.GetTextureFileName(ThemeCollection.Style.Tex), ThemeCollection.Style.Typ));
   end;
 
+  if (ThemeCollection.Style.FocusTex <> '') then
+  begin
+    ButtonCollection[Num].FocusTexture.Free;
+    if (ThemeCollection.Style.Typ = TEXTURE_TYPE_COLORIZED) then
+      ButtonCollection[Num].FocusTexture := Renderer.GetTexture(
+        Skin.GetTextureFileName(ThemeCollection.Style.FocusTex), ThemeCollection.Style.Typ,
+        RGBFloatToInt(ThemeCollection.Style.ColR, ThemeCollection.Style.ColG, ThemeCollection.Style.ColB))
+    else
+      ButtonCollection[Num].FocusTexture := Renderer.GetTexture(
+        Skin.GetTextureFileName(ThemeCollection.Style.FocusTex), ThemeCollection.Style.Typ);
+    ButtonCollection[Num].FocusTextureUsesSelectColor := false;
+  end;
+
   //Set Parent menu
   ButtonCollection[Num].ScreenButton := @Self.Button;
 
@@ -1005,6 +1018,18 @@ begin
   Button[Result].Fade := ThemeButton.Fade;
   Button[Result].FadeText := ThemeButton.FadeText;
   Button[Result].FocusAlpha := ThemeButton.FocusAlpha;
+  if (ThemeButton.FocusTex <> '') then
+  begin
+    Button[Result].FocusTexture.Free;
+    if (ThemeButton.Typ = TEXTURE_TYPE_COLORIZED) then
+      Button[Result].FocusTexture := Renderer.GetTexture(
+        Skin.GetTextureFileName(ThemeButton.FocusTex), ThemeButton.Typ,
+        RGBFloatToInt(ThemeButton.ColR, ThemeButton.ColG, ThemeButton.ColB))
+    else
+      Button[Result].FocusTexture := Renderer.GetTexture(
+        Skin.GetTextureFileName(ThemeButton.FocusTex), ThemeButton.Typ);
+    Button[Result].FocusTextureUsesSelectColor := false;
+  end;
   if (ThemeButton.FadeTex = '') then
     Button[Result].FadeTex := nil
   else if (ThemeButton.Typ = TEXTURE_TYPE_COLORIZED) then

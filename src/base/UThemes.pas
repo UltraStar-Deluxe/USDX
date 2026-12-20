@@ -201,6 +201,7 @@ type
     DeSelectReflectionspacing : real;
     FadeTex:    string;
     FadeTexPos: integer;
+    FocusTex:   string;
 
     //Button Collection Mod
     Parent: byte; //Number of the Button Collection this Button is assigned to. IF 0: No Assignement
@@ -2607,6 +2608,7 @@ var
   SectionList: TThemeSectionList;
 begin
   ThemeButton.FocusAlpha := 0;
+  ThemeButton.FocusTex := '';
 
   if SectionExists(Name, Enabled) and (not Enabled) then
   begin
@@ -2666,6 +2668,7 @@ begin
 
   ThemeButton.FadeTex := ReadString(SectionList, 'FadeTex', '');
   ThemeButton.FadeTexPos:= ReadInteger(SectionList, 'FadeTexPos', 0);
+  ThemeButton.FocusTex := ReadString(SectionList, 'FocusTex', '');
 
   //Button Collection Mod
   T := ReadInteger(SectionList, 'Parent', 0);

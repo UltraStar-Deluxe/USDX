@@ -69,6 +69,7 @@ type
       Colorized:                 boolean;
       DeSelectTexture:           TTexture; // texture for colorized hack
       FocusTexture:              TTexture; // preserves the button alpha mask for focus tint
+      FocusTextureUsesSelectColor: boolean;
 
       FadeTex:                   TTexture; //Texture for beautiful fading
       FadeTexPos:                byte;     //Pos of the FadeTexture (0: Top, 1: Left, 2: Bottom, 3: Right)
@@ -470,9 +471,18 @@ begin
         FocusTexture.TexY1 := Texture.TexY1;
         FocusTexture.TexX2 := Texture.TexX2;
         FocusTexture.TexY2 := Texture.TexY2;
-        FocusTexture.ColR := SelectColR;
-        FocusTexture.ColG := SelectColG;
-        FocusTexture.ColB := SelectColB;
+        if FocusTextureUsesSelectColor then
+        begin
+          FocusTexture.ColR := SelectColR;
+          FocusTexture.ColG := SelectColG;
+          FocusTexture.ColB := SelectColB;
+        end
+        else
+        begin
+          FocusTexture.ColR := 1;
+          FocusTexture.ColG := 1;
+          FocusTexture.ColB := 1;
+        end;
         FocusTexture.Int := 1;
         FocusTexture.Alpha := FocusAlphaValue * FadeProgress;
         FocusTexture.Alpha2 := FocusTexture.Alpha;
@@ -537,6 +547,7 @@ begin
   Texture         := nil;
   DeSelectTexture := nil;
   FocusTexture   := nil;
+  FocusTextureUsesSelectColor := true;
   Visible        := true;
   SelectBool     := false;
   DeselectType   := 0;
