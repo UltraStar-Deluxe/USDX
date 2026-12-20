@@ -185,6 +185,7 @@ type
 
 
     StaticPausePopup: integer;
+    PauseMenuText: array [0..1] of integer;
 
     SongNameStatic:   integer;
     SongNameText:     integer;
@@ -588,6 +589,16 @@ begin
 
   // <note> pausepopup is not visible at the beginning </note>
   ScreenSing.Statics[StaticPausePopup].Visible := false;
+  PauseMenuText[0] := ScreenSing.AddText(
+    Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W / 2,
+    Theme.Sing.PausePopUp.Y + Theme.Sing.PausePopUp.H * 0.56,
+    0, 0, 0, ftBold, 32, 1, 1, 1, 1, 'Fortsetzen', false, 0, 1, false);
+  PauseMenuText[1] := ScreenSing.AddText(
+    Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W / 2,
+    Theme.Sing.PausePopUp.Y + Theme.Sing.PausePopUp.H * 0.66,
+    0, 0, 0, ftBold, 32, 1, 1, 1, 1, 'Von vorne', false, 0, 1, false);
+  ScreenSing.Text[PauseMenuText[0]].Visible := false;
+  ScreenSing.Text[PauseMenuText[1]].Visible := false;
 
   ScreenSing.Lyrics := TLyricEngine.Create(
       Theme.LyricBar.UpperX, Theme.LyricBar.UpperY, Theme.LyricBar.UpperW, Theme.LyricBar.UpperH,
@@ -953,6 +964,32 @@ begin
     ScreenSing.Statics[StaticPausePopup].Visible := true;
     ScreenSing.Statics[StaticPausePopup].Draw;
     ScreenSing.Statics[StaticPausePopup].Visible := false;
+    for T := 0 to 1 do
+    begin
+      ScreenSing.Text[PauseMenuText[T]].Visible := true;
+      if T = ScreenSing.PauseMenuSelectedIndex then
+      begin
+        if T = 0 then
+          ScreenSing.Text[PauseMenuText[T]].Text := '> Fortsetzen'
+        else
+          ScreenSing.Text[PauseMenuText[T]].Text := '> Von vorne';
+        ScreenSing.Text[PauseMenuText[T]].ColR := 1;
+        ScreenSing.Text[PauseMenuText[T]].ColG := 0.85;
+        ScreenSing.Text[PauseMenuText[T]].ColB := 0.2;
+      end
+      else
+      begin
+        if T = 0 then
+          ScreenSing.Text[PauseMenuText[T]].Text := 'Fortsetzen'
+        else
+          ScreenSing.Text[PauseMenuText[T]].Text := 'Von vorne';
+        ScreenSing.Text[PauseMenuText[T]].ColR := 1;
+        ScreenSing.Text[PauseMenuText[T]].ColG := 1;
+        ScreenSing.Text[PauseMenuText[T]].ColB := 1;
+      end;
+      ScreenSing.Text[PauseMenuText[T]].Draw;
+      ScreenSing.Text[PauseMenuText[T]].Visible := false;
+    end;
     SDL_Delay(33);//wait a bit to save electricity...
   end;
 

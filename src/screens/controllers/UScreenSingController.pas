@@ -83,10 +83,13 @@ type
     procedure ClearLyricEngines();
     procedure CalculateStartTime;
     procedure SaveLocalScores;
+    procedure RestartSong(ResumeAfterReset: boolean);
+    procedure ActivatePauseMenuSelection;
   public
     CheckPlayerConfigOnNextSong: boolean;
     eSongLoaded: THookableEvent; //< event is called after lyrics of a song are loaded on OnShow
     Paused:     boolean; //pause Mod
+    PauseMenuSelectedIndex: integer;
     NumEmptySentences: array [0..1] of integer;
     // views
     fShowVisualization: boolean;
@@ -175,6 +178,7 @@ type
 
     function ParseInput(PressedKey: cardinal; CharCode: UCS4Char;
       PressedDown: boolean): boolean; override;
+    function ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean; override;
 
     function FinishedMusic: boolean;
 
@@ -260,39 +264,7 @@ begin
       SDLK_R:
       begin
         if ScreenSong.Mode = smMedley then Exit;
-        for i1 := 0 to High(Player) do
-        with Player[i1] do
-        begin
-          ResetScores;
-
-          ScoreLast      := 0;
-
-          LastSentencePerfect := false;
-        end;
-        AudioPlayback.SetPosition(fStartTime);
-        if (fStartTime < CurrentSong.Start) then
-          fCountIn := true;
-        if (Assigned(fCurrentVideo)) then
-           fCurrentVideo.Position := CurrentSong.VideoGAP + CurrentSong.Start;// + (CurrentSong.gap / 1000.0 - 5.0);
-        Scores.KillAllPopUps;
-        // setup score manager
-        Scores.ClearPlayers; // clear old player values
-        Color.R := 0;
-        Color.G := 0;
-        Color.B := 0;
-
-        // add new players
-        for i1 := 0 to PlayersPlay - 1 do
-        begin
-          Scores.AddPlayer(Tex_ScoreBG[i1], Color);
-        end;
-
-        LyricsState.SetCurrentTime(fStartTime);
-        LyricsState.UpdateBeats();
-        ClearLyricEngines;
-        ResetLinesAndLyrics;
-
-        Scores.Init;
+        RestartSong(false);
         Exit;
       end;
 
@@ -558,7 +530,33 @@ begin
 
       SDLK_SPACE:
       begin
-        Pause;
+        if Paused then
+          ActivatePauseMenuSelection
+        else
+          Pause;
+        Exit;
+      end;
+
+      SDLK_UP,
+      SDLK_DOWN:
+      begin
+        if Paused then
+        begin
+          if PauseMenuSelectedIndex = 0 then
+            PauseMenuSelectedIndex := 1
+          else
+            PauseMenuSelectedIndex := 0;
+          Exit;
+        end;
+      end;
+
+      SDLK_RETURN:
+      begin
+        if Paused then
+        begin
+          ActivatePauseMenuSelection;
+          Exit;
+        end;
       end;
 
       SDLK_K:
@@ -653,6 +651,8 @@ begin
   begin
     // pause time
     Paused := true;
+    PauseMenuSelectedIndex := 0;
+    Display.SetCursor(cshIgnoreSingScreen);
 
     LyricsState.Pause();
 
@@ -676,6 +676,92 @@ begin
       fCurrentVideo.Pause;
 
     Paused := false;
+    Display.SetCursor;
+  end;
+end;
+
+procedure TScreenSingController.ActivatePauseMenuSelection;
+begin
+  case PauseMenuSelectedIndex of
+    0: Pause;
+    1: RestartSong(true);
+  end;
+end;
+
+procedure TScreenSingController.RestartSong(ResumeAfterReset: boolean);
+var
+  I: integer;
+  Color: TRGB;
+  RestartTime: real;
+begin
+  if ScreenSong.Mode = smMedley then
+    RestartTime := MedleyStart
+  else
+    RestartTime := fStartTime;
+
+  for I := 0 to High(Player) do
+  begin
+    Player[I].ResetScores;
+    Player[I].ScoreLast := 0;
+    Player[I].LastSentencePerfect := false;
+  end;
+
+  AudioPlayback.SetPosition(RestartTime);
+  fCountIn := RestartTime < CurrentSong.Start;
+  if Assigned(fCurrentVideo) then
+    fCurrentVideo.Position := CurrentSong.VideoGAP + Max(RestartTime, CurrentSong.Start);
+
+  Scores.KillAllPopUps;
+  Scores.ClearPlayers;
+  Color.R := 0;
+  Color.G := 0;
+  Color.B := 0;
+  for I := 0 to PlayersPlay - 1 do
+    Scores.AddPlayer(Tex_ScoreBG[I], Color);
+
+  LyricsState.SetCurrentTime(RestartTime);
+  LyricsState.UpdateBeats();
+  ClearLyricEngines;
+  ResetLinesAndLyrics;
+  Scores.Init;
+  CountSkipTimeSet;
+
+  if ResumeAfterReset and Paused then
+    Pause;
+end;
+
+function TScreenSingController.ParseMouse(MouseButton: integer; BtnDown: boolean;
+  X, Y: integer): boolean;
+var
+  I: integer;
+  ItemY: real;
+begin
+  if not Paused then
+  begin
+    Result := inherited ParseMouse(MouseButton, BtnDown, X, Y);
+    Exit;
+  end;
+
+  Result := true;
+  if (not BtnDown) or (MouseButton <> SDL_BUTTON_LEFT) then
+    Exit;
+
+  X := Round((X / (ScreenW / Screens)) * RenderW);
+  if X > RenderW then
+    X := X - RenderW;
+  Y := Round((Y / ScreenH) * RenderH);
+
+  for I := 0 to 1 do
+  begin
+    ItemY := Text[screenSingViewRef.PauseMenuText[I]].Y;
+    if (X >= Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W * 0.25) and
+       (X <= Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W * 0.75) and
+       (Y >= ItemY - 8) and (Y <= ItemY + 40) then
+    begin
+      PauseMenuSelectedIndex := I;
+      ActivatePauseMenuSelection;
+      Exit;
+    end;
   end;
 end;
 
@@ -684,6 +770,7 @@ begin
   inherited Create;
   ScreenSing := self;
   screenSingViewRef := TScreenSingView.Create();
+  PauseMenuSelectedIndex := 0;
   CheckPlayerConfigOnNextSong := true;
   // for now: default to letterbox but preserve aspect between songs
   BackgroundAspectCorrection := acoLetterBox;
