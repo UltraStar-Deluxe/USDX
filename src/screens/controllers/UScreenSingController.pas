@@ -569,6 +569,7 @@ begin
       SDLK_K:
       begin
         AudioPlayback.ToggleKaraoke;
+        AccKaraokeToggled;
       end;
 
       SDLK_RIGHT:

@@ -1402,9 +1402,8 @@ begin
           end;
         end;
 
-        // skip intro (Ctrl+S is "sort the song list", handled below)
+        // skip intro
         SDLK_S:
-        if (SDL_ModState <> LCTRL_MODIFIER) then
         begin
           if (AudioPlayback.Position < CurrentSong.gap / 1000 - 6) then
           begin

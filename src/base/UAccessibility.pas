@@ -48,6 +48,10 @@ function AccSingKey(Key: integer): boolean;
   (0..8, the same as the popup: 0 "Grausam!" .. 8 "Perfekt!"). }
 procedure AccLineRating(PlayerIndex, Rating: integer);
 
+{ Called by the sing screen after K (with/without the original vocals) was
+  handled; announces the result. }
+procedure AccKaraokeToggled;
+
 { Keys in the jukebox. F5: playing song, remaining time, position in the list. }
 function AccJukeboxKey(Key: integer): boolean;
 
@@ -73,6 +77,7 @@ uses
   UMusic,
   UIni,
   UPath,
+  UPlatform,
   IniFiles,
   UGraphic,
   UScreenSingController,
@@ -111,14 +116,19 @@ var
 
 {$IFDEF MSWINDOWS}
 procedure LoadNvda;
+var
+  DllPath: IPath;
 begin
   if NvdaLoadTried then
     Exit;
   NvdaLoadTried := true;
-  NvdaLib := LoadLibrary('nvdaControllerClient.dll');
+  // load it from the game folder only, never via the DLL search path, so a
+  // different DLL with the same name elsewhere on the system is not picked up
+  DllPath := Platform.GetExecutionDir.Append('nvdaControllerClient.dll');
+  NvdaLib := LoadLibraryW(PWideChar(DllPath.ToWide));
   if NvdaLib = 0 then
   begin
-    Log.LogWarn('nvdaControllerClient.dll not found, using SAPI only', 'UAccessibility');
+    Log.LogWarn(DllPath.ToUTF8 + ' not found, using SAPI only', 'UAccessibility');
     Exit;
   end;
   NvdaTestIfRunning := TNvdaTestIfRunning(GetProcAddress(NvdaLib, 'nvdaController_testIfRunning'));
@@ -895,7 +905,8 @@ var
   SingGuideOn:       boolean = false;  // play the target note as a MIDI tone
   SingRatingsOn:     boolean = true;   // speak the line rating of each singer
   PendingRatings:    UTF8String = '';  // ratings not spoken yet, see AccLineRating
-  SingAnnouncedLine: integer = -1;
+  // per track (duets: track 0 = players 1, 3, ...; track 1 = players 2, 4, ...)
+  SingAnnouncedLine: array[0..1] of integer = (-1, -1);
   SingLastBeat:      integer = 0;
   SingLastSong:      TSong = nil;
   GuideMidi:         THandle = 0;
@@ -1001,6 +1012,18 @@ begin
   end;
 end;
 
+// releases the MIDI device; GuideOpen opens it again when it is needed
+procedure GuideClose;
+begin
+  GuideOff;
+  {$IFDEF MSWINDOWS}
+  if GuideMidi <> 0 then
+    midiOutClose(GuideMidi);
+  {$ENDIF}
+  GuideMidi := 0;
+  GuideMidiTried := false;
+end;
+
 procedure GuideOn(Pitch: integer);
 begin
   if Pitch = GuidePitch then
@@ -1012,42 +1035,61 @@ begin
   GuidePitch := Pitch;
 end;
 
-// track of the first player (duets: player 1 sings track 0)
-function SingTrackValid: boolean;
+function SingTrackValid(Track: integer): boolean;
 begin
-  Result := Assigned(CurrentSong) and (Length(CurrentSong.Tracks) > 0) and
-            (Length(CurrentSong.Tracks[0].Lines) > 0);
+  Result := Assigned(CurrentSong) and (Track >= 0) and (Track < Length(CurrentSong.Tracks)) and
+            (Length(CurrentSong.Tracks[Track].Lines) > 0);
 end;
 
-function LineText(LineIndex: integer): UTF8String;
+// tracks that are sung: 2 in a duet with several singers (player I sings
+// track I mod 2, as in UNote), otherwise only track 0
+function SingTrackCount: integer;
+begin
+  if Assigned(CurrentSong) and CurrentSong.isDuet and (PlayersPlay > 1) and SingTrackValid(1) then
+    Result := 2
+  else
+    Result := 1;
+end;
+
+function LineText(Track, LineIndex: integer): UTF8String;
 var
   I: integer;
 begin
   Result := '';
-  if not SingTrackValid or (LineIndex < 0) or (LineIndex > High(CurrentSong.Tracks[0].Lines)) then
+  if not SingTrackValid(Track) or (LineIndex < 0) or
+     (LineIndex > High(CurrentSong.Tracks[Track].Lines)) then
     Exit;
-  with CurrentSong.Tracks[0].Lines[LineIndex] do
+  with CurrentSong.Tracks[Track].Lines[LineIndex] do
     for I := 0 to High(Notes) do
       Result := Result + Notes[I].Text;
   Result := Trim(StringReplace(Result, '~', '', [rfReplaceAll]));
 end;
 
-function LineFirstBeat(LineIndex: integer): integer;
+function LineFirstBeat(Track, LineIndex: integer): integer;
 begin
-  with CurrentSong.Tracks[0].Lines[LineIndex] do
+  with CurrentSong.Tracks[Track].Lines[LineIndex] do
     if Length(Notes) > 0 then
       Result := Notes[0].StartBeat
     else
       Result := StartBeat;
 end;
 
-function LineLastBeat(LineIndex: integer): integer;
+function LineLastBeat(Track, LineIndex: integer): integer;
 begin
-  with CurrentSong.Tracks[0].Lines[LineIndex] do
+  with CurrentSong.Tracks[Track].Lines[LineIndex] do
     if Length(Notes) > 0 then
       Result := Notes[High(Notes)].StartBeat + Notes[High(Notes)].Duration
     else
       Result := EndBeat;
+end;
+
+// the line being sung on a track, or the next one if we are between lines
+function CurrentOrNextLine(Track: integer): integer;
+begin
+  Result := CurrentSong.Tracks[Track].CurrentLine;
+  if (Result >= 0) and (Result <= High(CurrentSong.Tracks[Track].Lines)) and
+     (LyricsState.CurrentBeat >= LineLastBeat(Track, Result)) then
+    Inc(Result);
 end;
 
 // name of singer I (index into Player); the tournament doesn't fill in Player[].Name
@@ -1063,6 +1105,25 @@ begin
   end;
   if Trim(Result) = '' then
     Result := L('Spieler ', 'Player ') + IntToStr(I + 1);
+end;
+
+// names of the singers of a duet track, e.g. "Armin und Lisa"
+function TrackSingers(Track: integer): UTF8String;
+var
+  I: integer;
+begin
+  Result := '';
+  for I := 0 to PlayersPlay - 1 do
+    if I mod 2 = Track then
+      Append(Result, SingerName(I), L(' und ', ' and '));
+end;
+
+// a line as it is spoken: in a duet with the names of the singers of its track
+function SpokenLine(Track, LineIndex: integer): UTF8String;
+begin
+  Result := LineText(Track, LineIndex);
+  if (Result <> '') and (SingTrackCount > 1) then
+    Result := TrackSingers(Track) + ': ' + Result;
 end;
 
 procedure AccLineRating(PlayerIndex, Rating: integer);
@@ -1088,48 +1149,55 @@ end;
 // Called every frame. Active = the sing screen has the focus.
 procedure SingUpdate(Active: boolean);
 var
-  Beat, Cur, Target, I: integer;
+  Beat, Cur, Target, I, T: integer;
   Text: UTF8String;
-  Found: boolean;
+  Found, NewStart: boolean;
 begin
   LoadSettings;
-  if not Active or not SingTrackValid or not Assigned(ScreenSing) or ScreenSing.Paused then
+  if not Active or not SingTrackValid(0) or not Assigned(ScreenSing) or ScreenSing.Paused then
   begin
     PendingRatings := '';
-    GuideOff;
+    // leaving the sing screen frees the MIDI device; a pause only silences it
+    if Active then
+      GuideOff
+    else
+      GuideClose;
     Exit;
   end;
 
   Beat := LyricsState.CurrentBeat;
-  Cur := CurrentSong.Tracks[0].CurrentLine;
-  if (Cur < 0) or (Cur > High(CurrentSong.Tracks[0].Lines)) then
-    Exit;
-
   // new song (also medley) or jump backwards (restart, seek): start over
-  if (CurrentSong <> SingLastSong) or (Beat < SingLastBeat - 8) then
-  begin
-    SingAnnouncedLine := Cur - 1;
-    SingLastSong := CurrentSong;
-  end;
+  NewStart := (CurrentSong <> SingLastSong) or (Beat < SingLastBeat - 8);
+  SingLastSong := CurrentSong;
   SingLastBeat := Beat;
 
-  // announce the next line (line 1 right at the start of the song)
-  if SingLineMode <> lmOff then
+  // announce the next line of each sung track (line 1 right at the start of the
+  // song). In a duet each part comes with the names of its singers.
+  for T := 0 to SingTrackCount - 1 do
   begin
+    Cur := CurrentSong.Tracks[T].CurrentLine;
+    if (Cur < 0) or (Cur > High(CurrentSong.Tracks[T].Lines)) then
+      Continue;
+    if NewStart then
+      SingAnnouncedLine[T] := Cur - 1;
+    if SingLineMode = lmOff then
+      Continue;
+
     Target := -1;
-    if (Cur = 0) and (Beat < LineFirstBeat(0)) then
+    if (Cur = 0) and (Beat < LineFirstBeat(T, 0)) then
       Target := 0
-    else if (SingLineMode = lmAfter) and (Beat >= LineLastBeat(Cur)) then
+    else if (SingLineMode = lmAfter) and (Beat >= LineLastBeat(T, Cur)) then
       Target := Cur + 1
-    else if (SingLineMode = lmEarly) and (Beat >= LineFirstBeat(Cur)) then
+    else if (SingLineMode = lmEarly) and (Beat >= LineFirstBeat(T, Cur)) then
       Target := Cur + 1;
-    if (Target > SingAnnouncedLine) and (Target <= High(CurrentSong.Tracks[0].Lines)) then
+    if (Target > SingAnnouncedLine[T]) and (Target <= High(CurrentSong.Tracks[T].Lines)) then
     begin
-      SingAnnouncedLine := Target;
-      Text := LineText(Target);
+      SingAnnouncedLine[T] := Target;
+      Text := SpokenLine(T, Target);
       // "after": interrupt, the old line is no longer useful. "early": queue, so a
       // line that is still being read is not cut off. Never cut off the screen
-      // announcement before line 1.
+      // announcement before line 1. In a duet always queue, so one part's line
+      // doesn't cut off the other's.
       if Text <> '' then
       begin
         // a rating that is still waiting goes first, so the line doesn't cut it off
@@ -1138,7 +1206,7 @@ begin
           Text := PendingRatings + ' ' + Text;
           PendingRatings := '';
         end;
-        AccSpeak(Text, (Target > 0) and (SingLineMode = lmAfter));
+        AccSpeak(Text, (Target > 0) and (SingLineMode = lmAfter) and (SingTrackCount = 1));
       end;
     end;
   end;
@@ -1150,8 +1218,9 @@ begin
     PendingRatings := '';
   end;
 
-  // guide tone: the note that should be sung right now
-  if SingGuideOn then
+  // guide tone: the note that should be sung right now (duets: first part)
+  Cur := CurrentSong.Tracks[0].CurrentLine;
+  if SingGuideOn and (Cur >= 0) and (Cur <= High(CurrentSong.Tracks[0].Lines)) then
   begin
     Found := false;
     with CurrentSong.Tracks[0].Lines[Cur] do
@@ -1168,6 +1237,22 @@ begin
   end
   else
     GuideOff;
+end;
+
+procedure AccKaraokeToggled;
+begin
+  try
+    // without an instrumental track K does nothing, so say so
+    if not Assigned(AudioPlayback) or not AudioPlayback.HasInstrumentalTrack then
+      AccSpeak(L('Kein Playback ohne Gesang für dieses Lied',
+                 'No instrumental track for this song'), true)
+    else if AudioPlayback.GetVocalsBalance > 0.5 then
+      AccSpeak(L('Mit Gesang', 'With vocals'), true)
+    else
+      AccSpeak(L('Ohne Gesang, nur Musik', 'Without vocals, music only'), true);
+  except
+    // never let speech output break the game
+  end;
 end;
 
 function FormatDuration(Seconds: integer): UTF8String;
@@ -1244,8 +1329,9 @@ begin
         else
           Inc(SingLineMode);
         // the line in progress counts as announced, so switching doesn't repeat it
-        if SingTrackValid then
-          SingAnnouncedLine := Max(SingAnnouncedLine, CurrentSong.Tracks[0].CurrentLine);
+        for I := 0 to SingTrackCount - 1 do
+          if SingTrackValid(I) then
+            SingAnnouncedLine[I] := Max(SingAnnouncedLine[I], CurrentSong.Tracks[I].CurrentLine);
         case SingLineMode of
           lmAfter: AccSpeak(L('Zeilenansage nach jeder Zeile', 'Line announcement after each line'), true);
           lmEarly: AccSpeak(L('Zeilenansage früh, während der aktuellen Zeile',
@@ -1270,37 +1356,23 @@ begin
         end
         else
         begin
-          GuideOff;
+          GuideClose;
           AccSpeak(L('Führungston aus', 'Guide tone off'), true);
         end;
         SaveSettings;
       end;
-    SDLK_K:
-      begin
-        // K switches between the song with vocals and its instrumental track;
-        // without such a track the game does nothing, so say so
-        if not Assigned(AudioPlayback) or not AudioPlayback.HasInstrumentalTrack then
-          AccSpeak(L('Kein Playback ohne Gesang für dieses Lied',
-                     'No instrumental track for this song'), true)
-        else
-        begin
-          AudioPlayback.ToggleKaraoke;
-          if AudioPlayback.GetVocalsBalance > 0.5 then
-            AccSpeak(L('Mit Gesang', 'With vocals'), true)
-          else
-            AccSpeak(L('Ohne Gesang, nur Musik', 'Without vocals, music only'), true);
-        end;
-      end;
     SDLK_F8:
       begin
-        // the line that is being sung, or the next one if we are between lines
-        if SingTrackValid then
+        // the line that is being sung, or the next one if we are between lines;
+        // in a duet the line of each part, with the names of its singers
+        if SingTrackValid(0) then
         begin
-          Cur := CurrentSong.Tracks[0].CurrentLine;
-          if (Cur >= 0) and (Cur <= High(CurrentSong.Tracks[0].Lines)) and
-             (LyricsState.CurrentBeat >= LineLastBeat(Cur)) then
-            Inc(Cur);
-          Msg := LineText(Cur);
+          Msg := '';
+          for I := 0 to SingTrackCount - 1 do
+          begin
+            Cur := CurrentOrNextLine(I);
+            Append(Msg, SpokenLine(I, Cur), '. ');
+          end;
           if Msg = '' then
             Msg := L('Keine Zeile', 'No line');
           AccSpeak(Msg, true);
@@ -1404,5 +1476,8 @@ begin
     end;
   end;
 end;
+
+finalization
+  GuideClose;
 
 end.
