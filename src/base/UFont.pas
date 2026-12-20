@@ -721,9 +721,16 @@ var
  *}
 function NextPowerOf2(Value: integer): integer; {$IFDEF HasInline}inline;{$ENDIF}
 begin
+  if (Value <= 0) then
+    raise EFontError.Create('Invalid glyph texture dimension');
+
   Result := 1;
   while (Result < Value) do
+  begin
+    if (Result > High(Integer) div 2) then
+      raise EFontError.Create('Glyph texture dimension is too large');
     Result := Result shl 1;
+  end;
 end;
 
 
@@ -1988,10 +1995,13 @@ var
   BitmapGlyph:   FT_BitmapGlyph;
   Bitmap:        PFT_Bitmap;
   BitmapLine:    PByteArray;
-  BitmapBuffer:  PByteArray;
   TexBuffer:     TByteDynArray;
   TexLine:       PUByteArray;
   CBox:          FT_BBox;
+  MaxTextureSize: Int64;
+  BitmapWidth, BitmapHeight: Int64;
+  Padding, PaddedWidth, PaddedHeight: Int64;
+  RequiredPitch, PitchAbs, RowOffset, SourceBufferSize, BufferSize: Int64;
 begin
   // we need vector data for outlined glyphs so do not load bitmaps.
   // This is necessary for mixed fonts that contain bitmap versions of smaller
@@ -2004,103 +2014,144 @@ begin
     raise EFontError.Create('FT_Load_Glyph failed');
 
   // move the face's glyph into a Glyph object
+  Glyph := nil;
   if (FT_Get_Glyph(fFace.Data^.glyph, Glyph) <> 0) then
     raise EFontError.Create('FT_Get_Glyph failed');
 
-  if (fOutset > 0) then
-    StrokeBorder(Glyph);
+  try
+    if (Renderer = nil) then
+      raise EFontError.Create('Cannot create glyph texture without a renderer');
+    MaxTextureSize := Renderer.MaxTextureSize;
+    if (MaxTextureSize <= 0) then
+      raise EFontError.Create('Invalid maximum texture size');
+    if not ((fOutset >= 0) and (fOutset <= MaxTextureSize)) then
+      raise EFontError.Create('Invalid glyph outline size');
 
-  // store scaled advance width/height in glyph-object
-  fAdvance.X := fFace.Data^.glyph^.advance.x / 64 + fOutset*2;
-  fAdvance.Y := fFace.Data^.glyph^.advance.y / 64 + fOutset*2;
+    if (fOutset > 0) then
+      StrokeBorder(Glyph);
 
-  // get the contour's bounding box (in 1/64th pixels, not font-units)
-  FT_Glyph_Get_CBox(Glyph, FT_GLYPH_BBOX_UNSCALED, CBox);
-  // convert 1/64th values to double values
-  fBounds.Left   := CBox.xMin / 64;
-  fBounds.Right  := CBox.xMax / 64 + fOutset*2;
-  fBounds.Bottom := CBox.yMin / 64;
-  fBounds.Top    := CBox.yMax / 64 + fOutset*2;
+    // store scaled advance width/height in glyph-object
+    fAdvance.X := fFace.Data^.glyph^.advance.x / 64 + fOutset*2;
+    fAdvance.Y := fFace.Data^.glyph^.advance.y / 64 + fOutset*2;
 
-  // convert the glyph to a bitmap (and destroy original glyph image).
-  // Request 8 bit gray level pixel mode. 
-  FT_Glyph_To_Bitmap(Glyph, FT_RENDER_MODE_NORMAL, nil, 1);
-  BitmapGlyph := FT_BitmapGlyph(Glyph);
+    // get the contour's bounding box (in 1/64th pixels, not font-units)
+    FT_Glyph_Get_CBox(Glyph, FT_GLYPH_BBOX_UNSCALED, CBox);
+    if (CBox.xMax < CBox.xMin) or (CBox.yMax < CBox.yMin) then
+      raise EFontError.Create('Invalid glyph bounding box');
 
-  // get bitmap offsets
-  fBitmapCoords.Left := BitmapGlyph^.left - cTexSmoothBorder;
-  // Note: add 1*fOutset for lifting the baseline so outset fonts to not intersect
-  // with the baseline; Ceil(fOutset) for the outset pixels added to the bitmap.
-  fBitmapCoords.Top  := BitmapGlyph^.top + fOutset+Ceil(fOutset) + cTexSmoothBorder;
+    // convert 1/64th values to double values
+    fBounds.Left   := CBox.xMin / 64;
+    fBounds.Right  := CBox.xMax / 64 + fOutset*2;
+    fBounds.Bottom := CBox.yMin / 64;
+    fBounds.Top    := CBox.yMax / 64 + fOutset*2;
+    if not ((fBounds.Left <= fBounds.Right) and
+            (fBounds.Bottom <= fBounds.Top)) then
+      raise EFontError.Create('Invalid glyph bounds');
 
-  // make accessing the bitmap easier
-  Bitmap := @BitmapGlyph^.bitmap;
-  // get bitmap dimensions
-  fBitmapCoords.Width  := Bitmap.width + (Ceil(fOutset) + cTexSmoothBorder)*2;
-  fBitmapCoords.Height := Bitmap.rows + (Ceil(fOutset) + cTexSmoothBorder)*2;
+    // convert the glyph to a bitmap (and destroy original glyph image).
+    if (FT_Glyph_To_Bitmap(Glyph, FT_RENDER_MODE_NORMAL, nil, 1) <> 0) then
+      raise EFontError.Create('FT_Glyph_To_Bitmap failed');
+    if (Glyph = nil) then
+      raise EFontError.Create('FT_Glyph_To_Bitmap returned an empty glyph');
+    if (Glyph^.format <> FT_GLYPH_FORMAT_BITMAP) then
+      raise EFontError.Create('FT_Glyph_To_Bitmap did not return a bitmap');
+    BitmapGlyph := FT_BitmapGlyph(Glyph);
+    if (BitmapGlyph = nil) then
+      raise EFontError.Create('FT_Glyph_To_Bitmap returned an invalid bitmap');
 
-  // get power-of-2 bitmap widths
-  fTexSize.Width  :=
-      NextPowerOf2(Bitmap.width + (Ceil(fOutset) + cTexSmoothBorder)*2);
-  fTexSize.Height :=
-      NextPowerOf2(Bitmap.rows + (Ceil(fOutset) + cTexSmoothBorder)*2);
+    fBitmapCoords.Left := BitmapGlyph^.left - cTexSmoothBorder;
+    fBitmapCoords.Top  := BitmapGlyph^.top + fOutset + Ceil(fOutset) +
+                          cTexSmoothBorder;
 
-  // texture-widths ignoring empty (power-of-2) padding space
-  fTexOffset.X := fBitmapCoords.Width / fTexSize.Width;
-  fTexOffset.Y := fBitmapCoords.Height / fTexSize.Height;
+    Bitmap := @BitmapGlyph^.bitmap;
+    BitmapWidth := Bitmap.width;
+    BitmapHeight := Bitmap.rows;
+    Padding := Ceil(fOutset) + cTexSmoothBorder;
+    if (Padding < 0) or (Padding > High(Integer) div 2) then
+      raise EFontError.Create('Invalid glyph texture padding');
+    if (BitmapWidth > High(Integer) - Padding*2) or
+       (BitmapHeight > High(Integer) - Padding*2) then
+      raise EFontError.Create('Glyph bitmap dimensions are too large');
 
-  // allocate memory for texture data
-  SetLength(TexBuffer, fTexSize.Width * fTexSize.Height);
-  FillChar(TexBuffer[0], Length(TexBuffer), 0);
+    PaddedWidth := BitmapWidth + Padding*2;
+    PaddedHeight := BitmapHeight + Padding*2;
+    if (PaddedWidth <= 0) or (PaddedHeight <= 0) or
+       (PaddedWidth > MaxTextureSize) or (PaddedHeight > MaxTextureSize) then
+      raise EFontError.Create('Glyph bitmap exceeds the maximum texture size');
 
-  // Freetype stores the bitmap with either upper (pitch is > 0) or lower
-  // (pitch < 0) glyphs line first. Set the buffer to the upper line.
-  // See http://freetype.sourceforge.net/freetype2/docs/glyphs/glyphs-7.html
-  if (Bitmap.pitch > 0) then
-    BitmapBuffer := @Bitmap.buffer[0]
-  else
-    BitmapBuffer := @Bitmap.buffer[(Bitmap.rows-1) * Abs(Bitmap.pitch)];
+    fBitmapCoords.Width := Integer(PaddedWidth);
+    fBitmapCoords.Height := Integer(PaddedHeight);
+    fTexSize.Width := NextPowerOf2(Integer(PaddedWidth));
+    fTexSize.Height := NextPowerOf2(Integer(PaddedHeight));
+    if (fTexSize.Width > MaxTextureSize) or
+       (fTexSize.Height > MaxTextureSize) then
+      raise EFontError.Create('Power-of-two glyph texture exceeds the maximum texture size');
 
-  // copy data to texture bitmap (upper line first).
-  for Y := 0 to Bitmap.rows-1 do
-  begin
-    // set pointer to first pixel in line that holds bitmap data.
-    // Each line starts with a cTexSmoothBorder pixel and multiple outset pixels
-    // that are added by Extrude() later.
-    TexLine := @TexBuffer[(Y + cTexSmoothBorder + Ceil(fOutset)) * fTexSize.Width +
-                          cTexSmoothBorder + Ceil(fOutset)];
-    // get next lower line offset, use pitch instead of width as it tells
-    // us the storage direction of the lines. In addition a line might be padded.
-    BitmapLine := @BitmapBuffer[Y * Bitmap.pitch];
+    fTexOffset.X := fBitmapCoords.Width / fTexSize.Width;
+    fTexOffset.Y := fBitmapCoords.Height / fTexSize.Height;
 
-    // check for pixel mode and copy pixels
-    // Should be 8 bit gray, but even with FT_RENDER_MODE_NORMAL, freetype
-    // sometimes (e.g. 16px sized japanese fonts) fallbacks to 1 bit pixels.
-    case (Bitmap.pixel_mode) of
-      FT_PIXEL_MODE_GRAY: begin  // 8 bit gray
-        for X := 0 to Bitmap.width-1 do
-          TexLine[X] := BitmapLine[X];
+    BufferSize := Int64(fTexSize.Width) * fTexSize.Height;
+    if (BufferSize <= 0) or (BufferSize > High(Integer)) then
+      raise EFontError.Create('Invalid glyph texture buffer size');
+
+    SetLength(TexBuffer, Integer(BufferSize));
+    FillChar(TexBuffer[0], Integer(BufferSize), 0);
+
+    // Empty glyphs such as spaces have no pixel buffer; leave their texture transparent.
+    if (BitmapWidth > 0) and (BitmapHeight > 0) then
+    begin
+      if (Bitmap.buffer = nil) then
+        raise EFontError.Create('Glyph bitmap has no pixel buffer');
+
+      case (Bitmap.pixel_mode) of
+        FT_PIXEL_MODE_GRAY:
+          RequiredPitch := BitmapWidth;
+        FT_PIXEL_MODE_MONO:
+          RequiredPitch := (BitmapWidth + 7) div 8;
+        else
+          raise EFontError.Create('Unsupported glyph bitmap pixel mode');
       end;
-      FT_PIXEL_MODE_MONO: begin  // 1 bit mono
-        for X := 0 to Bitmap.width-1 do
-          TexLine[X] := High(Byte) * ((BitmapLine[X div 8] shr (7-(X mod 8))) and $1);
-      end;
-      else begin
-        // unhandled pixel format
+
+      PitchAbs := Abs(Int64(Bitmap.pitch));
+      if (PitchAbs < RequiredPitch) or (PitchAbs > High(Integer)) then
+        raise EFontError.Create('Invalid glyph bitmap pitch');
+      if (BitmapHeight > High(Integer) div PitchAbs) then
+        raise EFontError.Create('Glyph bitmap buffer is too large');
+      SourceBufferSize := BitmapHeight * PitchAbs;
+
+      for Y := 0 to Integer(BitmapHeight)-1 do
+      begin
+        if (Bitmap.pitch > 0) then
+          RowOffset := Y * PitchAbs
+        else
+          RowOffset := (BitmapHeight - 1 - Y) * PitchAbs;
+        if (RowOffset < 0) or
+           (RowOffset + RequiredPitch > SourceBufferSize) then
+          raise EFontError.Create('Glyph bitmap row is outside its pixel buffer');
+
+        BitmapLine := @Bitmap.buffer[Integer(RowOffset)];
+        TexLine := @TexBuffer[(Y + Integer(Padding)) * fTexSize.Width +
+                              Integer(Padding)];
+
+        case (Bitmap.pixel_mode) of
+          FT_PIXEL_MODE_GRAY:
+            for X := 0 to Integer(BitmapWidth)-1 do
+              TexLine[X] := BitmapLine[X];
+          FT_PIXEL_MODE_MONO:
+            for X := 0 to Integer(BitmapWidth)-1 do
+              TexLine[X] := High(Byte) *
+                ((BitmapLine[X div 8] shr (7-(X mod 8))) and $1);
+        end;
       end;
     end;
+
+    fTexture := Renderer.LoadGlyph(@TexBuffer[0], fTexSize.Width, fTexSize.Height);
+    fTexture.TexX2 := fTexOffset.X;
+    fTexture.TexY2 := fTexOffset.Y;
+  finally
+    if (Glyph <> nil) then
+      FT_Done_Glyph(Glyph);
   end;
-
-  // create alpha-map texture
-  fTexture := Renderer.LoadGlyph(@TexBuffer[0], fTexSize.Width, fTexSize.Height);
-  fTexture.TexX2 := fTexOffset.X;
-  fTexture.TexY2 := fTexOffset.Y;
-
-  // free expanded data
-  SetLength(TexBuffer, 0);
-
-  // free glyph data (bitmap, etc.)
-  FT_Done_Glyph(Glyph);
 end;
 
 constructor TFTGlyph.Create(Font: TFTFont; ch: UCS4Char; Outset: single;

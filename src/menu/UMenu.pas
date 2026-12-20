@@ -220,6 +220,8 @@ TOptionsMenu = class(TMenu)
     YNextWidget: integer; // Y coordinate of the next settings widget in the menu
     Description: AnsiString;
     WhereAmI:    AnsiString;
+    TextDescriptionID: integer;
+    PageDescription: AnsiString;
     procedure Load;
     procedure LoadWidgets; virtual; abstract;
     procedure LoadLegend; virtual;
@@ -229,6 +231,7 @@ TOptionsMenu = class(TMenu)
   public
     destructor Destroy; override;
     constructor Create; overload; override;
+    procedure SetInteraction(Num: integer); override;
     function DrawFG: boolean; override;
 end;
 
@@ -1578,6 +1581,7 @@ begin
     AddSelectSlideOption(Values[SO]);
 
   SelectsS[High(SelectsS)].Text.Size := ThemeSelectS.TextSize;
+  SelectsS[High(SelectsS)].Text.Font := ThemeSelectS.Font;
   SelectsS[High(SelectsS)].Text.Y := ThemeSelectS.Y + (ThemeSelectS.H /2 ) - (ThemeSelectS.TextSize / 2);
 
   if (ThemeSelectS.ArrowW > 0) then
@@ -2054,6 +2058,7 @@ end;
 constructor TOptionsMenu.Create;
 begin
   inherited;
+  TextDescriptionID := -1;
 end;
 
 destructor TOptionsMenu.Destroy;
@@ -2072,18 +2077,57 @@ begin
     AddText(Theme.OptionsSub.LegendText[I]);
 end;
 
+function OptionsCategoryForWhereAmI(const Page: AnsiString): integer;
+begin
+  Result := -1;
+
+  if (Page = Language.Translate('SING_OPTIONS_SOUND_WHEREAMI')) or
+     (Page = Language.Translate('SING_OPTIONS_INPUT_WHEREAMI')) or
+     (Page = Language.Translate('SING_OPTIONS_RECORD_WHEREAMI')) then
+    Result := 0
+  else if (Page = Language.Translate('SING_OPTIONS_GAME_WHEREAMI')) or
+          (Page = Language.Translate('SING_OPTIONS_JUKEBOX_WHEREAMI')) or
+          (Page = Language.Translate('SING_OPTIONS_LYRICS_WHEREAMI')) then
+    Result := 1
+  else if (Page = Language.Translate('SING_OPTIONS_GRAPHICS_WHEREAMI')) or
+          (Page = Language.Translate('SING_OPTIONS_THEMES_WHEREAMI')) or
+          (Page = Language.Translate('SING_OPTIONS_WEBCAM_WHEREAMI')) then
+    Result := 2
+  else if (Page = Language.Translate('SING_OPTIONS_ADVANCED_WHEREAMI')) or
+          (Page = Language.Translate('SING_OPTIONS_NETWORK_WHEREAMI')) then
+    Result := 3;
+end;
+
 procedure TOptionsMenu.Load;
 var
   MenuHeight: integer;
   ThemeText: TThemeText;
   ThemeButtonBack: TThemeButton;
+  CategoryStaticStart: integer;
+  CategoryIndex: integer;
+  I: integer;
 begin
   LoadFromTheme(Theme.OptionsSub);
+  CategoryStaticStart := Length(Statics);
+  CategoryIndex := OptionsCategoryForWhereAmI(WhereAmI);
   LoadLegend;
+  if (Length(Theme.OptionsSub.LegendStatic) >= 8) and (CategoryIndex >= 0) then
+  begin
+    for I := 0 to 3 do
+      if Assigned(Statics[CategoryStaticStart + I].Texture) then
+      begin
+        if I = CategoryIndex then
+          Statics[CategoryStaticStart + I].Texture.Alpha := 1.0
+        else
+          Statics[CategoryStaticStart + I].Texture.Alpha := 0.48;
+      end;
+  end;
+
   // Add Description and WhereAmI texts (customized per subclass)
   ThemeText := Theme.OptionsSub.TextDescription;
   ThemeText.Text := Description;
-  AddText(ThemeText);
+  PageDescription := Description;
+  TextDescriptionID := AddText(ThemeText);
   ThemeText := Theme.OptionsSub.TextWhereAmI;
   ThemeText.Text := WhereAmI;
   AddText(ThemeText);
@@ -2115,11 +2159,46 @@ begin
   end;
 
   ThemeButtonBack := Theme.OptionsSub.ButtonBack;
-  ThemeButtonBack.Y := Round(ScrollArea.Y + ScrollArea.H + Theme.OptionsSub.ButtonBackVSpacing);
+  if (ThemeButtonBack.Y = 0) then
+    ThemeButtonBack.Y := Round(ScrollArea.Y + ScrollArea.H + Theme.OptionsSub.ButtonBackVSpacing);
   AddButton(ThemeButtonBack);
-  AddButtonText(20, 3, Theme.Options.Description[OPTIONS_DESC_INDEX_BACK]);
+  if (Length(Button[High(Button)].Text) = 0) then
+    AddButtonText(20, 3, Theme.Options.Description[OPTIONS_DESC_INDEX_BACK]);
   Interaction := 0;
+  SetInteraction(Interaction);
 
+end;
+
+procedure TOptionsMenu.SetInteraction(Num: integer);
+var
+  FocusedText: UTF8String;
+  InteractionNum: integer;
+begin
+  inherited SetInteraction(Num);
+
+  if (Length(Theme.OptionsSub.LegendStatic) < 8) or
+     (TextDescriptionID < 0) or (TextDescriptionID >= Length(Text)) then
+    Exit;
+
+  FocusedText := '';
+  if (Num >= 0) and (Num < Length(Interactions)) then
+  begin
+    InteractionNum := Interactions[Num].Num;
+    case Interactions[Num].Typ of
+      iButton:
+        if (InteractionNum >= 0) and (InteractionNum < Length(Button)) and
+           (Length(Button[InteractionNum].Text) > 0) then
+          FocusedText := Button[InteractionNum].Text[0].Text;
+      iSelectS:
+        if (InteractionNum >= 0) and (InteractionNum < Length(SelectsS)) then
+          FocusedText := SelectsS[InteractionNum].Text.Text;
+    end;
+  end;
+
+  if FocusedText <> '' then
+    Text[TextDescriptionID].Text := FocusedText
+  else
+    Text[TextDescriptionID].Text := PageDescription;
 end;
 
 function TOptionsMenu.AddSelectSlide(const Text: UTF8String; var Data: integer; const Values: array of UTF8String): integer;

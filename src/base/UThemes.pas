@@ -229,6 +229,7 @@ type
     Z:      real;
     SBGW:   integer;
 
+    Font: integer;
     TextSize: integer;
     ArrowW: integer;
     ArrowH: integer;
@@ -2771,6 +2772,7 @@ begin
 
   ThemeSelectS.Z := ReadFloat(SectionList, 'Z', 0);
 
+  ThemeSelectS.Font := ReadInteger(SectionList, 'Font', 0);
   ThemeSelectS.TextSize := ReadInteger(SectionList, 'TextSize', 30);
   ThemeSelectS.ArrowW := ReadInteger(SectionList, 'ArrowW', 0);
   ThemeSelectS.ArrowH := ReadInteger(SectionList, 'ArrowH', 0);

@@ -595,7 +595,7 @@ begin
     else
       MaxLen := TextureSBG.W;
 
-    SetFontFamily(0);
+    SetFontFamily(Text.Font);
     SetFontStyle(ftRegular);
     SetFontSize(Text.Size);
 
@@ -668,8 +668,8 @@ var
   maxlength: single;
   I:         integer;
 begin
-  SetFontFamily(0);
-  SetFontStyle(ftRegular{Text.Style});
+  SetFontFamily(Text.Font);
+  SetFontStyle(ftRegular);
   SetFontSize(Text.Size);
   maxlength := 0;
 
@@ -706,8 +706,9 @@ begin
   begin
     TextOpt[I] := TText.Create;
     TextOpt[I].Size := Text.Size;
+    TextOpt[I].Font := Text.Font;
     TextOpt[I].Visible := true;
-    TextOpt[I].Style := 0;
+    TextOpt[I].Style := ftRegular;
 
     TextOpt[I].ColR := STDColR;
     TextOpt[I].ColG := STDColG;
