@@ -1126,6 +1126,7 @@ type
   private
     ThemeIni:         TMemIniFile;
     BaseThemeIni:     TMemIniFile;
+    DefaultFontFamily: integer;
 
     LastThemeBasic:   TThemeBasic;
     procedure CreateThemeObjects();
@@ -1288,6 +1289,8 @@ constructor TTheme.Create;
 begin
   inherited Create();
 
+  DefaultFontFamily := -1;
+
   Loading := TThemeLoading.Create;
   Main := TThemeMain.Create;
   Name := TThemeName.Create;
@@ -1345,6 +1348,13 @@ var
   I: integer;
 begin
   ThemeIni := TMemIniFile.Create(Themes[ThemeNum].FileName.ToNative);
+  DefaultFontFamily := ThemeIni.ReadInteger('Theme', 'FontFamily', -1);
+  if (DefaultFontFamily >= 0) and (DefaultFontFamily >= Length(Fonts)) then
+  begin
+    Log.LogWarn('Theme ' + Themes[ThemeNum].Name + ' has invalid FontFamily index ' +
+      IntToStr(DefaultFontFamily), 'TTheme.OpenFile');
+    DefaultFontFamily := -1;
+  end;
 
   // Load base theme if declared
   if (Themes[ThemeNum].BaseTheme <> '') then
@@ -2378,6 +2388,7 @@ end;
 procedure TTheme.ThemeLoadText(var ThemeText: TThemeText; const Name: string);
 var
   C: integer;
+  FontSpecified: boolean;
   SectionList: TThemeSectionList;
 begin
   SectionList := GetSectionList(Name);
@@ -2393,6 +2404,21 @@ begin
   ThemeText.ColB  := ReadFloat(SectionList, 'ColB', 0);
 
   ThemeText.Font  := ReadInteger(SectionList, 'Font', 0);
+  FontSpecified := false;
+  if (DefaultFontFamily >= 0) then
+  begin
+    for C := Low(SectionList) to High(SectionList) do
+    begin
+      if (SectionList[C].IniFile = ThemeIni) and
+         (SectionList[C].IniFile.ReadString(SectionList[C].Name, 'Font', '') <> '') then
+      begin
+        FontSpecified := true;
+        Break;
+      end;
+    end;
+  end;
+  if (DefaultFontFamily >= 0) and (not FontSpecified) then
+    ThemeText.Font := DefaultFontFamily;
   ThemeText.Style := ReadInteger(SectionList, 'Style', ftRegular);
   ThemeText.Size  := ReadInteger(SectionList, 'Size', 0);
   ThemeText.Align := ReadInteger(SectionList, 'Align', 0);
