@@ -81,6 +81,7 @@ type
 
       Fade,
       FadeText:                  boolean;
+      FocusAlpha:                single;
 
       Selectable:                boolean;
 
@@ -287,6 +288,7 @@ var
   T:       integer;
   Tick:    cardinal;
   Spacing: single;
+  FocusAlphaValue: single;
 begin
   if Visible then
   begin
@@ -324,6 +326,10 @@ begin
       //Method without Fade Texture
       if (FadeTex = nil) then
       begin
+        Texture.X         := PosX;
+        Texture.Y         := PosY;
+        DeSelectTexture.X := PosX;
+        DeSelectTexture.Y := PosY;
         Texture.W         := DeSelectW + (SelectW - DeSelectW) * FadeProgress;
         Texture.H         := DeSelectH + (SelectH - DeSelectH) * FadeProgress;
         DeSelectTexture.W := Texture.W;
@@ -446,6 +452,15 @@ begin
       Renderer.DrawTexture(DeSelectTexture);
     end;
 
+    if Fade and (FadeTex = nil) and (FocusAlpha > 0) and (FadeProgress > 0) then
+    begin
+      FocusAlphaValue := FocusAlpha;
+      if FocusAlphaValue > 0.25 then
+        FocusAlphaValue := 0.25;
+      Renderer.DrawQuad(PosX, PosY, Texture.Z, DeSelectW, DeSelectH,
+        SelectColR, SelectColG, SelectColB, FocusAlphaValue * FadeProgress);
+    end;
+
     //Draw FadeTex
     if (FadeTex <> nil) then
       Renderer.DrawTexture(FadeTex);
@@ -513,6 +528,7 @@ begin
 
   Fade           := false;
   FadeTex        := nil;
+  FocusAlpha     := 0;
   FadeProgress   := 0;
   FadeText       := false;
   SelectW        := DeSelectW;

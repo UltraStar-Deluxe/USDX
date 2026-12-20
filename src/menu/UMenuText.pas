@@ -100,6 +100,9 @@ uses
   UUnicodeUtils,
   StrUtils;
 
+const
+  TEXT_LINE_SPACING = 1.2;
+
 procedure TText.SetSelect(Value: boolean);
 begin
   SelectBool := Value;
@@ -258,7 +261,7 @@ begin
   // a) decrease font size
   // b) cut off the last lines
   // until the text fits within the given height
-  if (H > 0) and (Len * Size > H) then
+  if (H > 0) and (Len * Size * TEXT_LINE_SPACING > H) then
   begin
     if (DecFontSize) then
     begin
@@ -362,13 +365,7 @@ begin
 
         PrintText(Text2);
 
-        {if Size >= 10 then
-          Y2 := Y2 + Size * 0.93
-        else}
-        if (Style = ftBold) then
-          Y2 := Y2 + Size * 0.93
-        else
-          Y2 := Y2 + Size * 0.85;
+        Y2 := Y2 + Size * TEXT_LINE_SPACING;
       end;
 
       // reset to default

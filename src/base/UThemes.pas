@@ -197,6 +197,7 @@ type
     SelectW:    integer;
     Fade:       boolean;
     FadeText:   boolean;
+    FocusAlpha: real;
     DeSelectReflectionspacing : real;
     FadeTex:    string;
     FadeTexPos: integer;
@@ -2605,6 +2606,8 @@ var
   Collections2: PAThemeButtonCollection;
   SectionList: TThemeSectionList;
 begin
+  ThemeButton.FocusAlpha := 0;
+
   if SectionExists(Name, Enabled) and (not Enabled) then
   begin
     SetLength(ThemeButton.Text, 0);
@@ -2654,6 +2657,11 @@ begin
 
   ThemeButton.Fade := ReadBool(SectionList, 'Fade', false);
   ThemeButton.FadeText := ReadBool(SectionList, 'FadeText', false);
+  ThemeButton.FocusAlpha := ReadFloat(SectionList, 'FocusAlpha', 0);
+  if ThemeButton.FocusAlpha < 0 then
+    ThemeButton.FocusAlpha := 0
+  else if ThemeButton.FocusAlpha > 0.25 then
+    ThemeButton.FocusAlpha := 0.25;
 
 
   ThemeButton.FadeTex := ReadString(SectionList, 'FadeTex', '');

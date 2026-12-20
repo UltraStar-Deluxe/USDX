@@ -627,7 +627,10 @@ begin
 
   ButtonCollection[Num].Fade := ThemeCollection.Style.Fade;
   ButtonCollection[Num].FadeText := ThemeCollection.Style.FadeText;
-  if (ThemeCollection.Style.Typ = TEXTURE_TYPE_COLORIZED) then
+  ButtonCollection[Num].FocusAlpha := ThemeCollection.Style.FocusAlpha;
+  if (ThemeCollection.Style.FadeTex = '') then
+    ButtonCollection[Num].FadeTex := nil
+  else if (ThemeCollection.Style.Typ = TEXTURE_TYPE_COLORIZED) then
   begin
     ButtonCollection[Num].FadeTex := Renderer.GetTexture(
       Skin.GetTextureFileName(ThemeCollection.Style.FadeTex), TEXTURE_TYPE_COLORIZED, TempCol)
@@ -1001,7 +1004,10 @@ begin
 
   Button[Result].Fade := ThemeButton.Fade;
   Button[Result].FadeText := ThemeButton.FadeText;
-  if (ThemeButton.Typ = TEXTURE_TYPE_COLORIZED) then
+  Button[Result].FocusAlpha := ThemeButton.FocusAlpha;
+  if (ThemeButton.FadeTex = '') then
+    Button[Result].FadeTex := nil
+  else if (ThemeButton.Typ = TEXTURE_TYPE_COLORIZED) then
   begin
     Button[Result].FadeTex := Renderer.GetTexture(
       Skin.GetTextureFileName(ThemeButton.FadeTex), TEXTURE_TYPE_COLORIZED,
