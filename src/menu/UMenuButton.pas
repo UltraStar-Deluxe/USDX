@@ -135,6 +135,9 @@ uses
   SysUtils,
   UDisplay;
 
+const
+  BUTTON_FADE_DURATION = 400;
+
 function TButton.GetX(): single;
 begin
   Result := PosX;
@@ -230,6 +233,9 @@ procedure TButton.SetSelect(Value : boolean);
 var
   T: integer;
 begin
+  if SelectBool <> Value then
+    FadeLastTick := SDL_GetTicks();
+
   SelectBool := Value;
 
   if (Value) then
@@ -246,12 +252,7 @@ begin
     end;
 
     //Fade Mod
-    if Fade then
-    begin
-      if (FadeProgress <= 0) then
-        FadeProgress := 0.125;
-    end
-    else
+    if not Fade then
     begin
       Texture.W := SelectW;
       Texture.H := SelectH;
@@ -271,12 +272,7 @@ begin
     end;
     
     //Fade Mod
-    if Fade then
-    begin
-      if (FadeProgress >= 1) then
-        FadeProgress := 0.875;
-    end
-    else
+    if not Fade then
     begin
       Texture.W := DeSelectW;
       Texture.H := DeSelectH;
@@ -298,27 +294,31 @@ begin
     T:=0;
     if Fade then
     begin
-      if (FadeProgress < 1) and (FadeProgress > 0) then
+      Tick := SDL_GetTicks();
+      if Tick <> FadeLastTick then
       begin
-        Tick := SDL_GetTicks() div 16;
-        if (Tick <> FadeLastTick) then
+        if SelectBool then
         begin
-          FadeLastTick := Tick;
-
-          if SelectBool then
-            FadeProgress := FadeProgress + 0.125
-          else
-            FadeProgress := FadeProgress - 0.125;
-
-          if (FadeText) then
-          begin
-            for T := 0 to high(Text) do
-            begin
-              Text[T].MoveX := (SelectW - DeSelectW) * FadeProgress;
-              Text[T].MoveY := (SelectH - DeSelectH) * FadeProgress;
-            end;
-          end;
+          FadeProgress := FadeProgress +
+            (Tick - FadeLastTick) / BUTTON_FADE_DURATION;
+          if FadeProgress > 1 then
+            FadeProgress := 1;
+        end
+        else
+        begin
+          FadeProgress := FadeProgress -
+            (Tick - FadeLastTick) / BUTTON_FADE_DURATION;
+          if FadeProgress < 0 then
+            FadeProgress := 0;
         end;
+        FadeLastTick := Tick;
+
+        if FadeText then
+          for T := 0 to High(Text) do
+          begin
+            Text[T].MoveX := (SelectW - DeSelectW) * FadeProgress;
+            Text[T].MoveY := (SelectH - DeSelectH) * FadeProgress;
+          end;
       end;
 
       //Method without Fade Texture
@@ -461,45 +461,21 @@ function TButton.GetMouseOverArea: TMouseOverRect;
 begin
   if not(Display.Cursor_HiddenByScreen) then
   begin
-    if (not Fade) then
-    begin
-      Result.X := Texture.X;
-      Result.Y := Texture.Y;
-      Result.W := Texture.W;
-      Result.H := Texture.H;
-    end
-    else
-    begin
-      case FadeTexPos of
-        0: begin // fade tex on top
-          Result.X := Texture.X;
-          Result.Y := FadeTex.Y;
-          Result.W := Texture.W;
-          Result.H := FadeTex.H + Texture.H;
-        end;
+    Result.X := PosX;
+    Result.Y := PosY;
+    Result.W := DeSelectW;
+    if SelectW > Result.W then
+      Result.W := SelectW;
+    Result.H := DeSelectH;
+    if SelectH > Result.H then
+      Result.H := SelectH;
 
-        1: begin // fade tex on left side
-          Result.X := FadeTex.X;
-          Result.Y := Texture.Y;
-          Result.W := FadeTex.W + Texture.W;
-          Result.H := Texture.H;
-        end;
-
-        2: begin // fade tex on bottom
-          Result.X := Texture.X;
-          Result.Y := Texture.Y;
-          Result.W := Texture.W;
-          Result.H := FadeTex.H + Texture.H;
-        end;
-
-        3: begin // fade tex on right side
-          Result.X := Texture.X;
-          Result.Y := Texture.Y;
-          Result.W := FadeTex.W + Texture.W;
-          Result.H := Texture.H;
-        end;
-      end;
-    end;
+    if Fade and (SelectH < DeSelectH) and
+       ((FadeTexPos = 0) or (FadeTexPos = 2)) then
+      Result.Y := PosY + SelectH - DeSelectH;
+    if Fade and (SelectW < DeSelectW) and
+       ((FadeTexPos = 1) or (FadeTexPos = 3)) then
+      Result.X := PosX + SelectW - DeSelectW;
   end;
 end;
 

@@ -1243,6 +1243,9 @@ begin
     //Button
     iButton: Result := Button[Interactions[Int].Num].Visible and Button[Interactions[Int].Num].Selectable;
 
+    //Text
+    iText: Result := Text[Interactions[Int].Num].Visible;
+
     //Select Slide
     iSelectS: Result := SelectsS[Interactions[Int].Num].Visible;
 
@@ -1926,6 +1929,13 @@ begin
         begin
           Result:=i;
           exit;
+        end;
+      iText:
+        if Text[Interactions[i].Num].Visible and
+           InRegion(X, Y, Text[Interactions[i].Num].GetMouseOverArea) then
+        begin
+          Result := i;
+          Exit;
         end;
       iBCollectionChild:
         if InRegion(X, Y, Button[Interactions[i].Num].GetMouseOverArea) then

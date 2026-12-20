@@ -185,6 +185,7 @@ type
 
 
     StaticPausePopup: integer;
+    StaticPauseDimming: integer;
     PauseMenuText: array [0..1] of integer;
 
     SongNameStatic:   integer;
@@ -440,6 +441,7 @@ constructor TScreenSingView.Create;
 var
   Col: array [1..UIni.IMaxPlayerCount] of TRGB;
   I: integer;
+  PauseDimming: TThemeStaticAlphaRectangle;
   procedure setColor(var avatarFrame: TThemeStatic; color: TRGB);
   begin
     avatarFrame.ColR := color.R;
@@ -587,16 +589,27 @@ begin
 
   StaticPausePopup := ScreenSing.AddStatic(Theme.Sing.PausePopUp);
 
+  PauseDimming.X := 0;
+  PauseDimming.Y := 0;
+  PauseDimming.Z := 0.99;
+  PauseDimming.W := RenderW;
+  PauseDimming.H := RenderH;
+  PauseDimming.Alpha := 0.55;
+  StaticPauseDimming := ScreenSing.AddStaticAlphaRectangle(PauseDimming);
+  ScreenSing.Statics[StaticPauseDimming].Visible := false;
+
   // <note> pausepopup is not visible at the beginning </note>
   ScreenSing.Statics[StaticPausePopup].Visible := false;
   PauseMenuText[0] := ScreenSing.AddText(
     Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W / 2,
     Theme.Sing.PausePopUp.Y + Theme.Sing.PausePopUp.H * 0.56,
-    0, 0, 0, ftBold, 32, 1, 1, 1, 1, 'Fortsetzen', false, 0, 1, false);
+    Theme.Sing.PausePopUp.W * 0.5, 48, 0, ftBold, 32, 1, 1, 1, 1,
+    'Fortsetzen', false, 0, 1, false);
   PauseMenuText[1] := ScreenSing.AddText(
     Theme.Sing.PausePopUp.X + Theme.Sing.PausePopUp.W / 2,
     Theme.Sing.PausePopUp.Y + Theme.Sing.PausePopUp.H * 0.66,
-    0, 0, 0, ftBold, 32, 1, 1, 1, 1, 'Von vorne', false, 0, 1, false);
+    Theme.Sing.PausePopUp.W * 0.5, 48, 0, ftBold, 32, 1, 1, 1, 1,
+    'Von vorne', false, 0, 1, false);
   ScreenSing.Text[PauseMenuText[0]].Visible := false;
   ScreenSing.Text[PauseMenuText[1]].Visible := false;
 
@@ -960,6 +973,10 @@ begin
   // maybe someone could find a better solution
   if ScreenSing.Paused then
   begin
+    ScreenSing.Statics[StaticPauseDimming].Visible := true;
+    ScreenSing.Statics[StaticPauseDimming].Draw;
+    ScreenSing.Statics[StaticPauseDimming].Visible := false;
+
     ScreenSing.Statics[StaticPausePopup].Texture.Z := 1;
     ScreenSing.Statics[StaticPausePopup].Visible := true;
     ScreenSing.Statics[StaticPausePopup].Draw;
@@ -990,7 +1007,6 @@ begin
       ScreenSing.Text[PauseMenuText[T]].Draw;
       ScreenSing.Text[PauseMenuText[T]].Visible := false;
     end;
-    SDL_Delay(33);//wait a bit to save electricity...
   end;
 
   Result := true;

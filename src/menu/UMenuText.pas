@@ -423,41 +423,46 @@ begin
 end;
 
 function TText.GetMouseOverArea: TMouseOverRect;
+var
+  AreaWidth: single;
 begin
   if not(Display.Cursor_HiddenByScreen) then
   begin
-    if (Align = 0) then
-    begin
-      Result.X := X;
-      Result.Y := Y;
-      Result.W := TextWidth(Text);
-      Result.H := Size;
-    end;
+    AreaWidth := W;
+    if AreaWidth <= 0 then
+      AreaWidth := TextWidth(Text);
 
-    if (Align = 1) then
-    begin
-      Result.X := X -TextWidth(Text)/2;
-      Result.Y := Y;
-      Result.W := TextWidth(Text);
-      Result.H := Size;
-    end;
-
-    if (Align = 2) then
-    begin
-      if (W <> 0) then
-        Result.X := X - W
+    case Align of
+      0:
+      begin
+        Result.X := X;
+        Result.Y := Y;
+        Result.W := AreaWidth;
+      end;
+      1:
+      begin
+        Result.X := X - AreaWidth / 2;
+        Result.Y := Y;
+        Result.W := AreaWidth;
+      end;
+      2:
+      begin
+        Result.X := X - AreaWidth;
+        Result.Y := Y;
+        Result.W := AreaWidth;
+      end;
       else
-        Result.X := X - TextWidth(Text);
-
-      Result.Y := Y;
-
-      if (W <> 0) then
-        Result.W := W
-      else
-        Result.W := TextWidth(Text);
-
-      Result.H := Size;
+      begin
+        Result.X := X;
+        Result.Y := Y;
+        Result.W := AreaWidth;
+      end;
     end;
+
+    if H > 0 then
+      Result.H := H
+    else
+      Result.H := Size;
   end;
 end;
 
