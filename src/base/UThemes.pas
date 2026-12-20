@@ -366,6 +366,7 @@ type
       Z: integer;
       W: integer;
       H: integer;
+      FiveCoverLayout: boolean;
       Rows: integer;
       Cols: integer;
       Padding: integer;
@@ -3847,6 +3848,7 @@ begin
   Song.Cover.Y := ReadInteger(SectionList, 'Y', 190);
   Song.Cover.W := ReadInteger(SectionList, 'W', 300);
   Song.Cover.H := ReadInteger(SectionList, 'H', 200);
+  Song.Cover.FiveCoverLayout := ReadBool(SectionList, 'FiveCoverLayout', false);
 
   // Song menu modes: 0 - roulette, 1 - chessboard, 2 - list
   

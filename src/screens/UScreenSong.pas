@@ -2391,7 +2391,11 @@ end;
 procedure TScreenSong.SetScrollRefresh;
 begin
   case TSongMenuMode(Ini.SongMenu) of
-    smRoulette: SetRouletteScrollRefresh;
+    smRoulette:
+      if Theme.Song.Cover.FiveCoverLayout then
+        SetRouletteScroll
+      else
+        SetRouletteScrollRefresh;
     smChessboard: SetChessboardScrollRefresh;
     else SetListScrollRefresh;
   end;
@@ -2619,11 +2623,13 @@ end;
 procedure TScreenSong.SetRouletteScroll;
 var
   B:      integer;
-  Angle:    real;
+  Angle:  real;
   Pos:    real;
   VS:     integer;
-  Padding:     real;
-  X,AutoWidthCorrection:        real;
+  Padding: real;
+  AutoWidthCorrection: real;
+  X: real;
+  Scale, Offset: real;
 begin
   VS := CatSongs.VisibleSongs();
 
@@ -2645,24 +2651,39 @@ begin
       else if (Pos > VS/2) then
         Pos := Pos - VS;
 
-      // Avoid overlapping of the front covers.
-      // Use an alternate position for the five front covers.
       if (Abs(Pos) < 2.5) then
       begin
         LoadCover(B);
-        Angle := Pi * (Pos / Min(VS, 5)); // Range: (-1/4*Pi .. +1/4*Pi)
 
-        Button[B].H := Abs(Theme.Song.Cover.H * AutoWidthCorrection * cos(Angle*0.8));
-        Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
+        if Theme.Song.Cover.FiveCoverLayout then
+        begin
+          Scale := 1 - 0.27 * Abs(Pos) - 0.01 * Sqr(Pos);
+          Offset := 1.175 * Pos - 0.175 * Pos * Abs(Pos);
 
-        //Button[B].Reflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
+          Button[B].H := Theme.Song.Cover.H * AutoWidthCorrection * Scale;
+          Button[B].W := Theme.Song.Cover.W * Scale;
+          Button[B].X := Theme.Song.Cover.X + Theme.Song.Cover.W/2 +
+            Theme.Song.Cover.W * Offset - Button[B].W/2;
+          Button[B].Y := Theme.Song.Cover.Y +
+            (Theme.Song.Cover.H - Button[B].H/AutoWidthCorrection)/2 +
+            Theme.Song.Cover.H * 0.05 * Abs(Pos) -
+            (Button[B].H - Button[B].H/AutoWidthCorrection);
+        end
+        else
+        begin
+          Angle := Pi * (Pos / Min(VS, 5)); // Range: (-1/4*Pi .. +1/4*Pi)
+          Button[B].H := Abs(Theme.Song.Cover.H * AutoWidthCorrection * cos(Angle*0.8));
+          Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
+
+          Padding := (Button[B].W - Theme.Song.Cover.W)/2;
+          X := Sin(Angle*1.3) * 0.9 * 1.6;
+          Button[B].X := Theme.Song.Cover.X + Theme.Song.Cover.W * X - Padding;
+          Button[B].Y := ((Theme.Song.Cover.Y) +
+            ((Theme.Song.Cover.H) - Abs(Theme.Song.Cover.H * cos(Angle))) * 0.5) -
+            (Button[B].H - (Button[B].H/AutoWidthCorrection));
+        end;
+
         Button[B].DeSelectReflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
-
-        Padding := (Button[B].W - Theme.Song.Cover.W)/2;
-        X := Sin(Angle*1.3) * 0.9 * 1.6;
-
-        Button[B].X := Theme.Song.Cover.X + Theme.Song.Cover.W * X - Padding;
-        Button[B].Y := ((Theme.Song.Cover.Y) + ((Theme.Song.Cover.H) - Abs(Theme.Song.Cover.H * cos(Angle))) * 0.5) - (Button[B].H - (Button[B].H/AutoWidthCorrection));
         Button[B].Z := 0.95 - Abs(Pos) * 0.01;
 
         if VS < 5 then
