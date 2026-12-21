@@ -54,6 +54,9 @@ deps+=('libtiff,https://download.osgeo.org/libtiff/tiff-4.7.1.tar.xz,b92017489bd
 PROJECTM_VERSION=4.1.6
 deps+=('projectm',https://github.com/projectM-visualizer/projectm/archive/4d2849333b63235a6af4d1f02508a97529d96dc7.tar.gz,218e1e5042ae4caaf7b17497722e9a04b4844444a6e2844f58ddce0c805043ea)
 deps+=('projectm-eval,https://github.com/projectM-visualizer/projectm-eval/archive/refs/tags/v1.0.6.tar.gz,d663f7fc2c6962e29d5f3977f22c9a988e01638911e0efabea6b7ed4dcb0a8ce')
+deps+=('portaudio,https://github.com/PortAudio/portaudio/archive/refs/tags/v19.7.0.tar.gz,5af29ba58bbdbb7bbcefaaecc77ec8fc413f0db6f4c4e286c40c3e1b83174fa0')
+# ASIO SDK: Steinberg ASIO license or GPL-3.0-only; only common/ and host/ are used (see task_portaudio)
+deps+=('//asiosdk,https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip,d5ebf0c20dd2c5f43771fd0c1418f4b361bf52434ee670097cfa6b3a335e2eca')
 deps+=('opencv,https://github.com/opencv/opencv/archive/refs/tags/4.13.0.tar.gz,1d40ca017ea51c533cf9fd5cbde5b5fe7ae248291ddf2af99d4c17cf8e13017d')
 
 # DLL Names
@@ -70,6 +73,7 @@ sqlite_DLLs=libsqlite3-0:sqlite3
 freetype_DLLs=libfreetype
 opencv_DLLs="libopencv_core libopencv_imgcodecs libopencv_imgproc libopencv_videoio"
 projectm_DLLs=libprojectM-4:projectM-4
+portaudio_DLLs=libportaudio
 
 clean_prefix() {
 	tput setaf 2 && tput bold
@@ -208,6 +212,30 @@ task_sdl2_image() {
 	cmake --build build --target install --parallel
 	rm -rf build
 	copy_msys2_dlls "$SDL2_image_DLLs"
+}
+
+task_portaudio() {
+	start_build portaudio PortAudio || return 0
+	# The ASIO SDK zip also contains logo files with non-ASCII names; extract only what PortAudio needs.
+	rm -rf "$SRC/asiosdk"
+	unzip -q "$SRC/dl/ASIO-SDK_2.3.4_2025-10-15.zip" 'ASIOSDK/common/*' 'ASIOSDK/host/*' 'ASIOSDK/LICENSE.txt' -d "$SRC/asiosdk"
+	# USDX offers WASAPI and ASIO only; leaving out MME, DirectSound and WDM-KS
+	# keeps Pa_Initialize fast and avoids listing every device several times.
+	cmake -S . -B build \
+		"${CMAKE_DEFAULT_OPTIONS[@]}" \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DPA_BUILD_SHARED=ON \
+		-DPA_BUILD_STATIC=OFF \
+		-DPA_USE_WASAPI=ON \
+		-DPA_USE_ASIO=ON \
+		-DASIOSDK_ROOT_DIR="$SRC/asiosdk/ASIOSDK" \
+		-DPA_USE_WMME=OFF \
+		-DPA_USE_DS=OFF \
+		-DPA_USE_WDMKS=OFF \
+		-DPA_USE_WDMKS_DEVICE_INFO=OFF
+	cmake --build build --target install --parallel
+	rm -rf build
+	copy_msys2_dlls "$portaudio_DLLs"
 }
 
 task_sqlite() {
@@ -436,7 +464,7 @@ add_dll() {
 
 task_install() {
 	rm -f $DLL_DIR/*.debug $DLL_DIR/*.dll
-	for i in $ffmpeg_DLLs $dav1d_DLLs $libjpeg_turbo_DLLs $libpng_DLLs $libtiff_DLLs $libwebp_DLLs $SDL2_DLLs $SDL2_image_DLLs $lua_DLLs $sqlite_DLLs $freetype_DLLs $projectm_DLLs $opencv_DLLs; do
+	for i in $ffmpeg_DLLs $dav1d_DLLs $libjpeg_turbo_DLLs $libpng_DLLs $libtiff_DLLs $libwebp_DLLs $SDL2_DLLs $SDL2_image_DLLs $lua_DLLs $sqlite_DLLs $freetype_DLLs $projectm_DLLs $opencv_DLLs $portaudio_DLLs; do
 		add_dll "$i"
 	done
 	for i in $PREFIX/bin/msys2/*.dll; do
@@ -543,6 +571,8 @@ if [ "$1" == "all_deps" ]; then
 	task_libtiff
 	echo
 	task_sdl2
+	echo
+	task_portaudio
 	echo
 	task_sdl2_image
 	echo

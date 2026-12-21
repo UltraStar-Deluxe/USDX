@@ -43,10 +43,16 @@ implementation
 uses
   portaudio,
   ctypes,
+{$IF Defined(MSWINDOWS)}
+  Windows,
+{$ELSEIF Defined(UNIX) and not Defined(DARWIN)}
+  dl,
+{$IFEND}
   UAudioCore_Portaudio,
   UUnicodeUtils,
   UTextEncoding,
   UIni,
+  ULanguage,
   ULog,
   UMain,
   URecord;
@@ -55,9 +61,14 @@ type
   TAudioInput_Portaudio = class(TAudioInputBase)
     private
       AudioCore: TAudioCore_Portaudio;
+      Initialized: boolean;
+      HostApiType: TPaHostApiTypeId; // selected by SelectBackend()
       function EnumDevices(): boolean;
     public
       function GetName: string; override;
+      function GetBackendIds(): TAudioInputBackendIds; override;
+      function SelectBackend(const Id: UTF8String): boolean; override;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean; override;
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean; override;
       function FinalizeRecord: boolean; override;
   end;
@@ -157,7 +168,8 @@ begin
       @MicrophoneCallback, pointer(Self));
   if (Error <> paNoError) then
   begin
-    Log.LogError('Error opening stream: ' + Pa_GetErrorText(Error), 'TPortaudioInputDevice.Open');
+    LastError := Pa_GetErrorText(Error);
+    Log.LogError('Error opening stream: ' + LastError, 'TPortaudioInputDevice.Open');
     Exit;
   end;
 
@@ -182,7 +194,8 @@ begin
   Error := Pa_StartStream(RecordStream);
   if (Error <> paNoError) then
   begin
-    Log.LogError('Error starting stream: ' + Pa_GetErrorText(Error), 'TPortaudioInputDevice.Start');
+    LastError := Pa_GetErrorText(Error);
+    Log.LogError('Error starting stream: ' + LastError, 'TPortaudioInputDevice.Start');
     Close();
     RecordStream := nil;
     Exit;
@@ -262,11 +275,13 @@ const
 begin
   Result := false;
 
-  // choose the best available Audio-API
-  paApiIndex := AudioCore.GetPreferredApiIndex();
-  if (paApiIndex = -1) then
+  // use exactly the host API the user selected, never silently another one
+  paApiIndex := Pa_HostApiTypeIdToHostApiIndex(HostApiType);
+  if (paApiIndex < 0) then
   begin
-    Log.LogError('No working Audio-API found', 'TAudioInput_Portaudio.EnumDevices');
+    LastError := Language.Translate('AUDIO_INPUT_ERROR_HOSTAPI_MISSING');
+    Log.LogError('PortAudio host API ' + IntToStr(HostApiType) +
+        ' is not available in this PortAudio library', 'TAudioInput_Portaudio.EnumDevices');
     Exit;
   end;
 
@@ -390,14 +405,120 @@ begin
   Result := true;
 end;
 
+{$IF Defined(MSWINDOWS) or (Defined(UNIX) and not Defined(DARWIN))}
+{**
+ * True if the loaded PortAudio library contains a host API. Each host API
+ * exports its own Pa<Api>_* functions, so this needs no Pa_Initialize (which
+ * would load every ASIO driver). E.g. the AppImage's PortAudio has no JACK.
+ * If the library cannot be inspected, the host API is assumed to be there.
+ *}
+function HostApiInLibrary(const Symbol: AnsiString): boolean;
+{$IF Defined(MSWINDOWS)}
+var
+  Lib: HMODULE;
+begin
+  Lib := GetModuleHandle(PChar(LibName));
+  Result := (Lib = 0) or (GetProcAddress(Lib, 'Pa_Initialize') = nil) or
+      (GetProcAddress(Lib, PAnsiChar(Symbol)) <> nil);
+end;
+{$ELSE}
+var
+  Lib: Pointer;
+begin
+  // the program's handle also finds the symbols of its libraries
+  Lib := dlopen(nil, RTLD_LAZY);
+  if (Lib = nil) then
+  begin
+    Result := true;
+    Exit;
+  end;
+  Result := (dlsym(Lib, 'Pa_Initialize') = nil) or (dlsym(Lib, PAnsiChar(Symbol)) <> nil);
+  dlclose(Lib);
+end;
+{$IFEND}
+
+procedure AddIfInLibrary(var Ids: TAudioInputBackendIds; const Id: UTF8String; const Symbol: AnsiString);
+begin
+  if HostApiInLibrary(Symbol) then
+  begin
+    SetLength(Ids, Length(Ids)+1);
+    Ids[High(Ids)] := Id;
+  end
+  else
+    Log.LogStatus('PortAudio library has no ' + Id + ', not offered', 'PortAudio');
+end;
+{$IFEND}
+
+function TAudioInput_Portaudio.GetBackendIds(): TAudioInputBackendIds;
+begin
+  // Without starting PortAudio, so the options screen does not load every
+  // installed ASIO driver. If a listed host API does not work on this system,
+  // selecting it fails with a message.
+  Result := nil;
+{$IF Defined(MSWINDOWS)}
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_WASAPI, 'PaWasapi_GetFramesPerHostBuffer');
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_ASIO, 'PaAsio_ShowControlPanel');
+{$ELSEIF Defined(DARWIN)}
+  SetLength(Result, 1);
+  Result[0] := AUDIO_INPUT_PORTAUDIO_COREAUDIO;
+{$ELSEIF Defined(UNIX)}
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_ALSA, 'PaAlsa_EnableRealtimeScheduling');
+  AddIfInLibrary(Result, AUDIO_INPUT_PORTAUDIO_JACK, 'PaJack_SetClientName');
+{$IFEND}
+end;
+
+function HostApiTypeOf(const Id: UTF8String; out HostApi: TPaHostApiTypeId): boolean;
+begin
+  Result := true;
+  if (Id = AUDIO_INPUT_PORTAUDIO_WASAPI) then
+    HostApi := paWASAPI
+  else if (Id = AUDIO_INPUT_PORTAUDIO_ASIO) then
+    HostApi := paASIO
+  else if (Id = AUDIO_INPUT_PORTAUDIO_ALSA) then
+    HostApi := paALSA
+  else if (Id = AUDIO_INPUT_PORTAUDIO_JACK) then
+    HostApi := paJACK
+  else if (Id = AUDIO_INPUT_PORTAUDIO_COREAUDIO) then
+    HostApi := paCoreAudio
+  else
+    Result := false;
+end;
+
+function TAudioInput_Portaudio.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := HostApiTypeOf(Id, HostApiType);
+end;
+
+function TAudioInput_Portaudio.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+var
+  HostApi: TPaHostApiTypeId;
+begin
+  Reason := '';
+  Result := false;
+  // Only while PortAudio runs (for another host API) its host API list is
+  // known. Starting PortAudio just to check would e.g. load every ASIO driver.
+  if not Initialized or not HostApiTypeOf(Id, HostApi) then
+    Exit;
+  if (Pa_HostApiTypeIdToHostApiIndex(HostApi) < 0) then
+  begin
+    Reason := Language.Translate('AUDIO_INPUT_ERROR_HOSTAPI_MISSING');
+    Result := true;
+  end;
+end;
+
 function TAudioInput_Portaudio.InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
 begin
   Result := false;
+  LastError := '';
   AudioCore := TAudioCore_Portaudio.GetInstance();
 
   // initialize portaudio
   if (not AudioCore.Initialize()) then
-     Exit;
+  begin
+    LastError := AudioCore.LastErrorText;
+    Exit;
+  end;
+  Initialized := true;
   PrepareDeviceScan(ScanMode);
   Result := EnumDevices();
 end;
@@ -405,8 +526,10 @@ end;
 function TAudioInput_Portaudio.FinalizeRecord: boolean;
 begin
   CaptureStop;
-  if assigned(AudioCore) then
+  // FinalizeMedia finalizes every input module, also ones never initialized
+  if Initialized and assigned(AudioCore) then
      AudioCore.Terminate();
+  Initialized := false;
   Result := inherited FinalizeRecord();
 end;
 
