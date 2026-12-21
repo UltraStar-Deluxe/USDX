@@ -2,6 +2,7 @@
 *.bak
 *.pas~
 Thumbs.db
+/launcher/src-tauri/target/
 *.orig
 *.exe
 *.~*

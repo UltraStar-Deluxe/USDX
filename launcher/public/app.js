@@ -7,6 +7,7 @@ const elements = {
   activeSong: document.querySelector("#active-song"),
   activeSongCopy: document.querySelector("#active-song-copy"),
   audioFields: document.querySelector("#audio-settings-fields"),
+  autoExitAfterGame: document.querySelector("#auto-exit-after-game"),
   gridPreview: document.querySelector("#grid-preview"),
   gridPreviewCover: document.querySelector("#grid-preview-cover"),
   gridPreviewDetails: document.querySelector("#grid-preview-details"),
@@ -64,8 +65,9 @@ let activePreview = null;
 let activePreviewAudioUnavailable = false;
 let wheelNavigationTimer = null;
 let accumulatedWheelDelta = 0;
+let lastGameStatus = null;
 
-async function requestJson(url, options = {}) {
+async function httpJson(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -78,6 +80,74 @@ async function requestJson(url, options = {}) {
     throw new Error(result.error || `Anfrage fehlgeschlagen (${response.status}).`);
   }
   return result;
+}
+
+function createBackendAdapter() {
+  const tauri = window.__TAURI__;
+  const invoke = typeof tauri?.core?.invoke === "function"
+    ? tauri.core.invoke.bind(tauri.core)
+    : null;
+  const isNative = typeof invoke === "function";
+  let mediaRoot = "";
+
+  return {
+    isNative,
+    setMediaRoot(path) {
+      mediaRoot = path || "";
+    },
+    getState() {
+      return isNative ? invoke("get_state") : httpJson("/api/state");
+    },
+    saveSettings(payload) {
+      return isNative
+        ? invoke("save_settings", { payload })
+        : httpJson("/api/settings", { method: "POST", body: JSON.stringify(payload) });
+    },
+    scanLibrary(songDirectory) {
+      return isNative
+        ? invoke("scan_library", { songDirectory })
+        : httpJson("/api/scan", { method: "POST", body: JSON.stringify({ songDirectory }) });
+    },
+    launchGame(songFile) {
+      return isNative
+        ? invoke("launch_game", { songFile })
+        : httpJson("/api/launch", { method: "POST", body: JSON.stringify({ songFile }) });
+    },
+    listInputDevices() {
+      return isNative ? invoke("list_input_devices") : httpJson("/api/audio-devices");
+    },
+    startMicrophoneTest(deviceIndex, channelIndex) {
+      const payload = { deviceIndex, channelIndex };
+      return isNative
+        ? invoke("start_microphone_test", payload)
+        : httpJson("/api/microphone-test/start", { method: "POST", body: JSON.stringify(payload) });
+    },
+    stopMicrophoneTest(deviceIndex, channelIndex) {
+      const payload = { deviceIndex, channelIndex };
+      return isNative
+        ? invoke("stop_microphone_test", payload)
+        : httpJson("/api/microphone-test/stop", { method: "POST", body: JSON.stringify(payload) });
+    },
+    focusWindow() {
+      return isNative
+        ? invoke("focus_launcher_window")
+        : httpJson("/api/window/focus", { method: "POST", body: "{}" });
+    },
+    mediaUrl(kind, relativePath) {
+      if (isNative && mediaRoot && tauri.core.convertFileSrc) {
+        const separator = mediaRoot.includes("\\") ? "\\" : "/";
+        const relative = relativePath.replace(/[\\/]+/g, separator);
+        const absolutePath = `${mediaRoot.replace(/[\\/]+$/, "")}${separator}${relative}`;
+        return tauri.core.convertFileSrc(absolutePath);
+      }
+      return `/api/${kind}?path=${encodeURIComponent(relativePath)}`;
+    },
+  };
+}
+
+const backend = createBackendAdapter();
+for (const element of document.querySelectorAll(".native-only")) {
+  element.hidden = !backend.isNative;
 }
 
 function showMessage(element, message, isError = false) {
@@ -203,7 +273,7 @@ function compareSongs(left, right, sort) {
 }
 
 function coverUrl(song) {
-  return song.cover ? `/api/cover?path=${encodeURIComponent(song.cover)}` : "";
+  return song.cover ? backend.mediaUrl("cover", song.cover) : "";
 }
 
 function makeCover(song) {
@@ -338,7 +408,7 @@ function startPreview(song, generation) {
           : "Diese Videodatei kann nicht wiedergegeben werden.");
       }
     }, { once: true });
-    media.src = `/api/${kind}?path=${encodeURIComponent(relativePath)}`;
+    media.src = backend.mediaUrl(kind, relativePath);
     media.load();
     if (media.readyState >= HTMLMediaElement.HAVE_METADATA) {
       seekAndPlay(media, kind);
@@ -552,6 +622,7 @@ function readForm() {
     players: elements.players.value,
     difficulty: elements.difficulty.value,
     fullscreen: elements.fullscreen.value,
+    autoExitAfterGame: backend.isNative && elements.autoExitAfterGame.checked,
     audio: readAudioForm(),
     preview: {
       volume: Number(elements.previewVolume.value),
@@ -650,8 +721,13 @@ function renderAudioSettings(audio = {}) {
 
   const devicesHeading = document.createElement("h3");
   devicesHeading.className = "audio-subheading";
-  devicesHeading.textContent = "Gespeicherte Eingangsgeräte";
+  devicesHeading.textContent = "Mikrofone zuordnen";
   elements.audioFields.append(devicesHeading);
+  const deviceStatus = document.createElement("p");
+  deviceStatus.className = "settings-hint";
+  deviceStatus.textContent = audio.deviceStatus?.message
+    || "Nur Zuordnungen aus der ausgewählten INI sind verfügbar.";
+  elements.audioFields.append(deviceStatus);
 
   if (!audio.devices?.length) {
     const empty = document.createElement("p");
@@ -690,7 +766,21 @@ function renderAudioSettings(audio = {}) {
         channel.player,
       );
       select.dataset.channelIndex = String(channel.index);
-      addAudioField(card, `Kanal ${channel.index} zuweisen`, select);
+      const channelRow = document.createElement("div");
+      channelRow.className = "audio-channel-row";
+      addAudioField(channelRow, `Kanal ${channel.index} zuweisen`, select);
+      const testButton = document.createElement("button");
+      testButton.className = "button button-secondary audio-test-button";
+      testButton.type = "button";
+      testButton.textContent = "Pegeltest";
+      testButton.setAttribute("aria-label", `Mikrofon Kanal ${channel.index} testen`);
+      const testStatus = document.createElement("p");
+      testStatus.className = "settings-hint audio-test-status";
+      testButton.addEventListener("click", () => {
+        runMicrophoneTest(testButton, testStatus, device.index, channel.index);
+      });
+      channelRow.append(testButton, testStatus);
+      card.append(channelRow);
     }
 
     if (!device.channels?.length) {
@@ -700,6 +790,23 @@ function renderAudioSettings(audio = {}) {
       card.append(hint);
     }
     elements.audioFields.append(card);
+  }
+}
+
+async function runMicrophoneTest(button, status, deviceIndex, channelIndex) {
+  const stopping = button.dataset.running === "true";
+  button.disabled = true;
+  try {
+    const result = stopping
+      ? await backend.stopMicrophoneTest(deviceIndex, channelIndex)
+      : await backend.startMicrophoneTest(deviceIndex, channelIndex);
+    button.dataset.running = String(Boolean(result.running));
+    button.textContent = result.running ? "Test stoppen" : "Pegeltest";
+    status.textContent = result.message || (result.running ? "Mikrofontest läuft." : "");
+  } catch (error) {
+    showMessage(status, error.message, true);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -728,14 +835,25 @@ function readAudioForm() {
 }
 
 async function saveSettings() {
+  const payload = readForm();
+  const conflicts = findMicAssignmentConflicts(payload.audio.devices);
+  if (conflicts.length) {
+    showMessage(
+      elements.configMessage,
+      `Spieler ${conflicts.join(", ")} ist mehrfach einem Mikrofonkanal zugewiesen.`,
+      true,
+    );
+    return false;
+  }
   elements.save.disabled = true;
   showMessage(elements.configMessage, "Einstellungen werden gespeichert …");
   try {
-    const state = await requestJson("/api/settings", {
-      method: "POST",
-      body: JSON.stringify(readForm()),
-    });
+    const state = await backend.saveSettings(payload);
     songDirectoryAvailable = Boolean(state.settings.songDirectoryAvailable);
+    backend.setMediaRoot(state.settings.songDirectory);
+    const inputState = await backend.listInputDevices();
+    state.settings.audio.devices = inputState.devices;
+    state.settings.audio.deviceStatus = inputState;
     const previousSongDirectory = elements.songDirectory.value.trim();
     populateSettings(state.settings);
     if (previousSongDirectory !== state.settings.songDirectory) {
@@ -752,14 +870,30 @@ async function saveSettings() {
   }
 }
 
+function findMicAssignmentConflicts(devices) {
+  const assignedPlayers = new Set();
+  const conflicts = new Set();
+  for (const device of devices) {
+    for (const channel of device.channels || []) {
+      const player = Number(channel.player);
+      if (player === 0) {
+        continue;
+      }
+      if (assignedPlayers.has(player)) {
+        conflicts.add(player);
+      }
+      assignedPlayers.add(player);
+    }
+  }
+  return [...conflicts].sort((left, right) => left - right);
+}
+
 async function scanLibrary() {
   elements.scan.disabled = true;
   showMessage(elements.libraryMessage, "Songordner werden durchsucht …");
   try {
-    const result = await requestJson("/api/scan", {
-      method: "POST",
-      body: JSON.stringify({ songDirectory: elements.songDirectory.value.trim() }),
-    });
+    const result = await backend.scanLibrary(elements.songDirectory.value.trim());
+    backend.setMediaRoot(result.songDirectory);
     allSongs = result.songs;
     hasScanned = true;
     selectedIndex = 0;
@@ -791,6 +925,7 @@ function populateSettings(settings) {
   elements.players.value = settings.players || "1";
   elements.difficulty.value = settings.difficulty || "Medium";
   elements.fullscreen.value = settings.fullscreen || "Borderless";
+  elements.autoExitAfterGame.checked = Boolean(settings.autoExitAfterGame);
   elements.previewVolume.value = String(settings.preview?.volume ?? 0.65);
   elements.previewMute.checked = Boolean(settings.preview?.muted);
   renderAudioSettings(settings.audio);
@@ -817,8 +952,11 @@ function updateGameStatus(processState) {
   if (!processState) {
     elements.gameStatus.textContent = "";
     elements.gameStatus.hidden = true;
+    lastGameStatus = null;
     return;
   }
+  const previousStatus = lastGameStatus;
+  lastGameStatus = processState.status;
   elements.gameStatus.hidden = false;
   if (processState.status === "running") {
     elements.gameStatus.textContent = `UltraStar läuft · PID ${processState.pid}`;
@@ -826,13 +964,26 @@ function updateGameStatus(processState) {
   } else {
     elements.gameStatus.textContent = "UltraStar wurde beendet";
     elements.gameStatus.classList.remove("is-running");
+    if (previousStatus === "running") {
+      backend.focusWindow()
+        .then((result) => {
+          if (result?.supported === false) {
+            showMessage(elements.configMessage, result.message);
+          }
+        })
+        .catch((error) => showMessage(elements.configMessage, error.message, true));
+    }
   }
 }
 
 async function refreshState() {
   try {
-    const state = await requestJson("/api/state");
+    const state = await backend.getState();
+    backend.setMediaRoot(state.settings.songDirectory);
     if (!elements.settingsForm.dataset.ready) {
+      const inputState = await backend.listInputDevices();
+      state.settings.audio.devices = inputState.devices;
+      state.settings.audio.deviceStatus = inputState;
       populateSettings(state.settings);
       elements.settingsForm.dataset.ready = "true";
     }
@@ -854,10 +1005,7 @@ async function launchGame(songFile) {
   }
   showMessage(currentView === "party" ? elements.partyMessage : elements.libraryMessage, "");
   try {
-    const result = await requestJson("/api/launch", {
-      method: "POST",
-      body: JSON.stringify({ songFile }),
-    });
+    const result = await backend.launchGame(songFile);
     updateGameStatus({ ...result, status: "running" });
     showView("home");
   } catch (error) {

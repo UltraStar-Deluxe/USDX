@@ -1188,6 +1188,27 @@ button {
   white-space: nowrap;
 }
 
+.audio-channel-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 12px;
+}
+
+.audio-test-button {
+  margin-bottom: 12px;
+  white-space: nowrap;
+}
+
+.audio-test-status {
+  grid-column: 1 / -1;
+}
+
+.native-only[hidden] {
+  display: none;
+}
+
 .settings-footer {
   display: flex;
   align-items: center;

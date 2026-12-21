@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core capabilities for the local USDX launcher window.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

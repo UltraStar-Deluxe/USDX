@@ -245,6 +245,13 @@ def apply_audio_settings(text: str, payload: object) -> str:
             text = set_ini_value(text, "Sound", config_key, str(value))
 
     configured_devices = {int(device["index"]): device for device in input_device_configs(sections)}
+    assignments = {
+        device_index: {
+            int(channel["index"]): int(channel["player"])
+            for channel in device["channels"]
+        }
+        for device_index, device in configured_devices.items()
+    }
     devices = payload.get("devices", [])
     if not isinstance(devices, list):
         raise LauncherError(400, "Input devices payload must be a list.")
@@ -277,13 +284,65 @@ def apply_audio_settings(text: str, payload: object) -> str:
             if channel_index not in configured_channels or channel_index in updated_channels:
                 raise LauncherError(400, "Input channel is not present in the config.")
             updated_channels.add(channel_index)
+            assignments[device_index][channel_index] = player
             text = set_ini_value(
                 text,
                 "Record",
                 f"Channel{channel_index}[{device_index}]",
                 str(player),
             )
+
+    assigned_players: dict[int, tuple[int, int]] = {}
+    for device_index, channels in assignments.items():
+        for channel_index, player in channels.items():
+            if player == 0:
+                continue
+            if player in assigned_players:
+                raise LauncherError(
+                    400,
+                    f"Spieler {player} ist mehr als einem Mikrofonkanal zugewiesen.",
+                )
+            assigned_players[player] = (device_index, channel_index)
     return text
+
+
+def input_device_status() -> dict[str, object]:
+    state = get_state()
+    settings = state["settings"]
+    assert isinstance(settings, dict)
+    audio = settings["audio"]
+    assert isinstance(audio, dict)
+    return {
+        "devices": audio["devices"],
+        "source": "config",
+        "levelAvailable": False,
+        "message": "Dieses Backend kann gespeicherte Mikrofonzuordnungen lesen, aber keine aktiven Geräte oder Live-Pegel erkennen.",
+    }
+
+
+def microphone_test_status(payload: object) -> dict[str, object]:
+    if not isinstance(payload, dict):
+        raise LauncherError(400, "Microphone test payload must be an object.")
+    device_index = audio_integer(payload.get("deviceIndex"), "Input device index", minimum=1)
+    channel_index = audio_integer(payload.get("channelIndex"), "Input channel index", minimum=1)
+    devices = input_device_status()["devices"]
+    assert isinstance(devices, list)
+    device = next((item for item in devices if item["index"] == device_index), None)
+    if device is None or not any(channel["index"] == channel_index for channel in device["channels"]):
+        raise LauncherError(404, "Input device channel is not present in the saved config.")
+    return {
+        "supported": False,
+        "running": False,
+        "message": "Der Live-Mikrofontest ist im Python-Backend nicht verfügbar.",
+    }
+
+
+def window_focus_status() -> dict[str, object]:
+    return {
+        "supported": False,
+        "focused": False,
+        "message": "Das Python-Backend kann keine Browserfenster fokussieren.",
+    }
 
 
 def set_ini_value(text: str, section: str, key: str, value: str) -> str:
@@ -695,6 +754,7 @@ def get_state() -> dict[str, object]:
             "fullscreen": fullscreen if fullscreen in FULLSCREEN_MODES else "Borderless",
             "audio": read_audio_settings(sections),
             "preview": preview,
+            "autoExitAfterGame": saved.get("autoExitAfterGame", "false").casefold() == "true",
         },
         "gameProcess": process_status,
     }
@@ -711,6 +771,9 @@ def save_settings(payload: object) -> dict[str, object]:
     if not isinstance(payload, dict):
         raise LauncherError(400, "Settings payload must be a JSON object.")
     preview = validate_preview_preferences(payload.get("preview"), read_preview_preferences(load_saved_state()))
+    auto_exit_after_game = payload.get("autoExitAfterGame", False)
+    if not isinstance(auto_exit_after_game, bool):
+        raise LauncherError(400, "Auto-exit setting must be true or false.")
 
     song_directory = resolve_user_path(payload.get("songDirectory"), "Song directory")
     if not song_directory.is_dir():
@@ -744,6 +807,7 @@ def save_settings(payload: object) -> dict[str, object]:
             "executablePath": executable_path,
             "previewVolume": str(preview["volume"]),
             "previewMuted": str(preview["muted"]).lower(),
+            "autoExitAfterGame": str(auto_exit_after_game).lower(),
         }, ensure_ascii=False, indent=2) + "\n")
     except OSError as error:
         raise LauncherError(500, f"Could not save settings: {error}") from error
@@ -868,6 +932,9 @@ class Handler(BaseHTTPRequestHandler):
             if request.path == "/api/state":
                 self._send_json(200, get_state())
                 return
+            if request.path == "/api/audio-devices":
+                self._send_json(200, input_device_status())
+                return
             if request.path == "/api/cover":
                 self._send_cover(parse_qs(request.query).get("path", [""])[0])
                 return
@@ -922,6 +989,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise LauncherError(400, "Launch payload must be a JSON object.")
                 self._send_json(202, launch_game(payload.get("songFile")))
+            elif request_path == "/api/microphone-test/start":
+                self._send_json(200, microphone_test_status(payload))
+            elif request_path == "/api/microphone-test/stop":
+                self._send_json(200, microphone_test_status(payload))
+            elif request_path == "/api/window/focus":
+                self._send_json(200, window_focus_status())
             else:
                 self._send_json(404, {"error": "Not found."})
         except LauncherError as error:

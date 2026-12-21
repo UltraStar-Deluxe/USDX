@@ -1,4 +1,5 @@
 from http.server import ThreadingHTTPServer
+import json
 import tempfile
 import threading
 import unittest
@@ -147,9 +148,11 @@ class LauncherHelpersTests(unittest.TestCase):
                     "difficulty": "Medium",
                     "fullscreen": "Borderless",
                     "preview": {"volume": 0.4, "muted": True},
+                    "autoExitAfterGame": True,
                 })
 
                 self.assertEqual(state["settings"]["preview"], {"volume": 0.4, "muted": True})
+                self.assertTrue(state["settings"]["autoExitAfterGame"])
                 self.assertEqual(
                     parse_ini(config_file.read_text(encoding="utf-8"))["sound"]["previewvolume"],
                     "30",
@@ -158,6 +161,7 @@ class LauncherHelpersTests(unittest.TestCase):
                 reloaded = launcher_server.get_state()
 
         self.assertEqual(reloaded["settings"]["preview"], {"volume": 0.4, "muted": True})
+        self.assertTrue(reloaded["settings"]["autoExitAfterGame"])
 
     def test_preview_preferences_reject_out_of_range_volume(self):
         with self.assertRaises(LauncherError):
@@ -176,6 +180,44 @@ class LauncherHelpersTests(unittest.TestCase):
                     "channels": [{"index": 2, "player": 1}],
                 }],
             })
+
+    def test_audio_settings_reject_duplicate_player_assignments(self):
+        source = (
+            "[Record]\n"
+            "DeviceName[1]=USB Mic A\n"
+            "Channel1[1]=1\n"
+            "DeviceName[2]=USB Mic B\n"
+            "Channel1[2]=2\n"
+        )
+
+        with self.assertRaisesRegex(LauncherError, "Spieler 1"):
+            apply_audio_settings(source, {
+                "devices": [
+                    {"index": 1, "channels": [{"index": 1, "player": 1}]},
+                    {"index": 2, "channels": [{"index": 1, "player": 1}]},
+                ],
+            })
+
+    def test_microphone_device_and_level_endpoints_expose_explicit_fallback(self):
+        saved_devices = [{
+            "index": 1,
+            "name": "Offline USB Mic",
+            "latency": -1,
+            "latencyPresent": True,
+            "channels": [{"index": 1, "player": 2}],
+        }]
+        state = {"settings": {"audio": {"devices": saved_devices}}}
+
+        with patch.object(launcher_server, "get_state", return_value=state):
+            devices = launcher_server.input_device_status()
+            test_status = launcher_server.microphone_test_status(
+                {"deviceIndex": 1, "channelIndex": 1},
+            )
+
+        self.assertEqual(devices["devices"], saved_devices)
+        self.assertFalse(devices["levelAvailable"])
+        self.assertFalse(test_status["supported"])
+        self.assertIn("nicht verfügbar", test_status["message"])
 
     def test_scan_reads_headers_and_explicit_cover(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -358,6 +400,54 @@ class LauncherHelpersTests(unittest.TestCase):
                 server.server_close()
                 thread.join()
                 launcher_server.ACTIVE_SONG_DIRECTORY = previous_root
+
+    def test_microphone_api_fallback_routes_return_saved_devices_and_stub_status(self):
+        state = {
+            "settings": {
+                "audio": {
+                    "devices": [{
+                        "index": 1,
+                        "name": "Saved mic",
+                        "latency": None,
+                        "latencyPresent": False,
+                        "channels": [{"index": 1, "player": 1}],
+                    }],
+                },
+            },
+        }
+        server = ThreadingHTTPServer(("127.0.0.1", 0), launcher_server.Handler)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with patch.object(launcher_server, "get_state", return_value=state):
+                base_url = f"http://127.0.0.1:{server.server_port}"
+                with urlopen(f"{base_url}/api/audio-devices") as response:
+                    device_status = json.loads(response.read())
+                request = Request(
+                    f"{base_url}/api/microphone-test/start",
+                    data=json.dumps({"deviceIndex": 1, "channelIndex": 1}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(request) as response:
+                    test_status = json.loads(response.read())
+                focus_request = Request(
+                    f"{base_url}/api/window/focus",
+                    data=b"{}",
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(focus_request) as response:
+                    focus_status = json.loads(response.read())
+
+            self.assertEqual(device_status["devices"][0]["name"], "Saved mic")
+            self.assertFalse(device_status["levelAvailable"])
+            self.assertFalse(test_status["supported"])
+            self.assertFalse(focus_status["supported"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
     def test_launch_args_use_single_dash_switches_and_absolute_song_file(self):
         with tempfile.TemporaryDirectory() as temporary:
