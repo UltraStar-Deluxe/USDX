@@ -562,7 +562,7 @@ begin
     SetLength(SelectChannelOptions, InputDevice.AudioFormat.Channels);
     for ChannelIndex := 0 to InputDevice.AudioFormat.Channels-1 do
     begin
-      SelectChannelOptions[ChannelIndex] := IntToStr(ChannelIndex+1);
+      SelectChannelOptions[ChannelIndex] := InputDevice.ChannelLabel(ChannelIndex);
     end;
     UpdateSelectSlideOptions(SelectChannelID, SelectChannelOptions, CurrentChannel[CurrentDeviceIndex]);
 
