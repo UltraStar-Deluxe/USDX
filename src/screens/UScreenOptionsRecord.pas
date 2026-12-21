@@ -35,6 +35,7 @@ interface
 
 uses
   UMenu,
+  UMenuText,
   UMenuWidget,
   UMusic,
   URecord,
@@ -85,10 +86,17 @@ type
       ChannelToPlayerMapDummy: integer;
 
       VUMeter: TVUMeter;
+      DeviceDropdownOpen: boolean;
+      DeviceDropdownIndex: integer;
+      DeviceDropdownFirst: integer;
+      DeviceDropdownText: array of TText;
 
       procedure StartPreview;
       procedure StopPreview;
       procedure UpdateInputDevice;
+      procedure UpdateDeviceDropdownText;
+      procedure CloseDeviceDropdown;
+      procedure CommitDeviceDropdownSelection;
       function ValidateSettings: boolean;
 
     protected
@@ -103,6 +111,7 @@ type
       destructor Destroy; override;
       function    Draw: boolean; override;
       function    ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
+      function    ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean; override;
       procedure   OnShow; override;
       procedure   OnHide; override;
   end;
@@ -115,6 +124,8 @@ const
   BarUpperSpacing = 1.0;  // spacing between a bar-area and the previous widget
   BarLowerSpacing = 7.0;  // spacing between a bar-area and the next widget
   ChannelBarsTotalHeight = 2*BarHeight + BarUpperSpacing + BarLowerSpacing;
+  DeviceDropdownMaxRows = 6;
+  DeviceDropdownRowHeight = 32.0;
 
 const
   ID='ID_077';   //for help system
@@ -132,7 +143,7 @@ uses
   ULog,
   UMain,
   UMenuSelectSlide,
-  UMenuText,
+  UMenuInteract,
   URenderer,
   UUnicodeUtils,
   Math,
@@ -392,6 +403,48 @@ end;
 function TScreenOptionsRecord.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
 begin
   Result := true;
+
+  if DeviceDropdownOpen then
+  begin
+    if not PressedDown then
+      Exit;
+
+    case PressedKey of
+      SDLK_ESCAPE:
+        CloseDeviceDropdown;
+      SDLK_UP:
+        begin
+          DeviceDropdownIndex := (DeviceDropdownIndex + Length(InputDeviceNames) - 1) mod Length(InputDeviceNames);
+          UpdateDeviceDropdownText;
+        end;
+      SDLK_DOWN:
+        begin
+          DeviceDropdownIndex := (DeviceDropdownIndex + 1) mod Length(InputDeviceNames);
+          UpdateDeviceDropdownText;
+        end;
+      SDLK_RETURN, SDLK_SPACE:
+        CommitDeviceDropdownSelection;
+    end;
+    Exit;
+  end;
+
+  if PressedDown and (PressedKey in [SDLK_RETURN, SDLK_SPACE]) and
+     (Length(InputDeviceNames) > 0) then
+  begin
+    if (SelInteraction >= 0) and (SelInteraction < Length(Interactions)) then
+    begin
+      if (Interactions[SelInteraction].Typ = iSelectS) and
+         (Interactions[SelInteraction].Num = 0) then
+      begin
+        DeviceDropdownOpen := true;
+        DeviceDropdownIndex := CurrentDeviceIndex;
+        DeviceDropdownFirst := Max(0, Min(DeviceDropdownIndex, Length(InputDeviceNames) - DeviceDropdownMaxRows));
+        UpdateDeviceDropdownText;
+        Exit;
+      end;
+    end;
+  end;
+
   if (PressedDown) then
   begin // Key Down
     // check normal keys
@@ -466,6 +519,71 @@ begin
   end;
 end;
 
+function TScreenOptionsRecord.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+var
+  MouseX, MouseY: integer;
+  FirstRowY: real;
+  RowIndex: integer;
+  DeviceArea: TMouseOverRect;
+begin
+  if not BtnDown or (MouseButton <> SDL_BUTTON_LEFT) then
+  begin
+    if DeviceDropdownOpen then
+      Result := true
+    else
+      Result := inherited ParseMouse(MouseButton, BtnDown, X, Y);
+    Exit;
+  end;
+
+  MouseX := Round((X / (ScreenW / Screens)) * RenderW);
+  if MouseX > RenderW then
+    MouseX := MouseX - RenderW;
+  MouseY := Round((Y / ScreenH) * RenderH);
+
+  if DeviceDropdownOpen then
+  begin
+    FirstRowY := SelectsS[0].TextureSBG.Y + SelectsS[0].TextureSBG.H;
+    DeviceArea.X := SelectsS[0].TextureSBG.X;
+    DeviceArea.Y := FirstRowY;
+    DeviceArea.W := SelectsS[0].TextureSBG.W;
+    DeviceArea.H := Length(DeviceDropdownText) * DeviceDropdownRowHeight;
+
+    if InRegion(MouseX, MouseY, DeviceArea) then
+    begin
+      RowIndex := Trunc((MouseY - FirstRowY) / DeviceDropdownRowHeight);
+      DeviceDropdownIndex := DeviceDropdownFirst + RowIndex;
+      CommitDeviceDropdownSelection;
+      Result := true;
+      Exit;
+    end;
+
+    DeviceArea := SelectsS[0].GetMouseOverArea;
+    if InRegion(MouseX, MouseY, DeviceArea) then
+    begin
+      CloseDeviceDropdown;
+      Result := true;
+      Exit;
+    end;
+
+    CloseDeviceDropdown;
+  end
+  else if Length(InputDeviceNames) > 0 then
+  begin
+    DeviceArea := SelectsS[0].GetMouseOverArea;
+    if InRegion(MouseX, MouseY, DeviceArea) then
+    begin
+      DeviceDropdownOpen := true;
+      DeviceDropdownIndex := CurrentDeviceIndex;
+      DeviceDropdownFirst := Max(0, Min(DeviceDropdownIndex, Length(InputDeviceNames) - DeviceDropdownMaxRows));
+      UpdateDeviceDropdownText;
+      Result := true;
+      Exit;
+    end;
+  end;
+
+  Result := inherited ParseMouse(MouseButton, BtnDown, X, Y);
+end;
+
 function TScreenOptionsRecord.ValidateSettings: boolean;
 var
   BadPlayer: integer;
@@ -487,6 +605,9 @@ end;
 constructor TScreenOptionsRecord.Create;
 begin
   inherited Create;
+  DeviceDropdownOpen := false;
+  DeviceDropdownIndex := 0;
+  DeviceDropdownFirst := 0;
   Description := Language.Translate('SING_OPTIONS_RECORD_DESC');
   WhereAmI := Language.Translate('SING_OPTIONS_RECORD_WHEREAMI');
   Load;
@@ -557,6 +678,7 @@ end;
 
 destructor TScreenOptionsRecord.Destroy;
 begin
+  CloseDeviceDropdown;
   VUMeter.Free;
   StopPreview;
   PreviewChannel.Free;
@@ -584,6 +706,7 @@ end;
 
 procedure TScreenOptionsRecord.OnHide;
 begin
+  CloseDeviceDropdown;
   StopPreview();
 
   // free preview buffer
@@ -658,6 +781,94 @@ begin
     State.ChannelIndex := ChannelIndex;
   end;
   Result := inherited;
+  if DeviceDropdownOpen then
+  begin
+    Renderer.DrawQuad(
+      SelectsS[0].TextureSBG.X,
+      SelectsS[0].TextureSBG.Y + SelectsS[0].TextureSBG.H,
+      0,
+      SelectsS[0].TextureSBG.W,
+      Length(DeviceDropdownText) * DeviceDropdownRowHeight,
+      0.025, 0.04, 0.08, 0.96
+    );
+
+    for ChannelIndex := 0 to High(DeviceDropdownText) do
+    begin
+      if (DeviceDropdownFirst + ChannelIndex) = DeviceDropdownIndex then
+        Renderer.DrawQuad(
+          SelectsS[0].TextureSBG.X,
+          SelectsS[0].TextureSBG.Y + SelectsS[0].TextureSBG.H + ChannelIndex * DeviceDropdownRowHeight,
+          0,
+          SelectsS[0].TextureSBG.W,
+          DeviceDropdownRowHeight,
+          0.12, 0.32, 0.58, 0.9
+        );
+      DeviceDropdownText[ChannelIndex].Draw;
+    end;
+  end;
+end;
+
+procedure TScreenOptionsRecord.UpdateDeviceDropdownText;
+var
+  I: integer;
+  VisibleRows: integer;
+  RowY: real;
+  TextStyle: TText;
+begin
+  for I := 0 to High(DeviceDropdownText) do
+    DeviceDropdownText[I].Free;
+  SetLength(DeviceDropdownText, 0);
+
+  if not DeviceDropdownOpen or (Length(InputDeviceNames) = 0) then
+    Exit;
+
+  DeviceDropdownFirst := Max(0, Min(DeviceDropdownIndex, Length(InputDeviceNames) - DeviceDropdownMaxRows));
+  VisibleRows := Min(DeviceDropdownMaxRows, Length(InputDeviceNames) - DeviceDropdownFirst);
+  SetLength(DeviceDropdownText, VisibleRows);
+  TextStyle := SelectsS[0].Text;
+
+  for I := 0 to VisibleRows - 1 do
+  begin
+    RowY := SelectsS[0].TextureSBG.Y + SelectsS[0].TextureSBG.H + I * DeviceDropdownRowHeight;
+    DeviceDropdownText[I] := TText.Create(
+      SelectsS[0].TextureSBG.X + 10,
+      RowY,
+      SelectsS[0].TextureSBG.W - 20,
+      DeviceDropdownRowHeight,
+      TextStyle.Font,
+      TextStyle.Style,
+      TextStyle.Size,
+      TextStyle.ColR,
+      TextStyle.ColG,
+      TextStyle.ColB,
+      0,
+      InputDeviceNames[DeviceDropdownFirst + I],
+      false,
+      0,
+      0,
+      false
+    );
+  end;
+end;
+
+procedure TScreenOptionsRecord.CloseDeviceDropdown;
+var
+  I: integer;
+begin
+  DeviceDropdownOpen := false;
+  for I := 0 to High(DeviceDropdownText) do
+    DeviceDropdownText[I].Free;
+  SetLength(DeviceDropdownText, 0);
+end;
+
+procedure TScreenOptionsRecord.CommitDeviceDropdownSelection;
+begin
+  if (DeviceDropdownIndex >= 0) and (DeviceDropdownIndex < Length(InputDeviceNames)) then
+  begin
+    SelectsS[0].SetSelectOpt(DeviceDropdownIndex);
+    UpdateInputDevice;
+  end;
+  CloseDeviceDropdown;
 end;
 
 procedure TScreenOptionsRecord.LoadWidgets;

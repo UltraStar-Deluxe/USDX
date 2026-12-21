@@ -305,7 +305,7 @@ procedure TScreenOptionsGame.ChooseSongDirectory;
 begin
   ChoosingSongDirectory := true;
   ScreenOpen.Filename := PATH_NONE;
-  ScreenOpen.BackScreen := @ScreenOptionsGame;
+  ScreenOpen.BackScreen := @ScreenOptions;
   AudioPlayback.PlaySound(SoundLib.Start);
   FadeTo(@ScreenOpen);
 end;

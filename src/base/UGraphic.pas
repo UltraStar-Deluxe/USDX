@@ -1102,6 +1102,7 @@ procedure ReloadSongsIfRequested;
 var
   FromSongScreen: boolean;
   FromOptionsScreen: boolean;
+  FromUnifiedOptionsScreen: boolean;
   SongScreenState: TSongScreenState;
 begin
   if not SongReloadRequested or (Display = nil) then
@@ -1115,7 +1116,9 @@ begin
 
   FromSongScreen := (Display.CurrentScreen = @ScreenSong);
   FromOptionsScreen := (Display.CurrentScreen = @ScreenOptionsGame);
-  if not (FromSongScreen or FromOptionsScreen or (Display.CurrentScreen = @ScreenMain)) then
+  FromUnifiedOptionsScreen := (Display.CurrentScreen = @ScreenOptions);
+  if not (FromSongScreen or FromOptionsScreen or FromUnifiedOptionsScreen or
+          (Display.CurrentScreen = @ScreenMain)) then
     Exit;
 
   if FromSongScreen then
@@ -1141,7 +1144,9 @@ begin
   ScreenLoading.OnHide;
 
   // the song selection cannot be shown without songs
-  if FromOptionsScreen then
+  if FromUnifiedOptionsScreen then
+    ShowScreenAfterSongReload(@ScreenOptions)
+  else if FromOptionsScreen then
     ShowScreenAfterSongReload(@ScreenOptionsGame)
   else if FromSongScreen and (Songs.SongList.Count > 0) then
   begin

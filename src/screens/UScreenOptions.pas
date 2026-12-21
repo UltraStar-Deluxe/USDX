@@ -15,12 +15,8 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program; see the file COPYING. If not, write to
- * the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
- * Boston, MA 02110-1301, USA.
- *
- * $URL: svn://basisbit@svn.code.sf.net/p/ultrastardx/svn/trunk/src/screens/UScreenOptions.pas $
- * $Id: UScreenOptions.pas 2649 2010-10-10 10:34:20Z tobigun $
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *}
 
 unit UScreenOptions;
@@ -35,332 +31,405 @@ interface
 
 uses
   UDisplay,
-  UFiles,
-  UIni,
   UMenu,
-  UMusic,
-  USongs,
   UThemes,
-  sdl2,
-  SysUtils;
+  sdl2;
 
 type
   TScreenOptions = class(TMenu)
     private
-      ButtonGameIID,
-      ButtonGraphicsIID,
-      ButtonSoundIID,
-      ButtonInputIID,
-      ButtonLyricsIID,
-      ButtonThemesIID,
-      ButtonRecordIID,
-      ButtonAdvancedIID,
-      ButtonNetworkIID,
-      ButtonWebcamIID,
-      ButtonJukeboxIID,
-      ButtonExitIID: cardinal;
+      // Reuse the specialized controllers as sections under this single display screen.
+      ActivePage: PMenu;
+      ActivePageObject: TMenu;
+      ActiveCategory: integer;
+      ActivePageIndex: integer;
+      PageSelectorText: integer;
 
-      MapIIDtoDescID: array of integer;
-
-      procedure UpdateTextDescriptionFor(IID: integer); virtual;
-      procedure OpenRecordOptions;
+      function GetPageCount(Category: integer): integer;
+      function GetPage(Category, PageIndex: integer): PMenu;
+      procedure SelectCategory(Category: integer);
+      procedure SelectAdjacentPage(Offset: integer);
 
     public
-      TextDescription:    integer;
       constructor Create; override;
+      function Draw: boolean; override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
+      function ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean; override;
       procedure OnShow; override;
-      procedure SetInteraction(Num: integer); override;
+      procedure OnHide; override;
+      procedure OnWindowResized; override;
+      procedure SetActivePage(Page: PMenu; Category, PageIndex: integer);
   end;
 
 const
-  ID='ID_070';   //for help system
+  ID='ID_070';
 
 implementation
 
 uses
+  Math,
+  SysUtils,
   UDatabase,
   UGraphic,
   UHelp,
+  UIni,
   ULanguage,
   ULog,
-  UScreenOptionsRecord,
-  UWebcam,
-  UUnicodeUtils;
+  UMusic,
+  UMenuInteract,
+  USongs,
+  UScreenOptionsRecord;
 
-procedure TScreenOptions.OpenRecordOptions;
+function TScreenOptions.GetPageCount(Category: integer): integer;
 begin
-  RefreshAudioInputDevices(aimFull);
-  FreeAndNil(ScreenOptionsRecord);
-  ScreenOptionsRecord := TScreenOptionsRecord.Create;
-  FadeTo(@ScreenOptionsRecord, SoundLib.Start);
+  case Category of
+    0, 1, 2: Result := 3;
+    3:       Result := 2;
+  else
+    Result := 0;
+  end;
+end;
+
+function TScreenOptions.GetPage(Category, PageIndex: integer): PMenu;
+begin
+  case Category of
+    0:
+      case PageIndex of
+        0: Result := @ScreenOptionsSound;
+        1: Result := @ScreenOptionsRecord;
+        2: Result := @ScreenOptionsInput;
+      else
+        Result := nil;
+      end;
+    1:
+      case PageIndex of
+        0: Result := @ScreenOptionsGame;
+        1: Result := @ScreenOptionsLyrics;
+        2: Result := @ScreenOptionsJukebox;
+      else
+        Result := nil;
+      end;
+    2:
+      case PageIndex of
+        0: Result := @ScreenOptionsGraphics;
+        1: Result := @ScreenOptionsThemes;
+        2: Result := @ScreenOptionsWebcam;
+      else
+        Result := nil;
+      end;
+    3:
+      case PageIndex of
+        0: Result := @ScreenOptionsAdvanced;
+        1: Result := @ScreenOptionsNetwork;
+      else
+        Result := nil;
+      end;
+  else
+    Result := nil;
+  end;
+end;
+
+procedure TScreenOptions.SetActivePage(Page: PMenu; Category, PageIndex: integer);
+var
+  PreviousScreen: PMenu;
+begin
+  if Assigned(Page) then
+  begin
+    if (ActivePage = Page) and (ActivePageObject = Page^) then
+    begin
+      ActiveCategory := Category;
+      ActivePageIndex := PageIndex;
+      Exit;
+    end;
+  end;
+
+  PreviousScreen := Display.CurrentScreen;
+  try
+    if Assigned(ActivePage) then
+    begin
+      if Assigned(ActivePageObject) and (ActivePageObject = ActivePage^) then
+      begin
+        Display.CurrentScreen := ActivePage;
+        ActivePageObject.OnHide;
+      end;
+    end;
+
+    ActivePage := Page;
+    ActivePageObject := nil;
+    ActiveCategory := Category;
+    ActivePageIndex := PageIndex;
+
+    if Assigned(ActivePage) then
+    begin
+      ActivePageObject := ActivePage^;
+      Display.CurrentScreen := ActivePage;
+      ActivePage^.OnShow;
+    end;
+  finally
+    Display.CurrentScreen := PreviousScreen;
+  end;
+end;
+
+procedure TScreenOptions.SelectCategory(Category: integer);
+begin
+  if (Category < 0) or (Category > 3) then
+    Exit;
+  SetActivePage(GetPage(Category, 0), Category, 0);
+end;
+
+procedure TScreenOptions.SelectAdjacentPage(Offset: integer);
+var
+  NewPageIndex: integer;
+  NewPage: PMenu;
+begin
+  if not Assigned(ActivePage) then
+    Exit;
+
+  NewPageIndex := (ActivePageIndex + Offset + GetPageCount(ActiveCategory)) mod GetPageCount(ActiveCategory);
+  NewPage := GetPage(ActiveCategory, NewPageIndex);
+
+  if (NewPage = @ScreenOptionsNetwork) and (High(DataBase.NetworkUser) = -1) then
+  begin
+    ScreenPopupError.ShowPopup(Language.Translate('SING_OPTIONS_NETWORK_NO_DLL'));
+    Exit;
+  end;
+
+  if (NewPage = @ScreenOptionsJukebox) and (Songs.SongList.Count = 0) then
+  begin
+    ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));
+    Exit;
+  end;
+
+  if NewPage = @ScreenOptionsRecord then
+  begin
+    RefreshAudioInputDevices(aimFull);
+    FreeAndNil(ScreenOptionsRecord);
+    ScreenOptionsRecord := TScreenOptionsRecord.Create;
+    NewPage := @ScreenOptionsRecord;
+  end;
+
+  AudioPlayback.PlaySound(SoundLib.Start);
+  SetActivePage(NewPage, ActiveCategory, NewPageIndex);
+end;
+
+function TScreenOptions.Draw: boolean;
+var
+  PreviousScreen: PMenu;
+begin
+  if not Assigned(ActivePage) then
+  begin
+    Result := inherited Draw;
+    Exit;
+  end;
+
+  PreviousScreen := Display.CurrentScreen;
+  Display.CurrentScreen := ActivePage;
+  try
+    Result := ActivePage^.Draw;
+  finally
+    Display.CurrentScreen := PreviousScreen;
+  end;
+
+  if PageSelectorText >= 0 then
+  begin
+    Text[PageSelectorText].Text :=
+      '< ' + IntToStr(ActivePageIndex + 1) + '/' +
+      IntToStr(GetPageCount(ActiveCategory)) + ' >';
+    Text[PageSelectorText].Draw;
+  end;
 end;
 
 function TScreenOptions.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+var
+  PreviousScreen: PMenu;
 begin
+  if not Assigned(ActivePage) then
+  begin
+    Result := inherited ParseInput(PressedKey, CharCode, PressedDown);
+    Exit;
+  end;
+
   Result := true;
-  if (PressedDown) then
-  begin // Key Down
-    // check normal keys
+  if PressedDown then
+  begin
     case PressedKey of
-      SDLK_G:
-        begin
-          FadeTo(@ScreenOptionsGame, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_H:
-        begin
-          FadeTo(@ScreenOptionsGraphics, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_S:
-        begin
-          FadeTo(@ScreenOptionsSound, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_I:
-        begin
-          FadeTo(@ScreenOptionsInput, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_L:
-        begin
-          FadeTo(@ScreenOptionsLyrics, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_T:
-        begin
-          FadeTo(@ScreenOptionsThemes, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_R:
-        begin
-          OpenRecordOptions;
-          Exit;
-        end;
-
-      SDLK_A:
-        begin
-          FadeTo(@ScreenOptionsAdvanced, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_N:
-        begin
-          if (High(DataBase.NetworkUser) = -1) then
-            ScreenPopupError.ShowPopup(Language.Translate('SING_OPTIONS_NETWORK_NO_DLL'))
-          else
-          begin
-            AudioPlayback.PlaySound(SoundLib.Back);
-            FadeTo(@ScreenOptionsNetwork);
-          end;
-          Exit;
-        end;
-
-      SDLK_W:
-        begin
-          FadeTo(@ScreenOptionsWebcam, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_J:
-        begin
-          FadeTo(@ScreenOptionsJukebox, SoundLib.Start);
-          Exit;
-        end;
-
-      SDLK_Q:
-        begin
-          Result := false;
-          Exit;
-        end;
+      SDLK_F1: begin SelectCategory(0); Exit; end;
+      SDLK_F2: begin SelectCategory(1); Exit; end;
+      SDLK_F3: begin SelectCategory(2); Exit; end;
+      SDLK_F4: begin SelectCategory(3); Exit; end;
+      SDLK_PAGEUP: begin SelectAdjacentPage(-1); Exit; end;
+      SDLK_PAGEDOWN: begin SelectAdjacentPage(1); Exit; end;
     end;
+  end;
 
-    // check special keys
-    case PressedKey of
-      SDLK_ESCAPE,
-      SDLK_BACKSPACE :
-        begin
-          Ini.Save;
-          AudioPlayback.PlaySound(SoundLib.Back);
-          FadeTo(@ScreenMain);
-        end;
+  PreviousScreen := Display.CurrentScreen;
+  Display.CurrentScreen := ActivePage;
+  try
+    Result := ActivePage^.ParseInput(PressedKey, CharCode, PressedDown);
+  finally
+    Display.CurrentScreen := PreviousScreen;
+  end;
 
-      SDLK_TAB:
-        begin
-          ScreenPopupHelp.ShowPopup();
-        end;
-
-      SDLK_RETURN:
-        begin
-          if Interaction = ButtonGameIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsGame);
-          end;
-
-          if Interaction = ButtonGraphicsIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsGraphics);
-          end;
-
-          if Interaction = ButtonSoundIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsSound);
-          end;
-
-          if Interaction = ButtonInputIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsInput);
-          end;
-
-          if Interaction = ButtonLyricsIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsLyrics);
-          end;
-
-          if Interaction = ButtonThemesIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsThemes);
-          end;
-
-          if Interaction = ButtonRecordIID then
-          begin
-            OpenRecordOptions;
-          end;
-
-          if Interaction = ButtonAdvancedIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Start);
-            FadeTo(@ScreenOptionsAdvanced);
-          end;
-
-          if Interaction = ButtonNetworkIID then
-          begin
-            if ((High(DataBase.NetworkUser) = -1)) then
-              ScreenPopupError.ShowPopup(Language.Translate('SING_OPTIONS_NETWORK_NO_DLL'))
-            else
-            begin
-              AudioPlayback.PlaySound(SoundLib.Back);
-              FadeTo(@ScreenOptionsNetwork);
-            end;
-          end;
-
-          if Interaction = ButtonWebcamIID then
-          begin
-            AudioPlayback.PlaySound(SoundLib.Back);
-            FadeTo(@ScreenOptionsWebcam);
-          end;
-
-          if Interaction = ButtonJukeboxIID then
-          begin
-            if (Songs.SongList.Count >= 1) then
-            begin
-              AudioPlayback.PlaySound(SoundLib.Start);
-              FadeTo(@ScreenOptionsJukebox);
-            end
-            else //show error message, No Songs Loaded
-              ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));
-          end;
-
-          if Interaction = ButtonExitIID then
-          begin
-            Ini.Save;
-            AudioPlayback.PlaySound(SoundLib.Back);
-            FadeTo(@ScreenMain);
-          end;
-        end;
-      SDLK_DOWN:    InteractNextRow;
-      SDLK_UP:      InteractPrevRow;
-      SDLK_RIGHT:   InteractNext;
-      SDLK_LEFT:    InteractPrev;
+  if Display.NextScreen = @ScreenOptions then
+  begin
+    Ini.Save;
+    PreviousScreen := Display.CurrentScreen;
+    Display.CurrentScreen := ActivePage;
+    try
+      ActivePage^.OnHide;
+    finally
+      Display.CurrentScreen := PreviousScreen;
     end;
+    ActivePage := nil;
+    ActivePageObject := nil;
+    Display.NextScreen := @ScreenMain;
   end;
 end;
 
-constructor TScreenOptions.Create;
-
-  // TODO: Generalize method and implement it into base code (to be used by every screen/menu)
-  function AddButtonChecked(Btn: TThemeButton; DescIndex: byte; out IIDvar: cardinal; AddX: real = 14; AddY: real = 20): cardinal;
-  var OldPos: integer;
+function TScreenOptions.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+var
+  MouseX, MouseY: integer;
+  I: integer;
+  HitArea: TMouseOverRect;
+  PreviousScreen: PMenu;
+begin
+  if not Assigned(ActivePage) then
   begin
-    OldPos := Length(Button);
-    Result := AddButton(Btn);
-    if Length(Button) <> OldPos then // check if button was succesfully added // TODO: RattleSN4K3: Improve AddButton interface returning properly index to be used by interaction check
+    Result := inherited ParseMouse(MouseButton, BtnDown, X, Y);
+    Exit;
+  end;
+
+  if BtnDown and (MouseButton = SDL_BUTTON_LEFT) then
+  begin
+    MouseX := Round((X / (ScreenW / Screens)) * RenderW);
+    if MouseX > RenderW then
+      MouseX := MouseX - RenderW;
+    MouseY := Round((Y / ScreenH) * RenderH);
+
+    for I := 0 to Min(3, High(Theme.OptionsSub.LegendStatic)) do
     begin
-      IIDvar := High(Interactions);
-
-      // update mapping, IID to Desc index
-      SetLength(MapIIDtoDescID, IIDvar+1);
-      MapIIDtoDescID[IIDvar] := DescIndex;
-
-      if (Length(Button[Result].Text) = 0) then // update text if not already set
-        AddButtonText(AddX, AddY, Theme.Options.Description[DescIndex]);
+      HitArea.X := Theme.OptionsSub.LegendStatic[I].X;
+      HitArea.Y := Theme.OptionsSub.LegendStatic[I].Y;
+      HitArea.W := Theme.OptionsSub.LegendStatic[I].W;
+      HitArea.H := Theme.OptionsSub.LegendStatic[I].H;
+      if InRegion(MouseX, MouseY, HitArea) then
+      begin
+        SelectCategory(I);
+        Result := true;
+        Exit;
+      end;
     end;
 
+    if PageSelectorText >= 0 then
+    begin
+      HitArea.X := Text[PageSelectorText].X;
+      HitArea.Y := Text[PageSelectorText].Y;
+      HitArea.W := Text[PageSelectorText].W;
+      HitArea.H := Text[PageSelectorText].H;
+      if InRegion(MouseX, MouseY, HitArea) then
+      begin
+        if MouseX < HitArea.X + HitArea.W / 2 then
+          SelectAdjacentPage(-1)
+        else
+          SelectAdjacentPage(1);
+        Result := true;
+        Exit;
+      end;
+    end;
   end;
-begin
-  inherited Create;
 
-  TextDescription := AddText(Theme.Options.TextDescription);
-
-  LoadFromTheme(Theme.Options);
-
-  // Order is irrelevant to the represenatation, however InteractNext/Prev is not working with a different order // TODO: RattleSN4K3: allow InteractNext etc. work with themes having a different button layout
-  AddButtonChecked(Theme.Options.ButtonGame, OPTIONS_DESC_INDEX_GAME,  ButtonGameIID);
-  AddButtonChecked(Theme.Options.ButtonGraphics, OPTIONS_DESC_INDEX_GRAPHICS,  ButtonGraphicsIID);
-  AddButtonChecked(Theme.Options.ButtonSound, OPTIONS_DESC_INDEX_SOUND,  ButtonSoundIID);
-  AddButtonChecked(Theme.Options.ButtonInput, OPTIONS_DESC_INDEX_INPUT,  ButtonInputIID);
-
-  AddButtonChecked(Theme.Options.ButtonLyrics, OPTIONS_DESC_INDEX_LYRICS,  ButtonLyricsIID);
-  AddButtonChecked(Theme.Options.ButtonThemes, OPTIONS_DESC_INDEX_THEMES,  ButtonThemesIID);
-  AddButtonChecked(Theme.Options.ButtonRecord, OPTIONS_DESC_INDEX_RECORD,  ButtonRecordIID);
-  AddButtonChecked(Theme.Options.ButtonAdvanced, OPTIONS_DESC_INDEX_ADVANCED,  ButtonAdvancedIID);
-  AddButtonChecked(Theme.Options.ButtonNetwork, OPTIONS_DESC_INDEX_NETWORK,  ButtonNetworkIID);
-
-  AddButtonChecked(Theme.Options.ButtonWebcam, OPTIONS_DESC_INDEX_WEBCAM,  ButtonWebcamIID);
-  AddButtonChecked(Theme.Options.ButtonJukebox, OPTIONS_DESC_INDEX_JUKEBOX,  ButtonJukeboxIID);
-
-  AddButtonChecked(Theme.Options.ButtonExit, OPTIONS_DESC_INDEX_BACK,  ButtonExitIID);
-
-  Interaction := 0;
+  PreviousScreen := Display.CurrentScreen;
+  Display.CurrentScreen := ActivePage;
+  try
+    Result := ActivePage^.ParseMouse(MouseButton, BtnDown, X, Y);
+  finally
+    Display.CurrentScreen := PreviousScreen;
+  end;
 end;
 
 procedure TScreenOptions.OnShow;
+var
+  PreviousScreen: PMenu;
 begin
   inherited;
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenOptions');
 
-  // continue possibly stopped bg-music (stopped in record options)
   SoundLib.StartBgMusic;
+
+  if not Assigned(ActivePage) then
+    SetActivePage(@ScreenOptionsSound, 0, 0)
+  else
+  begin
+    PreviousScreen := Display.CurrentScreen;
+    ActivePageObject := ActivePage^;
+    Display.CurrentScreen := ActivePage;
+    try
+      ActivePage^.OnShow;
+    finally
+      Display.CurrentScreen := PreviousScreen;
+    end;
+  end;
 end;
 
-procedure TScreenOptions.SetInteraction(Num: integer);
+procedure TScreenOptions.OnHide;
+var
+  PreviousScreen: PMenu;
 begin
-  inherited SetInteraction(Num);
-  UpdateTextDescriptionFor(Interaction);
+  if Assigned(ActivePage) then
+  begin
+    PreviousScreen := Display.CurrentScreen;
+    Display.CurrentScreen := ActivePage;
+    try
+      ActivePage^.OnHide;
+    finally
+      Display.CurrentScreen := PreviousScreen;
+    end;
+  end;
+  inherited;
 end;
 
-procedure TScreenOptions.UpdateTextDescriptionFor(IID: integer);
+procedure TScreenOptions.OnWindowResized;
+var
+  PreviousScreen: PMenu;
 begin
-  // Sanity check
-  if (IID < 0 ) or (IID >= Length(MapIIDtoDescID)) then
-    Exit;
+  inherited;
+  if Assigned(ActivePage) then
+  begin
+    PreviousScreen := Display.CurrentScreen;
+    Display.CurrentScreen := ActivePage;
+    try
+      ActivePage^.OnWindowResized;
+    finally
+      Display.CurrentScreen := PreviousScreen;
+    end;
+  end;
+end;
 
-  Text[TextDescription].Text := Theme.Options.Description[MapIIDtoDescID[IID]];
+constructor TScreenOptions.Create;
+var
+  SelectorTheme: TThemeText;
+begin
+  inherited Create;
+  ActivePage := nil;
+  ActivePageObject := nil;
+  ActiveCategory := 0;
+  ActivePageIndex := 0;
+  PageSelectorText := -1;
+
+  if Length(Theme.OptionsSub.LegendStatic) >= 8 then
+  begin
+    SelectorTheme := Theme.OptionsSub.TextDescription;
+    SelectorTheme.X := Theme.OptionsSub.Area.X;
+    SelectorTheme.Y := Theme.OptionsSub.TextDescription.Y;
+    SelectorTheme.W := 145;
+    SelectorTheme.H := 32;
+    SelectorTheme.Size := 14;
+    SelectorTheme.Align := 1;
+    SelectorTheme.Text := '< 1/3 >';
+    PageSelectorText := AddText(SelectorTheme);
+  end;
 end;
 
 end.

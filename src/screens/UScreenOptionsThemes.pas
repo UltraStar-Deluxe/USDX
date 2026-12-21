@@ -239,7 +239,7 @@ begin
   Theme.LoadTheme(Ini.Theme, Ini.Color);
 
   ScreenOptionsThemes := TScreenOptionsThemes.create();
-  ScreenOptionsThemes.onshow;
+  ScreenOptions.SetActivePage(@ScreenOptionsThemes, 2, 1);
   Display.CurrentScreen := @ScreenOptionsThemes;
 
   ScreenOptionsThemes.Interaction    := self.Interaction;
