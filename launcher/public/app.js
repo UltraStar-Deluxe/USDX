@@ -134,11 +134,13 @@ function createBackendAdapter() {
         : httpJson("/api/window/focus", { method: "POST", body: "{}" });
     },
     mediaUrl(kind, relativePath) {
-      if (isNative && mediaRoot && tauri.core.convertFileSrc) {
-        const separator = mediaRoot.includes("\\") ? "\\" : "/";
-        const relative = relativePath.replace(/[\\/]+/g, separator);
-        const absolutePath = `${mediaRoot.replace(/[\\/]+$/, "")}${separator}${relative}`;
-        return tauri.core.convertFileSrc(absolutePath);
+      const convertFileSrc = window.__TAURI__?.core?.convertFileSrc || tauri?.core?.convertFileSrc;
+      if (isNative && mediaRoot && convertFileSrc) {
+        const cleanRoot = String(mediaRoot).replace(/\\/g, "/").replace(/\/+$/, "");
+        const cleanRel = String(relativePath).replace(/\\/g, "/").replace(/^\/+/, "");
+        const isAbs = /^[a-zA-Z]:\//.test(cleanRel) || cleanRel.startsWith("//");
+        const absolutePath = isAbs ? cleanRel : `${cleanRoot}/${cleanRel}`;
+        return convertFileSrc(absolutePath);
       }
       return `/api/${kind}?path=${encodeURIComponent(relativePath)}`;
     },
@@ -272,6 +274,38 @@ function compareSongs(left, right, sort) {
   return sort === "title-desc" ? -titleOrder : titleOrder;
 }
 
+const uncMediaCache = new Map();
+function isUncOrSharePath(rootPath) {
+  const norm = String(rootPath || "").replace(/\//g, "\\");
+  return norm.startsWith("\\\\") || /^UNC\\/i.test(norm);
+}
+async function loadUncMediaDataUrl(rootPath, relativePath) {
+  const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+  if (!invoke || !rootPath || !relativePath) return "";
+  const key = `${rootPath}::${relativePath}`;
+  if (uncMediaCache.has(key)) return uncMediaCache.get(key);
+  const dataUrl = await invoke("read_song_media", {
+    songRoot: rootPath,
+    relativePath,
+  });
+  uncMediaCache.set(key, dataUrl);
+  return dataUrl;
+}
+
+async function resolveMediaSrc(kind, relativePath) {
+  if (!relativePath) return "";
+  const currentRoot = typeof mediaRoot === "string" ? mediaRoot : "";
+  if (backend.isNative && isUncOrSharePath(currentRoot)) {
+    try {
+      return await loadUncMediaDataUrl(currentRoot, relativePath);
+    } catch (err) {
+      console.warn("UNC media load failed:", relativePath, err);
+      return "";
+    }
+  }
+  return backend.mediaUrl(kind, relativePath);
+}
+
 function coverUrl(song) {
   return song.cover ? backend.mediaUrl("cover", song.cover) : "";
 }
@@ -287,7 +321,19 @@ function makeCover(song) {
     image.className = "cover-image";
     image.alt = `Cover: ${song.title}`;
     image.loading = "lazy";
-    image.src = coverUrl(song);
+const initialCover = coverUrl(song);
+if (initialCover) {
+  image.src = initialCover;
+}
+if (song.cover && backend.isNative && isUncOrSharePath(typeof mediaRoot === "string" ? mediaRoot : "")) {
+  resolveMediaSrc("cover", song.cover).then((src) => {
+    if (src) {
+      image.src = src;
+    } else {
+      image.classList.add("cover-placeholder");
+    }
+  });
+}
     image.addEventListener("error", () => {
       image.classList.add("cover-placeholder");
       image.removeAttribute("src");
@@ -408,11 +454,31 @@ function startPreview(song, generation) {
           : "Diese Videodatei kann nicht wiedergegeben werden.");
       }
     }, { once: true });
-    media.src = backend.mediaUrl(kind, relativePath);
+const currentRoot = typeof mediaRoot === "string" ? mediaRoot : "";
+if (backend.isNative && isUncOrSharePath(currentRoot)) {
+  resolveMediaSrc(kind, relativePath).then((src) => {
+    if (!isCurrentPreview()) return;
+    if (!src) {
+      media.dispatchEvent(new Event("error"));
+      return;
+    }
+    media.src = src;
     media.load();
     if (media.readyState >= HTMLMediaElement.HAVE_METADATA) {
       seekAndPlay(media, kind);
     }
+  });
+} else {
+  media.src = backend.mediaUrl(kind, relativePath);
+  media.load();
+  if (media.readyState >= HTMLMediaElement.HAVE_METADATA) {
+    seekAndPlay(media, kind);
+  }
+}
+
+
+
+
   };
 
   elements.previewVideo.hidden = true;

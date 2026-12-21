@@ -2,7 +2,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
@@ -387,23 +387,26 @@ fn read_audio_settings(sections: &HashMap<String, HashMap<String, String>>) -> V
         .filter(|value| ["5%", "10%", "15%", "20%", "25%", "30%", "40%", "60%"].contains(&value.as_str()))
         .cloned()
         .unwrap_or_else(|| "10%".to_string());
-    json!({
-        "micDelay": ini_value(sections, "game", "micdelay").and_then(|value| value.parse::<i64>().ok()).unwrap_or(140),
-        "avDelay": ini_value(sections, "game", "avdelay").and_then(|value| value.parse::<i64>().ok()).unwrap_or(0),
-        "micBoost": mic_boost,
-        "threshold": threshold,
-        "audioOutputBufferSize": {
-            let value = ini_value(sections, "sound", "audiooutputbuffersize").unwrap_or_else(|| "Auto".to_string());
-            if ["Auto", "256", "512", "1024", "2048", "4096", "8192", "16384", "32768", "65536"].contains(&value.as_str()) { value } else { "Auto".to_string() }
-        },
-        "volumes": {
-            "audioVolume": volume("audiovolume", 100),
-            "vocalsVolume": volume("vocalsvolume", 100),
-            "sfxVolume": volume("sfxvolume", 100),
-            "backgroundMusicVolume": volume("backgroundmusicvolume", 40)
-        },
-        "devices": input_devices_json(&devices)
-    })
+
+
+let mut map = serde_json::Map::new();
+map.insert("micDelay".to_string(), serde_json::json!(ini_value(sections, "game", "micdelay").and_then(|value| value.parse::<i64>().ok()).unwrap_or(140)));
+map.insert("avDelay".to_string(), serde_json::json!(ini_value(sections, "game", "avdelay").and_then(|value| value.parse::<i64>().ok()).unwrap_or(0)));
+map.insert("micBoost".to_string(), serde_json::json!(mic_boost));
+map.insert("threshold".to_string(), serde_json::json!(threshold));
+    let audio_output_buffer_size = {
+        let value = ini_value(sections, "sound", "audiooutputbuffersize").unwrap_or_else(|| "Auto".to_string());
+        if ["Auto", "256", "512", "1024", "2048", "4096", "8192", "16384", "32768", "65536"].contains(&value.as_str()) { value } else { "Auto".to_string() }
+    };
+    map.insert("audioOutputBufferSize".to_string(), serde_json::Value::String(audio_output_buffer_size));
+map.insert("volumes".to_string(), serde_json::json!({
+    "audioVolume": volume("audiovolume", 100),
+    "vocalsVolume": volume("vocalsvolume", 100),
+    "sfxVolume": volume("sfxvolume", 100),
+    "backgroundMusicVolume": volume("backgroundmusicvolume", 40)
+}));
+map.insert("devices".to_string(), serde_json::Value::Array(input_devices_json(&devices)));
+serde_json::Value::Object(map)
 }
 
 fn parse_integer(value: Option<&Value>, label: &str, default: i64, minimum: i64, maximum: i64) -> Result<i64, String> {
@@ -781,12 +784,7 @@ fn preview_start_seconds(tags: &HashMap<String, String>, contents: &str) -> Opti
     time_from_beat(tags, lines[best_start?].1?)
 }
 
-fn media_file(root: &Path, requested: &str, extensions: &[&str]) -> Option<String> {
-    if requested.is_empty() {
-        return None;
-    }
-    let input = PathBuf::from(requested);
-    let candidate = if input.is_absolute() { input } else { root.join(input) };
+fn resolve_media_in_root(root: &Path, candidate: PathBuf, extensions: &[&str]) -> Option<String> {
     let resolved = candidate.canonicalize().ok()?;
     if !resolved.starts_with(root) || !resolved.is_file() {
         return None;
@@ -796,6 +794,26 @@ fn media_file(root: &Path, requested: &str, extensions: &[&str]) -> Option<Strin
         return None;
     }
     relative_path(root, &resolved)
+}
+
+fn media_file_in(base_dir: Option<&Path>, root: &Path, requested: &str, extensions: &[&str]) -> Option<String> {
+    if requested.is_empty() {
+        return None;
+    }
+    let input = PathBuf::from(requested);
+    if input.is_absolute() {
+        return resolve_media_in_root(root, input, extensions);
+    }
+    if let Some(dir) = base_dir {
+        if let Some(found) = resolve_media_in_root(root, dir.join(&input), extensions) {
+            return Some(found);
+        }
+    }
+    resolve_media_in_root(root, root.join(input), extensions)
+}
+
+fn media_file(root: &Path, requested: &str, extensions: &[&str]) -> Option<String> {
+    media_file_in(None, root, requested, extensions)
 }
 
 fn relative_path(root: &Path, path: &Path) -> Option<String> {
@@ -808,7 +826,7 @@ fn relative_path(root: &Path, path: &Path) -> Option<String> {
 }
 
 fn find_cover(root: &Path, song_file: &Path, cover: &str) -> Option<String> {
-    if let Some(found) = media_file(root, cover, IMAGE_EXTENSIONS) {
+    if let Some(found) = media_file_in(song_file.parent(), root, cover, IMAGE_EXTENSIONS) {
         return Some(found);
     }
     let parent = song_file.parent()?;
@@ -891,8 +909,8 @@ fn scan_songs(root: &Path) -> Result<Value, String> {
             "bpm": tags.get("BPM"),
             "previewStart": preview_start_seconds(&tags, &contents),
             "cover": find_cover(&root, &file, tags.get("COVER").map(String::as_str).unwrap_or("")),
-            "video": media_file(&root, tags.get("VIDEO").map(String::as_str).unwrap_or(""), VIDEO_EXTENSIONS),
-            "audio": media_file(&root, &audio_tag, AUDIO_EXTENSIONS)
+            "video": media_file_in(file.parent(), &root, tags.get("VIDEO").map(String::as_str).unwrap_or(""), VIDEO_EXTENSIONS),
+            "audio": media_file_in(file.parent(), &root, &audio_tag, AUDIO_EXTENSIONS)
         }));
     }
     songs.sort_by(|left, right| {
@@ -901,10 +919,45 @@ fn scan_songs(root: &Path) -> Result<Value, String> {
             .then_with(|| left["artist"].as_str().unwrap_or("").to_lowercase().cmp(&right["artist"].as_str().unwrap_or("").to_lowercase()))
     });
     Ok(json!({
-        "songDirectory": root.to_string_lossy(),
+        "songDirectory": root.to_string_lossy().trim_start_matches("\\\\?\\"),
         "songs": songs,
         "warnings": warnings
     }))
+}
+
+#[tauri::command]
+fn read_song_media(app: AppHandle, song_root: String, relative_path: String) -> Result<String, String> {
+let root_path = resolve_user_path(&song_root)
+    .canonicalize()
+    .map_err(|_| "Song directory is not available.".to_string())?;
+app.asset_protocol_scope()
+    .allow_directory(&root_path, true)
+    .map_err(|error| format!("Could not allow song media access: {error}"))?;
+let rel = relative_path.trim_start_matches('/').trim_start_matches('\\');
+let candidate = root_path.join(rel);
+let resolved = candidate.canonicalize().map_err(|_| "Media file not found.".to_string())?;
+if !resolved.starts_with(&root_path) || !resolved.is_file() {
+    return Err("Media file is outside the song directory.".to_string());
+}
+let ext = resolved.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+let mime = match ext.as_str() {
+    "jpg" | "jpeg" => "image/jpeg",
+    "png" => "image/png",
+    "webp" => "image/webp",
+    "mp3" => "audio/mpeg",
+    "m4a" => "audio/mp4",
+    "ogg" | "oga" => "audio/ogg",
+    "opus" => "audio/opus",
+    "wav" => "audio/wav",
+    "mp4" => "video/mp4",
+    "webm" => "video/webm",
+    "mkv" => "video/x-matroska",
+    _ => "application/octet-stream",
+};
+let bytes = fs::read(&resolved).map_err(|error| format!("Could not read media file: {error}"))?;
+use base64::Engine as _;
+let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+Ok(format!("data:{mime};base64,{encoded}"))
 }
 
 #[tauri::command]
@@ -1028,7 +1081,7 @@ fn launch_game(
         *launching = true;
     }
 
-    let child: Child = match Command::new(&executable)
+    let mut child = match Command::new(&executable)
         .args(&arguments)
         .current_dir(executable.parent().unwrap_or_else(|| Path::new(".")))
         .stdin(Stdio::null())
@@ -1096,6 +1149,7 @@ fn main() {
     tauri::Builder::default()
         .manage(RuntimeState::default())
         .invoke_handler(tauri::generate_handler![
+      read_song_media,
             get_state,
             save_settings,
             scan_library,
