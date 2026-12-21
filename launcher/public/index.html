@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>UltraStar Deluxe</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <a class="brand" href="#" data-view-target="home" aria-label="UltraStar Deluxe Startseite">
+          <span class="brand-mark" aria-hidden="true">U</span>
+          <span>UltraStar <span class="brand-light">Deluxe</span></span>
+        </a>
+        <div id="game-status" class="game-status" role="status" aria-live="polite" hidden></div>
+      </header>
+
+      <section id="view-home" class="view view-home is-active" aria-labelledby="home-title">
+        <div class="home-copy">
+          <h1 id="home-title">Was möchtest du singen?</h1>
+        </div>
+        <nav class="main-menu" aria-label="Hauptmenü">
+          <button class="menu-pill" type="button" data-view-target="normal">
+            <span class="menu-pill-icon" aria-hidden="true">♪</span>
+            <span class="menu-pill-copy"><strong>Normal</strong><small>Song-Roulette</small></span>
+            <span class="menu-pill-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="menu-pill" type="button" data-view-target="party">
+            <span class="menu-pill-icon" aria-hidden="true">♫</span>
+            <span class="menu-pill-copy"><strong>Party-Modus</strong><small>Gemeinsam am Mikrofon</small></span>
+            <span class="menu-pill-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="menu-pill" type="button" data-view-target="settings">
+            <span class="menu-pill-icon" aria-hidden="true">⚙</span>
+            <span class="menu-pill-copy"><strong>Einstellungen</strong><small>Bibliothek und Spiel</small></span>
+            <span class="menu-pill-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="menu-pill" type="button" data-view-target="stats">
+            <span class="menu-pill-icon" aria-hidden="true">▥</span>
+            <span class="menu-pill-copy"><strong>Statistiken</strong><small>Deine Songbibliothek</small></span>
+            <span class="menu-pill-arrow" aria-hidden="true">↗</span>
+          </button>
+        </nav>
+      </section>
+
+      <section id="view-normal" class="view" aria-labelledby="normal-title" hidden>
+        <div class="compact-header">
+          <h1 id="normal-title">Song-Roulette</h1>
+          <div class="normal-tools">
+            <div id="layout-toggle" class="layout-toggle" role="group" aria-label="Songansicht">
+              <button class="layout-toggle-button is-selected" type="button" data-layout="roulette" aria-pressed="true">Roulette</button>
+              <button class="layout-toggle-button" type="button" data-layout="grid" aria-pressed="false">Kacheln</button>
+            </div>
+            <label class="search-box glass-surface">
+              <span aria-hidden="true">⌕</span>
+              <input id="search" type="search" placeholder="Titel, Interpret, Genre" aria-label="Songs suchen">
+            </label>
+            <button id="scan-button" class="button button-muted" type="button">Ordner scannen</button>
+          </div>
+        </div>
+
+        <div id="roulette-wrap" class="roulette-wrap">
+          <button id="previous-button" class="roulette-arrow" type="button" aria-label="Vorheriger Song">‹</button>
+          <div id="roulette" class="roulette" aria-live="polite"></div>
+          <button id="next-button" class="roulette-arrow" type="button" aria-label="Nächster Song">›</button>
+        </div>
+
+        <section class="active-song" aria-live="polite" aria-label="Ausgewählter Song">
+          <div class="active-song-copy">
+            <h2 id="selected-title">Noch kein Song gewählt</h2>
+            <p id="selected-artist" class="muted">Scanne deinen Songordner oder passe ihn in den Einstellungen an.</p>
+            <p id="selected-meta" class="song-meta"></p>
+          </div>
+        </section>
+        <div class="normal-actionbar glass-surface" aria-label="Songaktionen">
+          <button id="normal-menu-button" class="actionbar-menu" type="button" data-view-target="home"><span aria-hidden="true">☰</span> Menü</button>
+          <p id="library-message" class="message" role="status" aria-live="polite">Songordner in den Einstellungen auswählen.</p>
+          <button id="play-button" class="button button-primary sing-button" type="button" disabled>Song starten <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section id="view-party" class="view" aria-labelledby="party-title" hidden>
+        <div class="view-heading simple-heading">
+          <button class="back-button" type="button" data-view-target="home"><span aria-hidden="true">←</span> Zurück</button>
+          <div class="view-heading-copy">
+            <p class="eyebrow">ZUSAMMEN SINGEN</p>
+            <h1 id="party-title">Party-Modus</h1>
+          </div>
+        </div>
+        <div class="mode-panel glass-surface">
+          <div class="party-orbit" aria-hidden="true"><span>♫</span><i></i><i></i><i></i></div>
+          <p class="eyebrow">DAS MIKRO GEHT HERUM</p>
+          <h2>Alle Stimmen sind willkommen.</h2>
+          <p class="muted">Stelle die Spielerzahl in den Einstellungen ein und öffne dann UltraStar Deluxe für eure nächste Runde.</p>
+          <p id="party-player-summary" class="party-player-summary">Spielerzahl aus den Einstellungen</p>
+          <p id="party-message" class="message" role="status" aria-live="polite"></p>
+          <div class="mode-actions">
+            <button class="button button-muted" type="button" data-view-target="settings">Spielerzahl wählen</button>
+            <button id="party-launch-button" class="button button-primary" type="button">Party starten <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view" aria-labelledby="settings-title" hidden>
+        <div class="view-heading settings-heading">
+          <div class="view-heading-copy">
+            <p class="eyebrow">DEIN SETUP</p>
+            <h1 id="settings-title">Einstellungen</h1>
+          </div>
+        </div>
+        <div class="settings-layout">
+          <aside class="settings-sidebar glass-surface" aria-label="Einstellungskategorien">
+            <button class="settings-tab is-selected" type="button" data-settings-target="library">Bibliothek</button>
+            <button class="settings-tab" type="button" data-settings-target="game">Spiel</button>
+            <button class="settings-tab" type="button" data-settings-target="display">Anzeige</button>
+            <button class="settings-tab" type="button" data-settings-target="audio">Mikrofone & Audio</button>
+            <button class="back-button sidebar-back" type="button" data-view-target="home"><span aria-hidden="true">←</span> Hauptmenü</button>
+          </aside>
+          <div class="settings-main glass-surface">
+            <form id="settings-form" class="settings-form" novalidate>
+              <section class="settings-category" data-settings-section="library">
+                <p class="eyebrow">BIBLIOTHEK</p>
+                <h2>Deine Musik</h2>
+                <label class="field">
+                  <span>Songordner</span>
+                  <input id="song-directory" name="songDirectory" type="text" autocomplete="off" placeholder="/Pfad/zu/Songs" required>
+                </label>
+                <label class="field">
+                  <span>UltraStar Deluxe Programmdatei</span>
+                  <input id="executable-path" name="executablePath" type="text" autocomplete="off" placeholder="/Pfad/zu/ultrastardx" required>
+                </label>
+                <label class="field">
+                  <span>Konfigurationsdatei</span>
+                  <input id="config-file" name="configFile" type="text" autocomplete="off" placeholder="/Pfad/zu/config.ini" required>
+                </label>
+                <p class="settings-hint">Vorhandene SongDir-Einträge bleiben erhalten. Ein neuer Ordner wird ergänzt, falls nötig.</p>
+              </section>
+              <section class="settings-category" data-settings-section="game" hidden>
+                <p class="eyebrow">SPIEL</p>
+                <h2>Spielrunde</h2>
+                <label class="field">
+                  <span>Spieler</span>
+                  <select id="players" name="players">
+                    <option value="1">1 Spieler</option>
+                    <option value="2">2 Spieler</option>
+                    <option value="3">3 Spieler</option>
+                    <option value="4">4 Spieler</option>
+                    <option value="6">6 Spieler</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Schwierigkeit</span>
+                  <select id="difficulty" name="difficulty">
+                    <option value="Easy">Einfach</option>
+                    <option value="Medium">Mittel</option>
+                    <option value="Hard">Schwer</option>
+                  </select>
+                </label>
+              </section>
+              <section class="settings-category" data-settings-section="display" hidden>
+                <p class="eyebrow">ANZEIGE</p>
+                <h2>Bildschirm</h2>
+                <label class="field">
+                  <span>Anzeigemodus</span>
+                  <select id="fullscreen" name="fullscreen">
+                    <option value="Off">Fenster</option>
+                    <option value="On">Vollbild</option>
+                    <option value="Borderless">Randlos</option>
+                  </select>
+                </label>
+              </section>
+              <section class="settings-category audio-category" data-settings-section="audio" hidden>
+                <p class="eyebrow">MIKROFONE & AUDIO</p>
+                <h2>Eingänge und Klang</h2>
+                <div id="audio-settings-fields" class="audio-settings-fields"></div>
+              </section>
+              <div class="settings-footer">
+                <p id="config-message" class="settings-message" role="status" aria-live="polite">Einstellungen werden in der ausgewählten UltraStar-Konfiguration gespeichert.</p>
+                <button id="save-button" class="button button-primary" type="submit">Einstellungen speichern</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-stats" class="view" aria-labelledby="stats-title" hidden>
+        <div class="view-heading simple-heading">
+          <button class="back-button" type="button" data-view-target="home"><span aria-hidden="true">←</span> Zurück</button>
+          <div class="view-heading-copy">
+            <p class="eyebrow">DEINE BIBLIOTHEK</p>
+            <h1 id="stats-title">Statistiken</h1>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card glass-surface"><span id="stats-songs" class="stat-value">0</span><span class="stat-label">Songs</span></article>
+          <article class="stat-card glass-surface"><span id="stats-artists" class="stat-value">0</span><span class="stat-label">Interpreten</span></article>
+          <article class="stat-card glass-surface"><span id="stats-genres" class="stat-value">0</span><span class="stat-label">Genres</span></article>
+        </div>
+        <p class="stats-note">Scanne deine Bibliothek im Song-Roulette, um die Übersicht zu aktualisieren.</p>
+      </section>
+
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
