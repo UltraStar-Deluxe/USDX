@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import mimetypes
 import os
 import re
@@ -35,8 +36,10 @@ VOLUME_DEFAULTS = {
     "BackgroundMusicVolume": 40,
     "PreviewVolume": 30,
 }
+DEFAULT_PREVIEW_VOLUME = 0.65
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 VIDEO_EXTENSIONS = (".avi", ".divx", ".m2v", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".ts", ".webm", ".wmv")
+AUDIO_EXTENSIONS = (".aac", ".aif", ".aiff", ".flac", ".m4a", ".mp3", ".oga", ".ogg", ".opus", ".wav")
 PROCESS_LOCK = threading.Lock()
 GAME_PROCESS: subprocess.Popen[bytes] | None = None
 GAME_STATUS: dict[str, object] | None = None
@@ -336,20 +339,39 @@ def add_song_directory(text: str, directory: Path) -> str:
 
 
 def configured_song_directory(sections: dict[str, dict[str, str]]) -> str | None:
+    directories = configured_song_directories(sections)
+    for directory in directories:
+        if directory["exists"]:
+            return str(directory["path"])
+    return str(directories[0]["path"]) if directories else None
+
+
+def configured_song_directories(sections: dict[str, dict[str, str]]) -> list[dict[str, object]]:
     configured = sections.get("directories", {})
-    entries: list[tuple[int, str]] = []
+    entries: list[tuple[int, dict[str, object]]] = []
     for key, value in configured.items():
         match = re.fullmatch(r"songdir(\d*)", key, re.IGNORECASE)
         if match:
             suffix = match.group(1)
-            entries.append((int(suffix) if suffix.isdigit() else 0, value))
-    for _, value in sorted(entries):
-        candidate = Path(os.path.expanduser(value))
-        if not candidate.is_absolute():
-            candidate = ROOT / candidate
-        if candidate.is_dir():
-            return str(candidate.resolve())
-    return entries[0][1] if entries else None
+            candidate = Path(os.path.expandvars(os.path.expanduser(value)))
+            if not candidate.is_absolute():
+                candidate = ROOT / candidate
+            try:
+                path = candidate.resolve()
+                exists = path.is_dir()
+            except (OSError, RuntimeError):
+                path = candidate
+                exists = False
+            entries.append((
+                int(suffix) if suffix.isdigit() else 0,
+                {
+                    "key": f"SongDir{suffix}",
+                    "value": value,
+                    "path": str(path),
+                    "exists": exists,
+                },
+            ))
+    return [entry for _, entry in sorted(entries, key=lambda item: item[0])]
 
 
 def parse_song_header(text: str) -> dict[str, str]:
@@ -361,6 +383,129 @@ def parse_song_header(text: str) -> dict[str, str]:
         if separator:
             tags[key.strip().upper()] = value.strip()
     return tags
+
+
+def preview_start_seconds(tags: dict[str, str], contents: str) -> float | None:
+    try:
+        explicit_start = float(tags.get("PREVIEWSTART", ""))
+    except ValueError:
+        explicit_start = 0.0
+    if math.isfinite(explicit_start) and explicit_start > 0:
+        return explicit_start
+
+    def time_from_beat(beat: int) -> float | None:
+        try:
+            bpm = float(tags.get("BPM", ""))
+            gap = float(tags.get("GAP", "0"))
+        except ValueError:
+            return None
+        if not math.isfinite(bpm) or bpm <= 0 or not math.isfinite(gap):
+            return None
+        seconds = gap / 1000 + beat * 60 / bpm
+        return max(0.0, seconds) if math.isfinite(seconds) else None
+
+    try:
+        medley_start_beat = int(tags.get("MEDLEYSTARTBEAT", ""))
+    except ValueError:
+        medley_start_beat = None
+    if medley_start_beat is not None:
+        start = time_from_beat(medley_start_beat)
+        if start is not None:
+            return start
+
+    if (
+        tags.get("RELATIVE", "").casefold() == "yes"
+        or tags.get("CALCMEDLEY", "").casefold() == "off"
+    ):
+        return None
+
+    note_lines = [line for line in contents.splitlines() if line and line[0] in ":F*RGP"]
+    if not note_lines or note_lines[0][0] == "P":
+        return None
+
+    lines: list[tuple[str, int | None]] = []
+    sentence = ""
+    first_beat: int | None = None
+    has_notes = False
+    for line in contents.splitlines():
+        if line.startswith("-"):
+            if has_notes:
+                lines.append((sentence, first_beat))
+            sentence = ""
+            first_beat = None
+            has_notes = False
+            continue
+        if not line or line[0] not in ":F*RG":
+            continue
+        match = re.match(r"^([:*FRG])\s+(-?\d+)\s+-?\d+\s+-?\d+(?:[ \t]+(.*))?$", line)
+        if not match:
+            continue
+        note_type, beat_text, lyric = match.groups()
+        beat = int(beat_text)
+        if first_beat is None:
+            first_beat = beat
+        has_notes = True
+        if note_type != "F":
+            sentence += lyric or ""
+    if has_notes:
+        lines.append((sentence, first_beat))
+
+    best_start = -1
+    best_length = 0
+    line_count = len(lines)
+    for start in range(line_count - 1):
+        for repeated_at in range(start + 1, line_count):
+            if lines[start][0] != lines[repeated_at][0]:
+                continue
+            max_length = min(line_count - 1 - repeated_at, repeated_at - start - 1)
+            end = 0
+            for offset in range(1, max_length + 1):
+                if lines[start + offset][0] == lines[repeated_at + offset][0]:
+                    end = offset
+                else:
+                    break
+            length = end + 1
+            if length > best_length:
+                best_start = start
+                best_length = length
+
+    if best_length <= 3 or best_start < 0:
+        return None
+    first_refrain_beat = lines[best_start][1]
+    return time_from_beat(first_refrain_beat) if first_refrain_beat is not None else None
+
+
+def read_preview_preferences(saved: dict[str, str]) -> dict[str, float | bool]:
+    try:
+        volume = float(saved.get("previewVolume", str(DEFAULT_PREVIEW_VOLUME)))
+    except ValueError as error:
+        raise LauncherError(500, "Stored preview volume is invalid.") from error
+    if not math.isfinite(volume) or not 0 <= volume <= 1:
+        raise LauncherError(500, "Stored preview volume is outside the supported range.")
+    muted = saved.get("previewMuted", "false").casefold()
+    if muted not in {"true", "false"}:
+        raise LauncherError(500, "Stored preview mute setting is invalid.")
+    return {"volume": volume, "muted": muted == "true"}
+
+
+def validate_preview_preferences(payload: object, current: dict[str, float | bool]) -> dict[str, float | bool]:
+    if payload is None:
+        return current
+    if not isinstance(payload, dict):
+        raise LauncherError(400, "Preview settings must be an object.")
+    volume = payload.get("volume", current["volume"])
+    if isinstance(volume, bool):
+        raise LauncherError(400, "Preview volume must be a number from 0 to 1.")
+    try:
+        numeric_volume = float(volume)
+    except (TypeError, ValueError) as error:
+        raise LauncherError(400, "Preview volume must be a number from 0 to 1.") from error
+    if not math.isfinite(numeric_volume) or not 0 <= numeric_volume <= 1:
+        raise LauncherError(400, "Preview volume must be a number from 0 to 1.")
+    muted = payload.get("muted", current["muted"])
+    if not isinstance(muted, bool):
+        raise LauncherError(400, "Preview mute setting must be true or false.")
+    return {"volume": numeric_volume, "muted": muted}
 
 
 def path_is_within(root: Path, candidate: Path) -> bool:
@@ -409,7 +554,26 @@ def find_song_video(song_dir: Path, video_tag: str) -> Path | None:
     return None
 
 
-def scan_songs(directory: Path) -> tuple[list[dict[str, str | None]], list[str]]:
+def find_song_audio(song_dir: Path, audio_tag: str) -> Path | None:
+    if not audio_tag:
+        return None
+    requested = Path(os.path.expanduser(audio_tag))
+    candidate = requested if requested.is_absolute() else song_dir / requested
+    try:
+        resolved = candidate.resolve(strict=True)
+        song_root = song_dir.resolve(strict=True)
+        if (
+            resolved.is_file()
+            and resolved.suffix.casefold() in AUDIO_EXTENSIONS
+            and path_is_within(song_root, resolved)
+        ):
+            return resolved
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return None
+
+
+def scan_songs(directory: Path) -> tuple[list[dict[str, str | float | None]], list[str]]:
     try:
         root = directory.resolve(strict=True)
     except OSError as error:
@@ -417,7 +581,7 @@ def scan_songs(directory: Path) -> tuple[list[dict[str, str | None]], list[str]]
     if not root.is_dir():
         raise LauncherError(400, "Song path is not a directory.")
 
-    songs: list[dict[str, str | None]] = []
+    songs: list[dict[str, str | float | None]] = []
     warnings: list[str] = []
     pending = [root]
     while pending:
@@ -453,6 +617,9 @@ def scan_songs(directory: Path) -> tuple[list[dict[str, str | None]], list[str]]
             cover_relative = cover.relative_to(root).as_posix() if cover else None
             video = find_song_video(txt_file.parent, tags.get("VIDEO", ""))
             video_relative = video.relative_to(root).as_posix() if video else None
+            audio_tag = tags.get("AUDIO", tags.get("MP3", ""))
+            audio = find_song_audio(txt_file.parent, audio_tag)
+            audio_relative = audio.relative_to(root).as_posix() if audio else None
             relative_file = txt_file.relative_to(root).as_posix()
             songs.append({
                 "file": relative_file,
@@ -461,8 +628,10 @@ def scan_songs(directory: Path) -> tuple[list[dict[str, str | None]], list[str]]
                 "genre": tags.get("GENRE"),
                 "year": tags.get("YEAR"),
                 "bpm": tags.get("BPM"),
+                "previewStart": preview_start_seconds(tags, contents),
                 "cover": cover_relative,
                 "video": video_relative,
+                "audio": audio_relative,
             })
             if len(songs) > MAX_SONGS:
                 raise LauncherError(413, f"Song library exceeds the {MAX_SONGS:,} file scan limit.")
@@ -501,12 +670,14 @@ def read_config(path: Path) -> tuple[str, dict[str, dict[str, str]]]:
 
 def get_state() -> dict[str, object]:
     saved = load_saved_state()
+    preview = read_preview_preferences(saved)
     config_file = resolve_user_path(saved.get("configFile", str(default_config_path())), "Config file")
     _, sections = read_config(config_file)
     config_song_dir = configured_song_directory(sections)
     song_directory = saved.get("songDirectory") or config_song_dir
     if not song_directory:
         song_directory = str(Path.home() / "Music" / "UltraStar Deluxe")
+    song_directory = str(resolve_user_path(song_directory, "Song directory"))
     players = ini_value(sections, "Game", "Players", "1")
     difficulty = ini_value(sections, "Game", "Difficulty", "Medium")
     fullscreen = ini_value(sections, "Graphics", "FullScreen", "Borderless")
@@ -516,12 +687,14 @@ def get_state() -> dict[str, object]:
         "settings": {
             "songDirectory": song_directory,
             "songDirectoryAvailable": Path(song_directory).is_dir(),
+            "songDirectories": configured_song_directories(sections),
             "configFile": str(config_file),
             "executablePath": saved.get("executablePath", str(default_executable_path())),
             "players": players if players in PLAYERS else "1",
             "difficulty": difficulty if difficulty in DIFFICULTIES else "Medium",
             "fullscreen": fullscreen if fullscreen in FULLSCREEN_MODES else "Borderless",
             "audio": read_audio_settings(sections),
+            "preview": preview,
         },
         "gameProcess": process_status,
     }
@@ -537,6 +710,7 @@ def atomic_write(path: Path, contents: str) -> None:
 def save_settings(payload: object) -> dict[str, object]:
     if not isinstance(payload, dict):
         raise LauncherError(400, "Settings payload must be a JSON object.")
+    preview = validate_preview_preferences(payload.get("preview"), read_preview_preferences(load_saved_state()))
 
     song_directory = resolve_user_path(payload.get("songDirectory"), "Song directory")
     if not song_directory.is_dir():
@@ -568,6 +742,8 @@ def save_settings(payload: object) -> dict[str, object]:
             "songDirectory": str(song_directory),
             "configFile": str(config_file),
             "executablePath": executable_path,
+            "previewVolume": str(preview["volume"]),
+            "previewMuted": str(preview["muted"]).lower(),
         }, ensure_ascii=False, indent=2) + "\n")
     except OSError as error:
         raise LauncherError(500, f"Could not save settings: {error}") from error
@@ -698,6 +874,9 @@ class Handler(BaseHTTPRequestHandler):
             if request.path == "/api/video":
                 self._send_video(parse_qs(request.query).get("path", [""])[0])
                 return
+            if request.path == "/api/audio":
+                self._send_audio(parse_qs(request.query).get("path", [""])[0])
+                return
             static_files = {
                 "/": "index.html",
                 "/index.html": "index.html",
@@ -790,47 +969,63 @@ class Handler(BaseHTTPRequestHandler):
             raise LauncherError(404, "Video file not found inside the song directory.") from error
         if not video.is_file() or video.suffix.casefold() not in VIDEO_EXTENSIONS:
             raise LauncherError(404, "Video file not found.")
+        self._send_range_file(video)
 
-        size = video.stat().st_size
+    def _send_audio(self, relative_path: str) -> None:
+        if not relative_path:
+            raise LauncherError(400, "Audio path is required.")
+        state = get_state()
+        settings = state["settings"]
+        assert isinstance(settings, dict)
+        root = self._media_root(settings)
+        requested = Path(unquote(relative_path))
+        if requested.is_absolute():
+            raise LauncherError(400, "Audio path must be relative to the song directory.")
+        try:
+            audio = (root / requested).resolve(strict=True)
+            audio.relative_to(root)
+        except (OSError, ValueError) as error:
+            raise LauncherError(404, "Audio file not found inside the song directory.") from error
+        if not audio.is_file() or audio.suffix.casefold() not in AUDIO_EXTENSIONS:
+            raise LauncherError(404, "Audio file not found.")
+        self._send_range_file(audio)
+
+    def _send_range_file(self, media_file: Path) -> None:
+        size = media_file.stat().st_size
         start = 0
         end = size - 1
         status = 200
         range_header = self.headers.get("Range")
         if range_header:
             if len(range_header) > 128:
-                self.send_response(416)
-                self.send_header("Content-Range", f"bytes */{size}")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                self._send_range_not_satisfiable(size)
                 return
             match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
             if not match or not any(match.groups()):
-                self.send_response(416)
-                self.send_header("Content-Range", f"bytes */{size}")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                self._send_range_not_satisfiable(size)
                 return
             first, last = match.groups()
-            if first:
-                start = int(first)
-                end = int(last) if last else end
-            else:
-                suffix_length = int(last)
-                if suffix_length == 0:
-                    start = size
+            try:
+                if first:
+                    start = int(first)
+                    end = int(last) if last else end
                 else:
-                    start = max(size - suffix_length, 0)
+                    suffix_length = int(last)
+                    if suffix_length == 0:
+                        start = size
+                    else:
+                        start = max(size - suffix_length, 0)
+            except ValueError:
+                self._send_range_not_satisfiable(size)
+                return
             if start >= size or end < start:
-                self.send_response(416)
-                self.send_header("Content-Range", f"bytes */{size}")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                self._send_range_not_satisfiable(size)
                 return
             end = min(end, size - 1)
             status = 206
 
         length = max(end - start + 1, 0)
-        content_type = mimetypes.guess_type(str(video))[0] or "application/octet-stream"
+        content_type = mimetypes.guess_type(str(media_file))[0] or "application/octet-stream"
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(length))
@@ -842,7 +1037,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
         try:
-            with video.open("rb") as stream:
+            with media_file.open("rb") as stream:
                 stream.seek(start)
                 remaining = length
                 while remaining:
@@ -853,6 +1048,14 @@ class Handler(BaseHTTPRequestHandler):
                     remaining -= len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             return
+
+    def _send_range_not_satisfiable(self, size: int) -> None:
+        self.send_response(416)
+        self.send_header("Content-Range", f"bytes */{size}")
+        self.send_header("Content-Length", "0")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Connection", "close")
+        self.end_headers()
 
     @staticmethod
     def _media_root(settings: dict[str, object]) -> Path:

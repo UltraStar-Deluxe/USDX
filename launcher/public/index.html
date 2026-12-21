@@ -53,6 +53,19 @@
               <button class="layout-toggle-button is-selected" type="button" data-layout="roulette" aria-pressed="true">Roulette</button>
               <button class="layout-toggle-button" type="button" data-layout="grid" aria-pressed="false">Kacheln</button>
             </div>
+            <label class="tool-select">
+              <span>Sortierung</span>
+              <select id="sort-mode" aria-label="Songs sortieren">
+                <option value="title-asc">Titel A–Z</option>
+                <option value="title-desc">Titel Z–A</option>
+                <option value="artist">Künstler</option>
+                <option value="year">Jahr</option>
+              </select>
+            </label>
+            <label class="tool-select directory-select">
+              <span>Songordner</span>
+              <select id="song-directory-select" aria-label="Songordner auswählen"></select>
+            </label>
             <label class="search-box glass-surface">
               <span aria-hidden="true">⌕</span>
               <input id="search" type="search" placeholder="Titel, Interpret, Genre" aria-label="Songs suchen">
@@ -61,19 +74,38 @@
           </div>
         </div>
 
-        <div id="roulette-wrap" class="roulette-wrap">
-          <button id="previous-button" class="roulette-arrow" type="button" aria-label="Vorheriger Song">‹</button>
-          <div id="roulette" class="roulette" aria-live="polite"></div>
-          <button id="next-button" class="roulette-arrow" type="button" aria-label="Nächster Song">›</button>
+        <div id="normal-content" class="normal-content">
+          <div id="roulette-year-indicator" class="roulette-year-indicator" aria-live="polite" hidden>
+            <span class="year-indicator-mark" aria-hidden="true"></span>
+            <span class="eyebrow">JAHRESGRUPPE</span>
+            <strong id="roulette-year-label"></strong>
+            <span id="roulette-year-count" class="year-group-count"></span>
+          </div>
+          <div id="roulette-wrap" class="roulette-wrap">
+            <button id="previous-button" class="roulette-arrow" type="button" aria-label="Vorheriger Song">‹</button>
+            <div id="roulette" class="roulette" aria-live="polite"></div>
+            <button id="next-button" class="roulette-arrow" type="button" aria-label="Nächster Song">›</button>
+          </div>
+          <aside id="grid-preview" class="grid-preview glass-surface" aria-label="Ausgewählter Song" aria-live="polite" hidden>
+            <div id="grid-preview-media" class="grid-preview-media">
+              <div id="grid-preview-cover" class="grid-preview-cover"></div>
+            </div>
+            <div id="grid-preview-details" class="grid-preview-details">
+              <p class="eyebrow">AUSGEWÄHLT</p>
+            </div>
+          </aside>
         </div>
 
-        <section class="active-song" aria-live="polite" aria-label="Ausgewählter Song">
-          <div class="active-song-copy">
+        <section id="active-song" class="active-song" aria-live="polite" aria-label="Ausgewählter Song">
+          <div id="active-song-copy" class="active-song-copy">
             <h2 id="selected-title">Noch kein Song gewählt</h2>
             <p id="selected-artist" class="muted">Scanne deinen Songordner oder passe ihn in den Einstellungen an.</p>
             <p id="selected-meta" class="song-meta"></p>
+            <p id="preview-status" class="preview-status" role="status" aria-live="polite" hidden></p>
           </div>
         </section>
+        <video id="preview-video" class="tile-preview-video" playsinline preload="none" aria-hidden="true" hidden></video>
+        <audio id="preview-audio" preload="none" aria-hidden="true" hidden></audio>
         <div class="normal-actionbar glass-surface" aria-label="Songaktionen">
           <button id="normal-menu-button" class="actionbar-menu" type="button" data-view-target="home"><span aria-hidden="true">☰</span> Menü</button>
           <p id="library-message" class="message" role="status" aria-live="polite">Songordner in den Einstellungen auswählen.</p>
@@ -91,14 +123,31 @@
         </div>
         <div class="mode-panel glass-surface">
           <div class="party-orbit" aria-hidden="true"><span>♫</span><i></i><i></i><i></i></div>
-          <p class="eyebrow">DAS MIKRO GEHT HERUM</p>
-          <h2>Alle Stimmen sind willkommen.</h2>
-          <p class="muted">Stelle die Spielerzahl in den Einstellungen ein und öffne dann UltraStar Deluxe für eure nächste Runde.</p>
+          <p class="eyebrow">PARTY-PRESETS</p>
+          <h2>Wählt eure Runde.</h2>
+          <p class="muted">Ein Preset speichert Spielerzahl und Schwierigkeit und startet UltraStar Deluxe.</p>
           <p id="party-player-summary" class="party-player-summary">Spielerzahl aus den Einstellungen</p>
+          <div class="party-presets" aria-label="Party-Modi">
+            <button class="party-preset" type="button" data-party-preset="duo" data-players="2" data-difficulty="Easy">
+              <span class="party-preset-count">02</span>
+              <span class="party-preset-copy"><strong>Duo-Warm-up</strong><small>2 Spieler · Einfach</small></span>
+              <span class="party-preset-start">Starten →</span>
+            </button>
+            <button class="party-preset" type="button" data-party-preset="classic" data-players="4" data-difficulty="Medium">
+              <span class="party-preset-count">04</span>
+              <span class="party-preset-copy"><strong>Classic Party</strong><small>4 Spieler · Mittel</small></span>
+              <span class="party-preset-start">Starten →</span>
+            </button>
+            <button class="party-preset" type="button" data-party-preset="tournament" data-players="6" data-difficulty="Hard">
+              <span class="party-preset-count">06</span>
+              <span class="party-preset-copy"><strong>Turnierabend</strong><small>6 Spieler · Schwer</small></span>
+              <span class="party-preset-start">Starten →</span>
+            </button>
+          </div>
+          <p class="party-hook-note">USDX bietet keinen CLI-Schalter für den Party-Direkteinstieg: Das Binary öffnet zunächst sein Hauptmenü. Für einen direkten Sprung in Party-Modi wäre ein nativer Hook im Spiel nötig.</p>
           <p id="party-message" class="message" role="status" aria-live="polite"></p>
           <div class="mode-actions">
             <button class="button button-muted" type="button" data-view-target="settings">Spielerzahl wählen</button>
-            <button id="party-launch-button" class="button button-primary" type="button">Party starten <span aria-hidden="true">→</span></button>
           </div>
         </div>
       </section>
@@ -175,6 +224,19 @@
                 <p class="eyebrow">MIKROFONE & AUDIO</p>
                 <h2>Eingänge und Klang</h2>
                 <div id="audio-settings-fields" class="audio-settings-fields"></div>
+                <section class="preview-preferences" aria-labelledby="preview-settings-title">
+                  <p class="eyebrow">LAUNCHER</p>
+                  <h3 id="preview-settings-title">Song-Vorschau</h3>
+                  <p class="settings-hint">Wiedergabe startet automatisch am erkannten Refrain. Diese Werte betreffen nur die Launcher-Vorschau.</p>
+                  <label class="field preview-mute-field">
+                    <span>Vorschau stummschalten</span>
+                    <input id="preview-mute" type="checkbox">
+                  </label>
+                  <label class="field preview-volume">
+                    <span>Lautstärke <output id="preview-volume-value" for="preview-volume">65%</output></span>
+                    <input id="preview-volume" type="range" min="0" max="1" step="0.05" value="0.65">
+                  </label>
+                </section>
               </section>
               <div class="settings-footer">
                 <p id="config-message" class="settings-message" role="status" aria-live="polite">Einstellungen werden in der ausgewählten UltraStar-Konfiguration gespeichert.</p>
