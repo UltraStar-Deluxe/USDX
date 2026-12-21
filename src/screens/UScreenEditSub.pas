@@ -150,6 +150,8 @@ type
       P1EditMode:              boolean;
       P2EditMode:              boolean;
       BPMEditMode:             boolean;
+      StartEditMode:           boolean;
+      EndEditMode:             boolean;
       PianoEditMode:           boolean;
 
       PianoKeysLow: TPianoKeyArray;
@@ -445,6 +447,8 @@ type
       function  ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
       function  ParseInputEditText(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
       function  ParseInputEditBPM(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+      function  ParseInputEditStart(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+      function  ParseInputEditEnd(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
       function  ParseInputEditPiano(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
       procedure ApplyTone(NewTone: Integer);
       function  ParseMouse(MouseButton: Integer; BtnDown: boolean; X, Y: Integer): boolean; override;
@@ -566,6 +570,14 @@ begin
   else if BPMEditMode then
   begin
     Result := ParseInputEditBPM(PressedKey, CharCode, PressedDown)
+  end
+  else if StartEditMode then
+  begin
+    Result := ParseInputEditStart(PressedKey, CharCode, PressedDown)
+  end
+  else if EndEditMode then
+  begin
+    Result := ParseInputEditEnd(PressedKey, CharCode, PressedDown)
   end
   else
   begin
@@ -1802,9 +1814,29 @@ begin
       StartTextInput;
     end;
 
+    if Interaction = StartTagSlideId then
+    begin
+      BackupEditText := ifthen(CurrentSong.Start <> 0.0, FloatToStr(CurrentSong.Start), '');
+      CurrentEditText := BackupEditText;
+      editLengthText := LengthUTF8(CurrentEditText);
+      CurrentSlideId := StartTagSlideId;
+      TextPosition := editLengthText;
+      StartEditMode := true;
+      StartTextInput;
+    end;
+
+    if Interaction = EndTagSlideId then
+    begin
+      BackupEditText := ifthen(CurrentSong.Finish > 0, IntToStr(CurrentSong.Finish), '');
+      CurrentEditText := BackupEditText;
+      editLengthText := LengthUTF8(CurrentEditText);
+      CurrentSlideId := EndTagSlideId;
+      TextPosition := editLengthText;
+      EndEditMode := true;
+      StartTextInput;
+    end;
+
     // Interaction = 13 // GAPSlideId
-    // Interaction = 14 // StartTagSlideId
-    // Interaction = 15 // EndTagSlideId
     // Interaction = 16 // PreviewSlideId
     // Interaction = 17 // RelativeSlideId
 
@@ -2773,6 +2805,168 @@ begin
   end; //if (PressedDown)
 end;
 
+function TScreenEditSub.ParseInputEditStart(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+var
+  NewText: UTF8String;
+  NewStart: Real;
+  IsValid: Boolean;
+begin
+  Result := true;
+  if not PressedDown then
+    Exit;
+
+  if (CharCode in [48..57]) or
+     ((CharCode = 46) and (Pos('.', CurrentEditText) = 0)) then
+  begin
+    CurrentEditText :=
+      UTF8Copy(CurrentEditText, 1, TextPosition) + UCS4ToUTF8String(CharCode) +
+      UTF8Copy(CurrentEditText, TextPosition + 1, LengthUTF8(CurrentEditText));
+    Inc(editLengthText);
+    Inc(TextPosition);
+    Exit;
+  end;
+
+  case PressedKey of
+    SDLK_ESCAPE:
+      begin
+        StartEditMode := false;
+        StopTextInput;
+        editLengthText := 0;
+        TextPosition := -1;
+        CurrentSlideId := -1;
+      end;
+    SDLK_RETURN, SDLK_F5:
+      begin
+        NewText := UTF8Copy(CurrentEditText, 1, TextPosition) +
+          UTF8Copy(CurrentEditText, TextPosition + 1, LengthUTF8(CurrentEditText) - TextPosition);
+        NewStart := 0;
+
+        IsValid := (NewText = '') or TryStrToFloat(NewText, NewStart);
+        if IsValid and (NewText <> '') and (NewStart >= 0) then
+        begin
+          if NewStart <> CurrentSong.Start then
+            CopyToUndo;
+          CurrentSong.Start := NewStart;
+        end
+        else if NewText = '' then
+        begin
+          if CurrentSong.Start <> 0 then
+            CopyToUndo;
+          CurrentSong.Start := 0;
+        end;
+
+        StartEditMode := false;
+        StopTextInput;
+        editLengthText := 0;
+        TextPosition := -1;
+        CurrentSlideId := -1;
+      end;
+    SDLK_BACKSPACE:
+      begin
+        if TextPosition > 0 then
+        begin
+          UTF8Delete(CurrentEditText, TextPosition, 1);
+          Dec(TextPosition);
+          Dec(editLengthText);
+        end;
+      end;
+    SDLK_DELETE:
+      begin
+        if (TextPosition >= 0) and (TextPosition < editLengthText) then
+        begin
+          UTF8Delete(CurrentEditText, TextPosition + 1, 1);
+          Dec(editLengthText);
+        end;
+      end;
+    SDLK_RIGHT:
+      if (TextPosition >= 0) and (TextPosition < editLengthText) then
+        Inc(TextPosition);
+    SDLK_LEFT:
+      if TextPosition > 0 then
+        Dec(TextPosition);
+  end;
+end;
+
+function TScreenEditSub.ParseInputEditEnd(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
+var
+  NewText: UTF8String;
+  NewFinish: Integer;
+  IsValid: Boolean;
+begin
+  Result := true;
+  if not PressedDown then
+    Exit;
+
+  if CharCode in [48..57] then
+  begin
+    CurrentEditText :=
+      UTF8Copy(CurrentEditText, 1, TextPosition) + UCS4ToUTF8String(CharCode) +
+      UTF8Copy(CurrentEditText, TextPosition + 1, LengthUTF8(CurrentEditText));
+    Inc(editLengthText);
+    Inc(TextPosition);
+    Exit;
+  end;
+
+  case PressedKey of
+    SDLK_ESCAPE:
+      begin
+        EndEditMode := false;
+        StopTextInput;
+        editLengthText := 0;
+        TextPosition := -1;
+        CurrentSlideId := -1;
+      end;
+    SDLK_RETURN, SDLK_F5:
+      begin
+        NewText := UTF8Copy(CurrentEditText, 1, TextPosition) +
+          UTF8Copy(CurrentEditText, TextPosition + 1, LengthUTF8(CurrentEditText) - TextPosition);
+        NewFinish := 0;
+        IsValid := (NewText = '') or TryStrToInt(NewText, NewFinish);
+        if IsValid and (NewText <> '') and (NewFinish >= 0) then
+        begin
+          if NewFinish <> CurrentSong.Finish then
+            CopyToUndo;
+          CurrentSong.Finish := NewFinish;
+        end
+        else if NewText = '' then
+        begin
+          if CurrentSong.Finish <> 0 then
+            CopyToUndo;
+          CurrentSong.Finish := 0;
+        end;
+
+        EndEditMode := false;
+        StopTextInput;
+        editLengthText := 0;
+        TextPosition := -1;
+        CurrentSlideId := -1;
+      end;
+    SDLK_BACKSPACE:
+      begin
+        if TextPosition > 0 then
+        begin
+          UTF8Delete(CurrentEditText, TextPosition, 1);
+          Dec(TextPosition);
+          Dec(editLengthText);
+        end;
+      end;
+    SDLK_DELETE:
+      begin
+        if (TextPosition >= 0) and (TextPosition < editLengthText) then
+        begin
+          UTF8Delete(CurrentEditText, TextPosition + 1, 1);
+          Dec(editLengthText);
+        end;
+      end;
+    SDLK_RIGHT:
+      if (TextPosition >= 0) and (TextPosition < editLengthText) then
+        Inc(TextPosition);
+    SDLK_LEFT:
+      if TextPosition > 0 then
+        Dec(TextPosition);
+  end;
+end;
+
 procedure TScreenEditSub.ApplyTone(NewTone: Integer);
 begin
   {$IFDEF UseMIDIPort}
@@ -2919,6 +3113,8 @@ begin
       P1EditMode := false;
       P2EditMode := false;
       BPMEditMode := false;
+      StartEditMode := false;
+      EndEditMode := false;
 
       BackupEditText := CurrentSong.Tracks[CurrentTrack].Lines[CurrentSong.Tracks[CurrentTrack].CurrentLine].Notes[CurrentNote[CurrentTrack]].Text;
       CurrentEditText := BackupEditText;
@@ -5825,6 +6021,8 @@ begin
   P1EditMode := false;
   P2EditMode := false;
   BPMEditMode := false;
+  StartEditMode := false;
+  EndEditMode := false;
   StopTextInput;
 
   editLengthText := 0;
@@ -6109,7 +6307,9 @@ begin
      CreatorEditMode or
      P1EditMode or
      P2EditMode or
-     BPMEditMode then
+     BPMEditMode or
+     StartEditMode or
+     EndEditMode then
   begin
     if TextPosition >= 0 then
     SelectsS[CurrentSlideId].TextOpt[0].Text :=
