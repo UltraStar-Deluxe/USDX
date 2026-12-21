@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>USDX ModernColor Sprite Generator (4x HiRes)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: rgba(148, 163, 184, 0.25);
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+      --gold: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #111c33, var(--bg) 60%);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    input[type="color"] { width: 100%; height: 36px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+    input[type="range"] { width: 100%; }
+    select {
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(168, 85, 247, 0.2));
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--cyan); }
+    .stage {
+      position: relative;
+      height: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(125deg, rgba(34, 211, 238, 0.14), transparent 45%),
+        linear-gradient(310deg, rgba(168, 85, 247, 0.18), rgba(15, 23, 42, 0.95) 65%);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .score-pill {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(8px);
+      font-weight: 700;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 999px; display: inline-block; margin-right: 8px; }
+    .notes-demo { display: flex; flex-direction: column; gap: 10px; }
+    .note-row { display: flex; gap: 10px; align-items: center; }
+    .lyric-box {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 12px 18px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .lyric-box span.hi { color: var(--cyan); }
+    .time-row { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card canvas {
+      width: 100%;
+      height: 44px;
+      object-fit: contain;
+      background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px;
+      border-radius: 8px;
+    }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .meta { display: flex; flex-direction: column; overflow: hidden; }
+    .fname { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dims { font-size: 11px; color: var(--muted); }
+    .dl { padding: 5px 9px; font-size: 12px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>USDX ModernColor – 4x HiRes Sprite Generator</h1>
+      <p class="sub">Mit Glass-Highlight, wählbarer Auflösung (1x / 2x / 4x) und direktem PNG-Export für <code>themes\ModernColor</code>.</p>
+    </div>
+
+    <div class="controls">
+      <label>Cyan (Plain Notes / Akzent) <input id="cCyan" type="color" value="#22d3ee" /></label>
+      <label>Violett (Sung Notes / Glow) <input id="cViolet" type="color" value="#a855f7" /></label>
+      <label>Gold (SingBar / Bonus) <input id="cGold" type="color" value="#fbbf24" /></label>
+      <label>Glass-Deckkraft <input id="alpha" type="range" min="0.35" max="0.98" step="0.01" value="0.82" /></label>
+      <label>Highlight-Stärke <input id="gloss" type="range" min="0" max="0.4" step="0.02" value="0.16" /></label>
+      <label>Eckenradius (px) <input id="radius" type="range" min="2" max="18" step="1" value="10" /></label>
+      <label>Export-Skalierung
+        <select id="scale">
+          <option value="1">1x (Standard)</option>
+          <option value="2">2x (Full-HD / Retina)</option>
+          <option value="4" selected>4x (4K HiRes)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="dlAll">Alle Sprites als PNG herunterladen</button>
+      <span class="sub">Tipp: Wenn USDX 4x-PNGs zu groß darstellt, einfach auf <code>2x</code> oder <code>1x</code> umstellen und neu laden.</span>
+    </div>
+
+    <div class="stage">
+      <div class="scores">
+        <div class="score-pill"><span><i class="dot" style="background:var(--cyan)"></i>P1</span><span>00000</span></div>
+        <div class="score-pill"><span><i class="dot" style="background:var(--gold)"></i>P2</span><span>00000</span></div>
+        <div class="score-pill"><span><i class="dot" style="background:var(--violet)"></i>P3</span><span>00000</span></div>
+        <div class="score-pill"><span><i class="dot" style="background:#34d399"></i>P4</span><span>00000</span></div>
+      </div>
+
+      <div class="notes-demo">
+        <div class="note-row" id="previewPlain"></div>
+        <div class="note-row" id="previewSung"></div>
+      </div>
+
+      <div>
+        <div class="lyric-box"><span class="hi">Hast Du etwas Zeit für</span> mich — Singe ich ein Lied für Dich</div>
+        <div class="time-row" style="margin-top:8px;">
+          <span>TIME</span>
+          <canvas id="previewTime" width="820" height="18" style="flex:1;border-radius:8px;"></canvas>
+          <span>-03:48</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" id="cards"></div>
+  </div>
+
+  <script>
+    const SPRITES = [
+      { name: "[sing]notesPlainLeft.png",  w: 64,  h: 28, kind: "pill",  role: "cyan" },
+      { name: "[sing]notesPlainMid.png",   w: 64,  h: 28, kind: "pill",  role: "cyan" },
+      { name: "[sing]notesPlainRight.png", w: 64,  h: 28, kind: "pill",  role: "cyan" },
+      { name: "[sing]notesLeft.png",       w: 64,  h: 28, kind: "pill",  role: "violet" },
+      { name: "[sing]notesMid.png",        w: 64,  h: 28, kind: "pill",  role: "violet" },
+      { name: "[sing]notesRight.png",      w: 64,  h: 28, kind: "pill",  role: "violet" },
+      { name: "[sing]singBarBack.png",     w: 256, h: 36, kind: "glass", role: "edge" },
+      { name: "[sing]singBarBar.png",      w: 256, h: 36, kind: "grad",  role: "goldCyan" },
+      { name: "[sing]textBar.png",         w: 512, h: 64, kind: "glass", role: "cyan" },
+      { name: "[special]bar1.png",         w: 256, h: 24, kind: "glass", role: "cyan" },
+      { name: "[special]bar2.png",         w: 256, h: 24, kind: "glass", role: "violet" }
+    ];
+
+    const hexToRgba = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawHiResSprite(canvas, spec, cfg, scaleOverride) {
+      const scale = scaleOverride || cfg.scale;
+      canvas.width = spec.w * scale;
+      canvas.height = spec.h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, spec.w, spec.h);
+
+      const pad = 1.5;
+      const w = spec.w - pad * 2;
+      const h = spec.h - pad * 2;
+
+      const grad = ctx.createLinearGradient(0, 0, spec.w, spec.h);
+      if (spec.kind === "glass") {
+        grad.addColorStop(0, `rgba(15, 23, 42, ${cfg.alpha})`);
+        grad.addColorStop(1, `rgba(30, 41, 59, ${cfg.alpha})`);
+      } else if (spec.kind === "grad") {
+        grad.addColorStop(0, hexToRgba(cfg.cyan, cfg.alpha));
+        grad.addColorStop(0.55, hexToRgba(cfg.violet, cfg.alpha));
+        grad.addColorStop(1, hexToRgba(cfg.gold, 0.96));
+      } else {
+        const base = spec.role === "cyan" ? cfg.cyan : cfg.violet;
+        grad.addColorStop(0, hexToRgba(base, 0.96));
+        grad.addColorStop(1, `rgba(15, 23, 42, ${Math.min(0.96, cfg.alpha)})`);
+      }
+
+      roundRect(ctx, pad, pad, w, h, cfg.radius);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Subtiler oberer Glass-Highlight
+      if (cfg.gloss > 0) {
+        ctx.save();
+        roundRect(ctx, pad, pad, w, h, cfg.radius);
+        ctx.clip();
+        const hg = ctx.createLinearGradient(0, pad, 0, pad + h * 0.55);
+        hg.addColorStop(0, `rgba(255, 255, 255, ${cfg.gloss})`);
+        hg.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = hg;
+        ctx.fillRect(pad, pad, w, h * 0.55);
+        ctx.restore();
+      }
+
+      // Rahmen
+      ctx.lineWidth = 1.5;
+      if (spec.kind === "glass") {
+        ctx.strokeStyle = spec.role === "violet" ? hexToRgba(cfg.violet, 0.85)
+                        : spec.role === "cyan"   ? hexToRgba(cfg.cyan, 0.85)
+                        : "rgba(148, 163, 184, 0.55)";
+      } else {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
+      }
+      roundRect(ctx, pad, pad, w, h, cfg.radius);
+      ctx.stroke();
+    }
+
+    const cardsEl = document.getElementById("cards");
+    const items = SPRITES.map(spec => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const canvas = document.createElement("canvas");
+      const foot = document.createElement("div");
+      foot.className = "card-foot";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const fname = document.createElement("span");
+      fname.className = "fname";
+      fname.textContent = spec.name;
+      const dims = document.createElement("span");
+      dims.className = "dims";
+      meta.append(fname, dims);
+      const btn = document.createElement("button");
+      btn.className = "dl";
+      btn.textContent = "PNG";
+      btn.onclick = () => {
+        const a = document.createElement("a");
+        a.download = spec.name;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      };
+      foot.append(meta, btn);
+      card.append(canvas, foot);
+      cardsEl.append(card);
+      return { spec, canvas, dims };
+    });
+
+    function renderAll() {
+      const cfg = {
+        cyan: document.getElementById("cCyan").value,
+        violet: document.getElementById("cViolet").value,
+        gold: document.getElementById("cGold").value,
+        alpha: parseFloat(document.getElementById("alpha").value),
+        gloss: parseFloat(document.getElementById("gloss").value),
+        radius: parseInt(document.getElementById("radius").value, 10),
+        scale: parseInt(document.getElementById("scale").value, 10)
+      };
+      document.documentElement.style.setProperty("--cyan", cfg.cyan);
+      document.documentElement.style.setProperty("--violet", cfg.violet);
+      document.documentElement.style.setProperty("--gold", cfg.gold);
+
+      items.forEach(({ spec, canvas, dims }) => {
+        drawHiResSprite(canvas, spec, cfg);
+        dims.textContent = `${spec.w * cfg.scale}×${spec.h * cfg.scale} px (${cfg.scale}x)`;
+      });
+
+      const buildRow = (targetId, names, widths) => {
+        const el = document.getElementById(targetId);
+        el.innerHTML = "";
+        names.forEach((n, i) => {
+          const found = items.find(x => x.spec.name === n);
+          const c = document.createElement("canvas");
+          c.style.width = widths[i] + "px";
+          c.style.height = "28px";
+          drawHiResSprite(c, { ...found.spec, w: widths[i], h: 28 }, cfg, 2);
+          el.append(c);
+        });
+      };
+      buildRow("previewPlain", ["[sing]notesPlainLeft.png", "[sing]notesPlainMid.png", "[sing]notesPlainRight.png"], [64, 180, 64]);
+      buildRow("previewSung",  ["[sing]notesLeft.png", "[sing]notesMid.png", "[sing]notesRight.png"], [64, 240, 64]);
+
+      const tCanvas = document.getElementById("previewTime");
+      const tCtx = tCanvas.getContext("2d");
+      tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+      roundRect(tCtx, 0, 0, tCanvas.width, tCanvas.height, 9);
+      tCtx.fillStyle = `rgba(15, 23, 42, ${cfg.alpha})`;
+      tCtx.fill();
+      const tg = tCtx.createLinearGradient(0, 0, tCanvas.width, 0);
+      tg.addColorStop(0, cfg.cyan);
+      tg.addColorStop(0.6, cfg.violet);
+      tg.addColorStop(1, cfg.gold);
+      roundRect(tCtx, 2, 2, tCanvas.width * 0.42, tCanvas.height - 4, 7);
+      tCtx.fillStyle = tg;
+      tCtx.fill();
+    }
+
+    ["cCyan", "cViolet", "cGold", "alpha", "gloss", "radius", "scale"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderAll);
+    });
+
+    document.getElementById("dlAll").addEventListener("click", () => {
+      items.forEach(({ spec, canvas }, idx) => {
+        setTimeout(() => {
+          const a = document.createElement("a");
+          a.download = spec.name;
+          a.href = canvas.toDataURL("image/png");
+          a.click();
+        }, idx * 140);
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

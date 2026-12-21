@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>USDX Overlay</title>
+  <style>
+    :root { --cyan:#22d3ee; --violet:#a855f7; --gold:#fbbf24; --glass:rgba(10,16,30,.72); --glass-strong:rgba(9,14,27,.88); --border:rgba(148,163,184,.28); --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:transparent; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--text); user-select:none; }
+    body.demo-bg { background:radial-gradient(circle at 20% 20%,rgba(34,211,238,.25),transparent 45%),radial-gradient(circle at 80% 70%,rgba(168,85,247,.28),transparent 50%),linear-gradient(135deg,#1e293b,#090d16); }
+    .overlay { position:relative; width:100%; height:100%; pointer-events:none; }
+    .scores { position:absolute; top:18px; left:24px; right:24px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .score-pill { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:14px; background:var(--glass); border:1px solid var(--border); backdrop-filter:blur(12px); }
+    .points { font-variant-numeric:tabular-nums; font-size:20px; font-weight:800; }
+    .time-wrap { position:absolute; left:24px; right:24px; bottom:18px; display:flex; align-items:center; gap:14px; padding:10px 16px; border-radius:14px; background:var(--glass); border:1px solid var(--border); backdrop-filter:blur(12px); }
+    .time-track { position:relative; flex:1; height:10px; border-radius:999px; background:rgba(15,23,42,.85); overflow:hidden; }
+    .time-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--cyan),var(--violet),var(--gold)); }
+    .pause-backdrop { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,.52); backdrop-filter:blur(6px); pointer-events:auto; }
+    .pause-backdrop.is-open { display:flex; }
+    .pause-card { width:min(420px,90vw); padding:26px; border-radius:20px; background:var(--glass-strong); border:1px solid rgba(34,211,238,.35); display:grid; gap:12px; text-align:center; }
+    button.action { padding:12px 16px; border-radius:12px; border:1px solid var(--border); background:rgba(30,41,59,.72); color:var(--text); font-size:15px; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="overlay">
+    <header class="scores">
+      <div class="score-pill"><span>P1</span><span class="points" id="score-0">00000</span></div>
+      <div class="score-pill"><span>P2</span><span class="points" id="score-1">00000</span></div>
+      <div class="score-pill"><span>P3</span><span class="points" id="score-2">00000</span></div>
+      <div class="score-pill"><span>P4</span><span class="points" id="score-3">00000</span></div>
+    </header>
+    <footer class="time-wrap">
+      <span style="color:var(--cyan);font-weight:800;font-size:12px">TIME</span>
+      <div class="time-track"><div class="time-fill" id="timeFill"></div></div>
+      <span id="timeRemaining">-03:48</span>
+    </footer>
+    <section class="pause-backdrop" id="pauseBackdrop">
+      <div class="pause-card">
+        <h2 style="margin:0">PAUSIERT</h2>
+        <div id="pauseSong" style="color:var(--muted);font-size:13px">Aktiver Song</div>
+        <button class="action" id="btnResume">Weitersingen</button>
+        <button class="action" id="btnRestart">Song neu starten</button>
+        <button class="action" id="btnExit">Zur Songauswahl</button>
+      </div>
+    </section>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).get("demo") === "1") document.body.classList.add("demo-bg");
+    const pauseBackdrop = document.getElementById("pauseBackdrop"), timeFill = document.getElementById("timeFill"), timeRemaining = document.getElementById("timeRemaining");
+    const fmt = s => { const x=Math.max(0,Math.floor(s)); return `-${String(Math.floor(x/60)).padStart(2,"0")}:${String(x%60).padStart(2,"0")}`; };
+    const setPaused = p => { pauseBackdrop.classList.toggle("is-open",Boolean(p)); window.__TAURI__?.event?.emit?.("overlay:pause-state",{paused:Boolean(p)}); };
+    window.usdxOverlay = {
+      setScores(a=[]){ for(let i=0;i<4;i++) document.getElementById(`score-${i}`).textContent=String(Math.max(0,Number(a[i]??0))).padStart(5,"0"); },
+      setTime(e,t){ const tot=Math.max(1,Number(t)||1), el=Math.min(tot,Math.max(0,Number(e)||0)); timeFill.style.width=`${(el/tot)*100}%`; timeRemaining.textContent=fmt(tot-el); },
+      setSong(title){ document.getElementById("pauseSong").textContent=title||"Aktiver Song"; },
+      setPaused
+    };
+    btnResume.onclick = () => setPaused(false);
+    btnRestart.onclick = () => { window.__TAURI__?.event?.emit?.("overlay:action",{action:"restart"}); setPaused(false); };
+    btnExit.onclick = () => { window.__TAURI__?.event?.emit?.("overlay:action",{action:"exit"}); setPaused(false); };
+    addEventListener("keydown", e => { if (["p","P","Escape"].includes(e.key)) setPaused(!pauseBackdrop.classList.contains("is-open")); });
+    window.usdxOverlay.setTime(42, 270);
+  </script>
+</body>
+</html>

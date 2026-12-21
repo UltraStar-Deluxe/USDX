@@ -17,6 +17,16 @@
         "minWidth": 860,
         "minHeight": 620,
         "resizable": true
+      },
+      {
+        "label": "overlay",
+        "title": "USDX Overlay",
+        "url": "usdx-overlay.html",
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
       }
     ],
     "security": {
