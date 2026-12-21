@@ -91,6 +91,7 @@ type
       function FinalizePlayback: boolean;
 
       function GetOutputDeviceList(): TAudioOutputDeviceList;
+      procedure CheckOutputDevice;
       procedure FadeIn(Time: real; TargetVolume: single);
       procedure Fade(Time: real; TargetVolume: single);
       procedure SetAppVolume(Volume: single);
@@ -333,6 +334,10 @@ end;
 function TAudio_Dummy.GetOutputDeviceList(): TAudioOutputDeviceList;
 begin
   Result := DummyOutputDeviceList;
+end;
+
+procedure TAudio_Dummy.CheckOutputDevice;
+begin
 end;
 
 procedure TAudio_Dummy.SetAppVolume(Volume: single);

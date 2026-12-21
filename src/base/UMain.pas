@@ -361,6 +361,9 @@ begin
       // keyboard/mouse/joystick events
       CheckEvents;
 
+      // reopen the audio output if the system took it away
+      AudioPlayback.CheckOutputDevice;
+
       // reload the songs if requested (F5)
       ReloadSongsIfRequested;
 
