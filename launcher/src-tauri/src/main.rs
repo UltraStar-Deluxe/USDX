@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 
+mod overlay;
+
 const MAX_SONGS: usize = 20_000;
 const MAX_SONG_TEXT_BYTES: u64 = 2 * 1024 * 1024;
 const AUDIO_EXTENSIONS: &[&str] = &["aac", "aif", "aiff", "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav"];
@@ -1157,7 +1159,9 @@ fn main() {
             list_input_devices,
             start_microphone_test,
             stop_microphone_test,
-            focus_launcher_window
+            focus_launcher_window,
+            overlay::set_overlay_state,
+            overlay::push_overlay_tick
         ])
         .run(tauri::generate_context!())
         .expect("error while running the USDX launcher");

@@ -60,7 +60,7 @@
     btnRestart.onclick = () => { window.__TAURI__?.event?.emit?.("overlay:action",{action:"restart"}); setPaused(false); };
     btnExit.onclick = () => { window.__TAURI__?.event?.emit?.("overlay:action",{action:"exit"}); setPaused(false); };
     addEventListener("keydown", e => { if (["p","P","Escape"].includes(e.key)) setPaused(!pauseBackdrop.classList.contains("is-open")); });
-    window.usdxOverlay.setTime(42, 270);
+    
   </script>
 </body>
 </html>

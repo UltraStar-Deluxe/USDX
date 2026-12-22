@@ -1,5 +1,5 @@
 # general files
-*.bak
+*.bak*
 *.pas~
 Thumbs.db
 /launcher/src-tauri/target/
@@ -56,6 +56,8 @@ ppaslink.sh
 /installer/dependencies/dll/*.dll
 
 # game folders
+UltraStarDeluxe/
+themes/ModernColor/
 /game/playlists/
 /game/screenshots/
 /game/songs/
