@@ -948,6 +948,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/": "index.html",
                 "/index.html": "index.html",
                 "/styles.css": "styles.css",
+                "/overlay-client.js": "overlay-client.js",
                 "/app.js": "app.js",
             }
             relative = static_files.get(request.path)

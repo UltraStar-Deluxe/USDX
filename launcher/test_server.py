@@ -364,6 +364,22 @@ class LauncherHelpersTests(unittest.TestCase):
             self.assertEqual(songs[0]["video"], "Artist/Track/video.mp4")
             self.assertEqual(songs[0]["audio"], "Artist/Track/audio.mp3")
 
+    def test_static_server_serves_overlay_client_script(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), launcher_server.Handler)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{server.server_port}/overlay-client.js") as response:
+                body = response.read().decode("utf-8")
+                self.assertEqual(response.status, 200)
+                self.assertIn("startUsdxOverlay", body)
+                self.assertIn("overlay:pause-state", body)
+                self.assertIn("overlay:action", body)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
     def test_audio_endpoint_streams_range_and_rejects_paths_outside_song_root(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

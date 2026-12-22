@@ -8,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 
 mod overlay;
+mod audio;
 
 const MAX_SONGS: usize = 20_000;
 const MAX_SONG_TEXT_BYTES: u64 = 2 * 1024 * 1024;
@@ -19,6 +20,7 @@ const VIDEO_EXTENSIONS: &[&str] = &["avi", "divx", "m2v", "mkv", "mov", "mp4", "
 struct RuntimeState {
     process_status: Arc<Mutex<Option<Value>>>,
     launching: Arc<Mutex<bool>>,
+    audio: audio::AudioState,
 }
 
 #[derive(Clone)]
@@ -973,36 +975,11 @@ fn scan_library(app: AppHandle, song_directory: String) -> Result<Value, String>
     scan_songs(&directory)
 }
 
-fn device_json_for_settings(settings: &Value) -> Vec<Value> {
-    settings["audio"]["devices"].as_array().cloned().unwrap_or_default()
-}
-
 #[tauri::command]
 fn list_input_devices(app: AppHandle, runtime: State<'_, RuntimeState>) -> Result<Value, String> {
     let state = state_value(&app, &runtime)?;
-    Ok(json!({
-        "devices": device_json_for_settings(&state["settings"]),
-        "source": "config",
-        "levelAvailable": false,
-        "message": "Die native Geräteerkennung ist noch nicht angebunden; gespeicherte INI-Geräte bleiben erhalten."
-    }))
-}
-
-fn microphone_test_result(app: &AppHandle, runtime: &RuntimeState, device_index: u32, channel_index: u32) -> Result<Value, String> {
-    let state = state_value(app, runtime)?;
     let devices = state["settings"]["audio"]["devices"].as_array().cloned().unwrap_or_default();
-    let device_exists = devices.iter().any(|device| {
-        device["index"].as_u64() == Some(device_index as u64)
-            && device["channels"].as_array().is_some_and(|channels| channels.iter().any(|channel| channel["index"].as_u64() == Some(channel_index as u64)))
-    });
-    if !device_exists {
-        return Err("Input device channel is not present in the saved config.".to_string());
-    }
-    Ok(json!({
-        "supported": false,
-        "running": false,
-        "message": "Der native Live-Mikrofonpegel ist in diesem Build noch nicht verfügbar."
-    }))
+    audio::list_input_devices(&devices)
 }
 
 #[tauri::command]
@@ -1012,17 +989,18 @@ fn start_microphone_test(
     device_index: u32,
     channel_index: u32,
 ) -> Result<Value, String> {
-    microphone_test_result(&app, &runtime, device_index, channel_index)
+    let state = state_value(&app, &runtime)?;
+    let devices = state["settings"]["audio"]["devices"].as_array().cloned().unwrap_or_default();
+    audio::start_microphone_test(app, &runtime.audio, &devices, device_index, channel_index)
 }
 
 #[tauri::command]
 fn stop_microphone_test(
-    app: AppHandle,
     runtime: State<'_, RuntimeState>,
     device_index: u32,
     channel_index: u32,
 ) -> Result<Value, String> {
-    microphone_test_result(&app, &runtime, device_index, channel_index)
+    audio::stop_microphone_test(&runtime.audio, device_index, channel_index)
 }
 
 fn validated_song_file(root: &Path, relative_file: &str) -> Result<PathBuf, String> {
@@ -1104,6 +1082,16 @@ fn launch_game(
     let launching = runtime.launching.clone();
     let auto_exit = settings["autoExitAfterGame"].as_bool().unwrap_or(false);
     let app_handle = app.clone();
+    
+    let sync_app = app_handle.clone();
+    let sync_launching = launching.clone();
+    std::thread::spawn(move || {
+        while sync_launching.lock().map(|g| *g).unwrap_or(false) {
+            let _ = overlay::sync_overlay_to_pid(&sync_app, pid);
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    });
+
     if let Ok(mut status) = process_status.lock() {
         *status = Some(json!({
             "pid": pid,
@@ -1125,6 +1113,9 @@ fn launch_game(
         }
         if let Ok(mut is_launching) = launching.lock() {
             *is_launching = false;
+        }
+        if let Some(overlay) = app_handle.get_webview_window("overlay") {
+            let _ = overlay.hide();
         }
         if auto_exit {
             app_handle.exit(0);
@@ -1148,7 +1139,7 @@ fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(RuntimeState::default())
         .invoke_handler(tauri::generate_handler![
       read_song_media,
@@ -1163,6 +1154,13 @@ fn main() {
             overlay::set_overlay_state,
             overlay::push_overlay_tick
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running the USDX launcher");
+        .build(tauri::generate_context!())
+        .expect("error while building the USDX launcher");
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            if let Err(error) = app_handle.state::<RuntimeState>().audio.stop_all() {
+                eprintln!("Could not stop microphone input before exit: {error}");
+            }
+        }
+    });
 }

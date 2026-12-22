@@ -66,6 +66,8 @@ let activePreviewAudioUnavailable = false;
 let wheelNavigationTimer = null;
 let accumulatedWheelDelta = 0;
 let lastGameStatus = null;
+let activeMicrophoneTest = null;
+let microphoneLevelListenerPromise = null;
 
 async function httpJson(url, options = {}) {
   const response = await fetch(url, {
@@ -128,6 +130,12 @@ function createBackendAdapter() {
         ? invoke("stop_microphone_test", payload)
         : httpJson("/api/microphone-test/stop", { method: "POST", body: JSON.stringify(payload) });
     },
+    listenMicrophoneLevel(handler) {
+      const listen = tauri?.event?.listen?.bind(tauri.event);
+      return isNative && listen
+        ? listen("mic:level", (event) => handler(event.payload))
+        : Promise.resolve(() => {});
+    },
     focusWindow() {
       return isNative
         ? invoke("focus_launcher_window")
@@ -148,9 +156,23 @@ function createBackendAdapter() {
 }
 
 const backend = createBackendAdapter();
+const overlayClient = window.usdxOverlayClient;
 for (const element of document.querySelectorAll(".native-only")) {
   element.hidden = !backend.isNative;
 }
+
+overlayClient?.onAction(async (action) => {
+  if (action === "restart") {
+    elements.gameStatus.textContent = "Song-Neustart erfordert noch einen USDX-Hook.";
+    elements.gameStatus.hidden = false;
+    return;
+  }
+  if (action === "exit") {
+    await backend.focusWindow();
+    elements.gameStatus.textContent = "Overlay beendet; USDX läuft weiter.";
+    elements.gameStatus.hidden = false;
+  }
+});
 
 function showMessage(element, message, isError = false) {
   element.textContent = message;
@@ -162,6 +184,9 @@ function currentSong() {
 }
 
 function showView(name) {
+  if (currentView === "settings" && name !== "settings") {
+    void stopActiveMicrophoneTest();
+  }
   currentView = name;
   if (name !== "normal") {
     stopPreview();
@@ -190,6 +215,11 @@ function showView(name) {
 }
 
 function selectSettingsCategory(name) {
+  const activeSection = [...document.querySelectorAll("[data-settings-section]")]
+    .find((section) => !section.hidden);
+  if (activeSection?.dataset.settingsSection === "audio" && name !== "audio") {
+    void stopActiveMicrophoneTest();
+  }
   for (const button of document.querySelectorAll("[data-settings-target]")) {
     button.classList.toggle("is-selected", button.dataset.settingsTarget === name);
   }
@@ -794,6 +824,17 @@ function renderAudioSettings(audio = {}) {
   deviceStatus.textContent = audio.deviceStatus?.message
     || "Nur Zuordnungen aus der ausgewählten INI sind verfügbar.";
   elements.audioFields.append(deviceStatus);
+  const detectedDevices = audio.deviceStatus?.availableDevices || [];
+  if (detectedDevices.length) {
+    const detectedList = document.createElement("p");
+    detectedList.className = "settings-hint audio-detected-devices";
+    detectedList.textContent = `Erkannte Eingänge: ${detectedDevices
+      .map((device) => `${device.name} (${device.channelCount
+        ? `${device.channelCount} Kanäle`
+        : "Kanalzahl unbekannt"})`)
+      .join(" · ")}`;
+    elements.audioFields.append(detectedList);
+  }
 
   if (!audio.devices?.length) {
     const empty = document.createElement("p");
@@ -808,8 +849,18 @@ function renderAudioSettings(audio = {}) {
     card.className = "audio-device";
     card.dataset.audioDevice = "";
     card.dataset.deviceIndex = String(device.index);
+    const availability = device.availability || "unknown";
+    const isMissing = availability === "missing";
     const heading = document.createElement("h4");
-    heading.textContent = device.name || `Eingangsgerät ${device.index}`;
+    const name = document.createElement("span");
+    name.className = "audio-device-name";
+    name.textContent = device.name || `Eingangsgerät ${device.index}`;
+    const availabilityBadge = document.createElement("span");
+    availabilityBadge.className = `audio-availability is-${availability}`;
+    availabilityBadge.textContent = availability === "connected"
+      ? "Verbunden"
+      : availability === "missing" ? "Nicht verbunden" : "Status unbekannt";
+    heading.append(name, availabilityBadge);
     card.append(heading);
 
     if (device.latencyPresent) {
@@ -840,12 +891,27 @@ function renderAudioSettings(audio = {}) {
       testButton.type = "button";
       testButton.textContent = "Pegeltest";
       testButton.setAttribute("aria-label", `Mikrofon Kanal ${channel.index} testen`);
+      testButton.disabled = isMissing;
+      const meter = document.createElement("div");
+      meter.className = "audio-level-meter";
+      meter.setAttribute("role", "meter");
+      meter.setAttribute("aria-valuemin", "0");
+      meter.setAttribute("aria-valuemax", "100");
+      meter.setAttribute("aria-valuenow", "0");
+      meter.setAttribute("aria-label", `Mikrofonpegel Kanal ${channel.index}`);
+      const meterFill = document.createElement("span");
+      meterFill.className = "audio-level-meter-fill";
+      meter.append(meterFill);
+      const levelOutput = document.createElement("output");
+      levelOutput.className = "audio-level-value";
+      levelOutput.textContent = "—";
       const testStatus = document.createElement("p");
       testStatus.className = "settings-hint audio-test-status";
+      if (isMissing) testStatus.textContent = "Dieses INI-Gerät ist derzeit nicht angeschlossen.";
       testButton.addEventListener("click", () => {
-        runMicrophoneTest(testButton, testStatus, device.index, channel.index);
+        runMicrophoneTest(testButton, testStatus, meter, meterFill, levelOutput, device.index, channel.index);
       });
-      channelRow.append(testButton, testStatus);
+      channelRow.append(testButton, meter, levelOutput, testStatus);
       card.append(channelRow);
     }
 
@@ -859,16 +925,84 @@ function renderAudioSettings(audio = {}) {
   }
 }
 
-async function runMicrophoneTest(button, status, deviceIndex, channelIndex) {
-  const stopping = button.dataset.running === "true";
+function ensureMicrophoneLevelListener() {
+  if (!microphoneLevelListenerPromise) {
+    microphoneLevelListenerPromise = backend
+      .listenMicrophoneLevel(updateMicrophoneLevel)
+      .catch((error) => {
+        microphoneLevelListenerPromise = null;
+        throw error;
+      });
+  }
+  return microphoneLevelListenerPromise;
+}
+
+function updateMicrophoneLevel(level) {
+  const active = activeMicrophoneTest;
+  if (!active
+    || Number(level?.deviceIndex) !== active.deviceIndex
+    || Number(level?.channelIndex) !== active.channelIndex) {
+    return;
+  }
+  const rms = Math.min(1, Math.max(0, Number(level.rms) || 0));
+  const peak = Math.min(1, Math.max(0, Number(level.peak) || 0));
+  const percentage = Math.round(peak * 100);
+  active.meterFill.style.width = `${percentage}%`;
+  active.meter.setAttribute("aria-valuenow", String(percentage));
+  active.levelOutput.textContent = `RMS ${Math.round(rms * 100)}% · Spitze ${percentage}%`;
+}
+
+function clearMicrophoneTestUi(test, message = "") {
+  test.button.dataset.running = "false";
+  test.button.textContent = "Pegeltest";
+  test.meterFill.style.width = "0%";
+  test.meter.setAttribute("aria-valuenow", "0");
+  test.levelOutput.textContent = "—";
+  test.status.textContent = message;
+}
+
+async function stopActiveMicrophoneTest() {
+  const test = activeMicrophoneTest;
+  if (!test) return true;
+  test.button.disabled = true;
+  try {
+    const result = await backend.stopMicrophoneTest(test.deviceIndex, test.channelIndex);
+    if (activeMicrophoneTest === test) activeMicrophoneTest = null;
+    clearMicrophoneTestUi(test, result.message || "Mikrofontest gestoppt.");
+    return !result.running;
+  } catch (error) {
+    showMessage(test.status, error.message, true);
+    return false;
+  } finally {
+    test.button.disabled = false;
+  }
+}
+
+async function runMicrophoneTest(button, status, meter, meterFill, levelOutput, deviceIndex, channelIndex) {
+  if (activeMicrophoneTest?.deviceIndex === deviceIndex
+    && activeMicrophoneTest?.channelIndex === channelIndex) {
+    await stopActiveMicrophoneTest();
+    return;
+  }
   button.disabled = true;
   try {
-    const result = stopping
-      ? await backend.stopMicrophoneTest(deviceIndex, channelIndex)
-      : await backend.startMicrophoneTest(deviceIndex, channelIndex);
-    button.dataset.running = String(Boolean(result.running));
-    button.textContent = result.running ? "Test stoppen" : "Pegeltest";
+    if (activeMicrophoneTest && !(await stopActiveMicrophoneTest())) return;
+    await ensureMicrophoneLevelListener();
+    const result = await backend.startMicrophoneTest(deviceIndex, channelIndex);
     status.textContent = result.message || (result.running ? "Mikrofontest läuft." : "");
+    if (result.running) {
+      activeMicrophoneTest = {
+        button,
+        status,
+        meter,
+        meterFill,
+        levelOutput,
+        deviceIndex,
+        channelIndex,
+      };
+      button.dataset.running = "true";
+      button.textContent = "Test stoppen";
+    }
   } catch (error) {
     showMessage(status, error.message, true);
   } finally {
@@ -901,6 +1035,7 @@ function readAudioForm() {
 }
 
 async function saveSettings() {
+  if (activeMicrophoneTest && !(await stopActiveMicrophoneTest())) return false;
   const payload = readForm();
   const conflicts = findMicAssignmentConflicts(payload.audio.devices);
   if (conflicts.length) {
@@ -1031,6 +1166,8 @@ function updateGameStatus(processState) {
     elements.gameStatus.textContent = "UltraStar wurde beendet";
     elements.gameStatus.classList.remove("is-running");
     if (previousStatus === "running") {
+      overlayClient?.stopUsdxOverlay()
+        .catch((error) => console.error("Could not hide the USDX overlay:", error));
       backend.focusWindow()
         .then((result) => {
           if (result?.supported === false) {
@@ -1063,6 +1200,7 @@ async function refreshState() {
 }
 
 async function launchGame(songFile) {
+  if (activeMicrophoneTest && !(await stopActiveMicrophoneTest())) return;
   if (!(await saveSettings())) {
     if (currentView === "party") {
       showMessage(elements.partyMessage, elements.configMessage.textContent, true);
@@ -1073,6 +1211,10 @@ async function launchGame(songFile) {
   try {
     const result = await backend.launchGame(songFile);
     updateGameStatus({ ...result, status: "running" });
+    if (songFile) {
+      overlayClient?.startUsdxOverlay()
+        .catch((error) => console.error("Could not start the USDX overlay:", error));
+    }
     showView("home");
   } catch (error) {
     const message = currentView === "party" ? elements.partyMessage : elements.libraryMessage;

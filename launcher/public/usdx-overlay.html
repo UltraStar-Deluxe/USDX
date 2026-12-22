@@ -52,7 +52,7 @@
     const setPaused = p => { pauseBackdrop.classList.toggle("is-open",Boolean(p)); window.__TAURI__?.event?.emit?.("overlay:pause-state",{paused:Boolean(p)}); };
     window.usdxOverlay = {
       setScores(a=[]){ for(let i=0;i<4;i++) document.getElementById(`score-${i}`).textContent=String(Math.max(0,Number(a[i]??0))).padStart(5,"0"); },
-      setTime(e,t){ const tot=Math.max(1,Number(t)||1), el=Math.min(tot,Math.max(0,Number(e)||0)); timeFill.style.width=`${(el/tot)*100}%`; timeRemaining.textContent=fmt(tot-el); },
+      setTime(e,t){ const tot=Number(t); if(!Number.isFinite(tot)||tot<=0){timeFill.style.width="0%";timeRemaining.textContent="--:--";return;} const el=Math.min(tot,Math.max(0,Number(e)||0)); timeFill.style.width=`${(el/tot)*100}%`; timeRemaining.textContent=fmt(tot-el); },
       setSong(title){ document.getElementById("pauseSong").textContent=title||"Aktiver Song"; },
       setPaused
     };

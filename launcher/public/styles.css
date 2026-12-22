@@ -1163,6 +1163,10 @@ button {
   font-weight: 560;
 }
 
+.audio-detected-devices {
+  overflow-wrap: anywhere;
+}
+
 .audio-device {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1179,6 +1183,10 @@ button {
 }
 
 .audio-device h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   overflow: hidden;
   margin: 0 0 10px;
   color: #e0e0e0;
@@ -1186,6 +1194,31 @@ button {
   font-weight: 560;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.audio-device-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audio-availability {
+  flex: 0 0 auto;
+  border: 1px solid rgba(180, 180, 180, 0.2);
+  border-radius: 999px;
+  padding: 3px 7px;
+  color: #a7a7a7;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.audio-availability.is-connected {
+  border-color: rgba(144, 190, 160, 0.34);
+  color: #b7d5c0;
+}
+
+.audio-availability.is-missing {
+  border-color: rgba(205, 145, 145, 0.35);
+  color: #d3a6a6;
 }
 
 .audio-channel-row {
@@ -1199,6 +1232,38 @@ button {
 .audio-test-button {
   margin-bottom: 12px;
   white-space: nowrap;
+}
+
+.audio-test-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.audio-level-meter {
+  align-self: center;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(235, 235, 235, 0.12);
+  border-radius: 999px;
+  background: rgba(4, 4, 4, 0.55);
+}
+
+.audio-level-meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #b8d0be;
+  transition: width 65ms linear;
+}
+
+.audio-level-value {
+  align-self: center;
+  min-width: 154px;
+  color: #a9a9a9;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .audio-test-status {
