@@ -58,3 +58,40 @@ pub fn sync_overlay_to_pid(app: &AppHandle, pid: u32) -> Result<bool, String> {
         .map_err(|e| e.to_string())?;
     Ok(true)
 }
+
+#[tauri::command]
+pub fn set_overlay_state(
+    app: AppHandle,
+    visible: bool,
+    click_through: bool,
+) -> Result<(), String> {
+    let win: WebviewWindow = app
+        .get_webview_window("overlay")
+        .ok_or("Overlay nicht gefunden")?; //[span_5](start_span)[span_5](end_span)
+    win.set_ignore_cursor_events(click_through)
+        .map_err(|e| e.to_string())?; //[span_6](start_span)[span_6](end_span)
+    if visible {
+        win.show().map_err(|e| e.to_string())?; //[span_7](start_span)[span_7](end_span)
+    } else {
+        win.hide().map_err(|e| e.to_string())?; //[span_8](start_span)[span_8](end_span)
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn push_overlay_tick(
+    app: AppHandle,
+    scores: [u32; 4],
+    elapsed_sec: f64,
+    total_sec: f64,
+    paused: bool,
+) -> Result<(), String> {
+    let win = app
+        .get_webview_window("overlay")
+        .ok_or("Overlay nicht gefunden")?; //[span_9](start_span)[span_9](end_span)
+    let script = format!(
+        "window.usdxOverlay&&(window.usdxOverlay.setScores([{},{},{},{}]),window.usdxOverlay.setTime({},{}),window.usdxOverlay.setPaused({}));",
+        scores[0], scores[1], scores[2], scores[3], elapsed_sec, total_sec, paused
+    ); //[span_10](start_span)[span_10](end_span)
+    win.eval(&script).map_err(|e| e.to_string()) //[span_11](start_span)[span_11](end_span)
+}

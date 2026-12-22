@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 const LEVEL_INTERVAL: Duration = Duration::from_millis(60);
+const MAX_CONFIGURABLE_INPUT_CHANNELS: usize = 64;
 
 #[derive(Default)]
 pub struct AudioState {
@@ -175,6 +176,39 @@ pub fn list_input_devices(configured_devices: &[Value]) -> Result<Value, String>
         "levelAvailable": true,
         "message": message
     }))
+}
+
+pub fn validate_new_input_device(name: &str, channel_indices: &[u32]) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() || name.contains('\r') || name.contains('\n') {
+        return Err("Input device name is invalid.".to_string());
+    }
+    if channel_indices.is_empty() {
+        return Err("At least one input channel must be configured.".to_string());
+    }
+    if channel_indices.len() > MAX_CONFIGURABLE_INPUT_CHANNELS {
+        return Err(format!(
+            "At most {MAX_CONFIGURABLE_INPUT_CHANNELS} input channels can be configured."
+        ));
+    }
+
+    let input_devices = enumerate_input_devices()?;
+    let input_device = find_configured_device(&input_devices, name)
+        .ok_or_else(|| format!("Input device is not currently connected: {name}"))?;
+    let channel_count = input_device
+        .device
+        .default_input_config()
+        .map_err(|error| format!("Could not read microphone input format: {error}"))?
+        .channels();
+    if channel_indices
+        .iter()
+        .any(|channel| *channel == 0 || *channel > u32::from(channel_count))
+    {
+        return Err(format!(
+            "One or more channels are not available on input device {name}."
+        ));
+    }
+    Ok(())
 }
 
 struct LevelAccumulator {

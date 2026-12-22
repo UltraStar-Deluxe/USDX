@@ -826,13 +826,41 @@ function renderAudioSettings(audio = {}) {
   elements.audioFields.append(deviceStatus);
   const detectedDevices = audio.deviceStatus?.availableDevices || [];
   if (detectedDevices.length) {
-    const detectedList = document.createElement("p");
-    detectedList.className = "settings-hint audio-detected-devices";
-    detectedList.textContent = `Erkannte Eingänge: ${detectedDevices
-      .map((device) => `${device.name} (${device.channelCount
-        ? `${device.channelCount} Kanäle`
-        : "Kanalzahl unbekannt"})`)
-      .join(" · ")}`;
+    const configuredNames = new Set((audio.devices || [])
+      .map((device) => normalizeAudioDeviceName(device.nativeName || device.name)));
+    const detectedList = document.createElement("div");
+    detectedList.className = "audio-detected-device-list";
+    const detectedHeading = document.createElement("h4");
+    detectedHeading.textContent = "Erkannte Eingänge";
+    detectedList.append(detectedHeading);
+    for (const detected of detectedDevices) {
+      const row = document.createElement("div");
+      row.className = "audio-detected-device";
+      const details = document.createElement("span");
+      const channelCount = Number(detected.channelCount);
+      const channelDescription = channelCount > 64
+        ? "Mehr als 64 Kanäle (nicht unterstützt)"
+        : channelCount
+          ? `${channelCount} ${channelCount === 1 ? "Kanal" : "Kanäle"}`
+          : "Kanalzahl unbekannt";
+      details.textContent = `${detected.name} · ${channelDescription}`;
+      const addButton = document.createElement("button");
+      addButton.className = "button button-secondary audio-add-device";
+      addButton.type = "button";
+      const alreadyConfigured = configuredNames.has(normalizeAudioDeviceName(detected.name));
+      addButton.disabled = alreadyConfigured
+        || !Number.isInteger(channelCount)
+        || channelCount < 1
+        || channelCount > 64;
+      addButton.textContent = alreadyConfigured ? "Bereits hinzugefügt" : "Hinzufügen";
+      if (!addButton.disabled) {
+        addButton.addEventListener("click", () => {
+          addDetectedAudioDevice(detected, audio.deviceStatus);
+        });
+      }
+      row.append(details, addButton);
+      detectedList.append(row);
+    }
     elements.audioFields.append(detectedList);
   }
 
@@ -849,8 +877,11 @@ function renderAudioSettings(audio = {}) {
     card.className = "audio-device";
     card.dataset.audioDevice = "";
     card.dataset.deviceIndex = String(device.index);
+    card.dataset.deviceName = device.name || "";
+    card.dataset.pendingDevice = String(Boolean(device.pending));
     const availability = device.availability || "unknown";
     const isMissing = availability === "missing";
+    const isPending = Boolean(device.pending);
     const heading = document.createElement("h4");
     const name = document.createElement("span");
     name.className = "audio-device-name";
@@ -891,7 +922,7 @@ function renderAudioSettings(audio = {}) {
       testButton.type = "button";
       testButton.textContent = "Pegeltest";
       testButton.setAttribute("aria-label", `Mikrofon Kanal ${channel.index} testen`);
-      testButton.disabled = isMissing;
+      testButton.disabled = isMissing || isPending;
       const meter = document.createElement("div");
       meter.className = "audio-level-meter";
       meter.setAttribute("role", "meter");
@@ -908,6 +939,7 @@ function renderAudioSettings(audio = {}) {
       const testStatus = document.createElement("p");
       testStatus.className = "settings-hint audio-test-status";
       if (isMissing) testStatus.textContent = "Dieses INI-Gerät ist derzeit nicht angeschlossen.";
+      if (isPending) testStatus.textContent = "Bitte erst speichern, dann kann der Pegel getestet werden.";
       testButton.addEventListener("click", () => {
         runMicrophoneTest(testButton, testStatus, meter, meterFill, levelOutput, device.index, channel.index);
       });
@@ -923,6 +955,45 @@ function renderAudioSettings(audio = {}) {
     }
     elements.audioFields.append(card);
   }
+}
+
+function normalizeAudioDeviceName(name) {
+  return String(name || "").trim().toLocaleLowerCase();
+}
+
+function addDetectedAudioDevice(detected, deviceStatus) {
+  const name = String(detected.name || "").trim();
+  const channelCount = Number(detected.channelCount);
+  if (!name || !Number.isInteger(channelCount) || channelCount < 1 || channelCount > 64) return;
+
+  const audio = readAudioForm();
+  const normalizedName = normalizeAudioDeviceName(name);
+  if (audio.devices.some((device) => (
+    normalizeAudioDeviceName(device.nativeName || device.name) === normalizedName
+  ))) {
+    return;
+  }
+
+  const usedIndices = new Set(audio.devices.map((device) => device.index));
+  for (const reservedIndex of deviceStatus?.reservedDeviceIndices || []) {
+    usedIndices.add(Number(reservedIndex));
+  }
+  let index = 1;
+  while (usedIndices.has(index)) index += 1;
+  audio.devices.push({
+    index,
+    name,
+    latency: -1,
+    latencyPresent: true,
+    availability: "connected",
+    nativeName: name,
+    pending: true,
+    channels: Array.from({ length: channelCount }, (_, channelIndex) => ({
+      index: channelIndex + 1,
+      player: 0,
+    })),
+  });
+  renderAudioSettings({ ...audio, deviceStatus });
 }
 
 function ensureMicrophoneLevelListener() {
@@ -1023,6 +1094,8 @@ function readAudioForm() {
     ),
     devices: [...elements.audioFields.querySelectorAll("[data-audio-device]")].map((device) => ({
       index: Number(device.dataset.deviceIndex),
+      name: device.dataset.deviceName,
+      pending: device.dataset.pendingDevice === "true",
       latency: device.querySelector("[data-device-latency]")
         ? Number(device.querySelector("[data-device-latency]").value)
         : null,

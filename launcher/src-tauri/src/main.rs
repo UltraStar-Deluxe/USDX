@@ -352,6 +352,31 @@ fn input_device_configs(sections: &HashMap<String, HashMap<String, String>>) -> 
     result
 }
 
+fn input_device_indices_in_use(
+    sections: &HashMap<String, HashMap<String, String>>,
+) -> HashSet<u32> {
+    let Some(record) = sections.get("record") else {
+        return HashSet::new();
+    };
+    record
+        .keys()
+        .filter_map(|key| {
+            if let Some(index) = key
+                .strip_prefix("devicename[")
+                .or_else(|| key.strip_prefix("latency["))
+                .and_then(|value| value.strip_suffix(']'))
+            {
+                return index.parse::<u32>().ok();
+            }
+            key.strip_prefix("channel")
+                .and_then(|value| value.split_once('['))
+                .and_then(|(_, index)| index.strip_suffix(']'))
+                .and_then(|index| index.parse::<u32>().ok())
+        })
+        .filter(|index| *index > 0)
+        .collect()
+}
+
 fn input_devices_json(devices: &[InputDevice]) -> Vec<Value> {
     devices
         .iter()
@@ -467,7 +492,12 @@ fn apply_audio_settings(text: &str, payload: Option<&Value>) -> Result<String, S
     }
 
     let devices = input_device_configs(&sections);
-    let configured: HashMap<u32, InputDevice> = devices.iter().cloned().map(|device| (device.index, device)).collect();
+    let reserved_device_indices = input_device_indices_in_use(&sections);
+    let mut configured: HashMap<u32, InputDevice> = devices
+        .iter()
+        .cloned()
+        .map(|device| (device.index, device))
+        .collect();
     let mut assignments: HashMap<(u32, u32), u32> = devices
         .iter()
         .flat_map(|device| device.channels.iter().map(move |channel| ((device.index, channel.index), channel.player)))
@@ -476,10 +506,80 @@ fn apply_audio_settings(text: &str, payload: Option<&Value>) -> Result<String, S
     if let Some(device_values) = audio.get("devices").and_then(Value::as_array) {
         for device_value in device_values {
             let index = parse_integer(device_value.get("index"), "Input device index", 0, 1, u32::MAX as i64)? as u32;
-            let device = configured.get(&index).ok_or_else(|| "Input device is not present in the config.".to_string())?;
             if !seen_devices.insert(index) {
                 return Err("Input device is listed more than once.".to_string());
             }
+            let device = if let Some(device) = configured.get(&index) {
+                device.clone()
+            } else {
+                if device_value.get("pending").and_then(Value::as_bool) != Some(true) {
+                    return Err("Input device is not present in the config.".to_string());
+                }
+                if reserved_device_indices.contains(&index) {
+                    return Err("Input device index is reserved by existing Record settings.".to_string());
+                }
+                let name = device_value
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|name| {
+                        !name.is_empty() && !name.contains('\r') && !name.contains('\n')
+                    })
+                    .ok_or_else(|| "Input device name is invalid.".to_string())?;
+                if configured
+                    .values()
+                    .any(|device| device.name.eq_ignore_ascii_case(name))
+                {
+                    return Err("Input device is already present in the config.".to_string());
+                }
+                let channel_values = device_value
+                    .get("channels")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| "Input device channels must be a list.".to_string())?;
+                let mut channels = Vec::with_capacity(channel_values.len());
+                let mut new_channel_indices = HashSet::new();
+                for channel in channel_values {
+                    let channel_index = parse_integer(
+                        channel.get("index"),
+                        "Input channel index",
+                        0,
+                        1,
+                        u32::MAX as i64,
+                    )? as u32;
+                    let player = parse_integer(channel.get("player"), "Assigned player", 0, 0, 12)? as u32;
+                    if !new_channel_indices.insert(channel_index) {
+                        return Err("Input channel is listed more than once.".to_string());
+                    }
+                    channels.push(InputChannel {
+                        index: channel_index,
+                        player,
+                    });
+                }
+                if channels.is_empty() {
+                    return Err("At least one input channel must be configured.".to_string());
+                }
+                let device = InputDevice {
+                    index,
+                    name: name.to_string(),
+                    latency: Some(-1),
+                    latency_present: true,
+                    channels,
+                };
+                updated = set_ini_value(
+                    &updated,
+                    "Record",
+                    &format!("DeviceName[{index}]"),
+                    &device.name,
+                );
+                updated = set_ini_value(
+                    &updated,
+                    "Record",
+                    &format!("Latency[{index}]"),
+                    "-1",
+                );
+                configured.insert(index, device.clone());
+                device
+            };
             if let Some(latency_value) = device_value.get("latency").filter(|value| !value.is_null()) {
                 if device.latency_present {
                     let latency = parse_integer(Some(latency_value), "Input device latency", -1, -1, i64::MAX)?;
@@ -516,6 +616,56 @@ fn apply_audio_settings(text: &str, payload: Option<&Value>) -> Result<String, S
         }
     }
     Ok(updated)
+}
+
+fn validate_new_audio_devices(config_text: &str, audio: Option<&Value>) -> Result<(), String> {
+    let Some(device_values) = audio
+        .and_then(|audio| audio.get("devices"))
+        .and_then(Value::as_array)
+    else {
+        return Ok(());
+    };
+    let sections = parse_ini(config_text);
+    let existing_indices: HashSet<u32> = input_device_configs(&sections)
+        .into_iter()
+        .map(|device| device.index)
+        .collect();
+    let reserved_indices = input_device_indices_in_use(&sections);
+
+    for device in device_values {
+        let index = parse_integer(device.get("index"), "Input device index", 0, 1, u32::MAX as i64)? as u32;
+        if existing_indices.contains(&index) {
+            continue;
+        }
+        if reserved_indices.contains(&index) {
+            return Err("Input device index is reserved by existing Record settings.".to_string());
+        }
+        if device.get("pending").and_then(Value::as_bool) != Some(true) {
+            return Err("Input device is not present in the config.".to_string());
+        }
+        let name = device
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "Input device name is invalid.".to_string())?;
+        let channels = device
+            .get("channels")
+            .and_then(Value::as_array)
+            .ok_or_else(|| "Input device channels must be a list.".to_string())?
+            .iter()
+            .map(|channel| {
+                parse_integer(
+                    channel.get("index"),
+                    "Input channel index",
+                    0,
+                    1,
+                    u32::MAX as i64,
+                )
+                .map(|channel| channel as u32)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        audio::validate_new_input_device(name, &channels)?;
+    }
+    Ok(())
 }
 
 fn read_config_state(saved: &Map<String, Value>) -> Result<(PathBuf, String, HashMap<String, HashMap<String, String>>), String> {
@@ -653,6 +803,7 @@ fn save_settings(app: AppHandle, runtime: State<'_, RuntimeState>, payload: Valu
     };
 
     let mut config_text = read_config(&config_file)?;
+    validate_new_audio_devices(&config_text, settings.get("audio"))?;
     config_text = add_song_directory(&config_text, &song_directory);
     config_text = set_ini_value(&config_text, "Game", "Players", players);
     config_text = set_ini_value(&config_text, "Game", "Difficulty", difficulty);
@@ -979,7 +1130,20 @@ fn scan_library(app: AppHandle, song_directory: String) -> Result<Value, String>
 fn list_input_devices(app: AppHandle, runtime: State<'_, RuntimeState>) -> Result<Value, String> {
     let state = state_value(&app, &runtime)?;
     let devices = state["settings"]["audio"]["devices"].as_array().cloned().unwrap_or_default();
-    audio::list_input_devices(&devices)
+    let config_file = state["settings"]["configFile"]
+        .as_str()
+        .ok_or_else(|| "Config file path is unavailable.".to_string())?;
+    let config_text = read_config(&resolve_user_path(config_file))?;
+    let sections = parse_ini(&config_text);
+    let mut reserved_indices: Vec<u32> = input_device_indices_in_use(&sections)
+        .into_iter()
+        .collect();
+    reserved_indices.sort_unstable();
+    let mut result = audio::list_input_devices(&devices)?;
+    if let Some(result) = result.as_object_mut() {
+        result.insert("reservedDeviceIndices".to_string(), json!(reserved_indices));
+    }
+    Ok(result)
 }
 
 #[tauri::command]
@@ -1163,4 +1327,69 @@ fn main() {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adds_detected_device_channels_without_dropping_unknown_ini_keys() {
+        let config = "[Record]\nCustomRecordSetting=keep\n";
+        let audio = json!({
+            "devices": [{
+                "index": 1,
+                "name": "USB Microphone",
+                "pending": true,
+                "latency": -1,
+                "channels": [
+                    {"index": 1, "player": 2},
+                    {"index": 2, "player": 0}
+                ]
+            }]
+        });
+
+        let updated = apply_audio_settings(config, Some(&audio)).unwrap();
+        let record = parse_ini(&updated);
+        let record = record.get("record").unwrap();
+        assert_eq!(
+            record.get("devicename[1]").map(String::as_str),
+            Some("USB Microphone")
+        );
+        assert_eq!(record.get("latency[1]").map(String::as_str), Some("-1"));
+        assert_eq!(record.get("channel1[1]").map(String::as_str), Some("2"));
+        assert_eq!(record.get("channel2[1]").map(String::as_str), Some("0"));
+        assert_eq!(
+            record.get("customrecordsetting").map(String::as_str),
+            Some("keep")
+        );
+    }
+
+    #[test]
+    fn rejects_assigning_one_player_to_multiple_new_channels() {
+        let audio = json!({
+            "devices": [{
+                "index": 1,
+                "name": "USB Microphone",
+                "pending": true,
+                "latency": -1,
+                "channels": [
+                    {"index": 1, "player": 1},
+                    {"index": 2, "player": 1}
+                ]
+            }]
+        });
+
+        assert!(apply_audio_settings("[Record]\n", Some(&audio)).is_err());
+    }
+
+    #[test]
+    fn reserves_device_indices_used_by_existing_record_keys() {
+        let sections = parse_ini("[Record]\nLatency[3]=50\nChannel1[5]=2\n");
+        let used_indices = input_device_indices_in_use(&sections);
+
+        assert!(used_indices.contains(&3));
+        assert!(used_indices.contains(&5));
+        assert!(!used_indices.contains(&1));
+    }
 }

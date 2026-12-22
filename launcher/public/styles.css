@@ -1163,8 +1163,46 @@ button {
   font-weight: 560;
 }
 
-.audio-detected-devices {
+.audio-detected-device-list {
+  display: grid;
+  gap: 8px;
+}
+
+.audio-detected-device-list h4 {
+  margin: 0;
+  color: #d3d3d3;
+  font-size: 11px;
+  font-weight: 560;
+}
+
+.audio-detected-device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(235, 235, 235, 0.1);
+  border-radius: 9px;
+  padding: 9px 10px;
+  background: rgba(15, 15, 15, 0.18);
+  color: #aaa;
+  font-size: 11px;
+}
+
+.audio-detected-device > span {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.audio-add-device {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+.audio-add-device:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .audio-device {
