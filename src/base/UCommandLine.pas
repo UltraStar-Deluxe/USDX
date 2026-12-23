@@ -175,6 +175,16 @@ var
   I:        integer;
   PCount:   integer;
   Command:  string;
+
+  // relative paths are meant relative to the directory the game was started from,
+  // so make them absolute before the current directory changes
+  function GetPathParam(Index: integer): IPath;
+  begin
+    Result := Path(ParamStr(Index));
+    if (Result.IsSet) then
+      Result := Result.GetAbsolutePath;
+  end;
+
 begin
   PCount := ParamCount;
   //Log.LogError('ParamCount: ' + Inttostr(PCount));
@@ -272,7 +282,7 @@ begin
         if (PCount > I) then
         begin
           // write value to string
-          SongPath := Path(ParamStr(I + 1));
+          SongPath := GetPathParam(I + 1);
         end;
       end
 
@@ -296,7 +306,7 @@ begin
         if (PCount > I) then
         begin
           // write value to string
-          ScoreFile := Path(ParamStr(I + 1));
+          ScoreFile := GetPathParam(I + 1);
         end;
       end
 
@@ -306,7 +316,7 @@ begin
         if (PCount > I) then
         begin
           // write value to string
-          Song := Path(ParamStr(I + 1)).GetAbsolutePath;
+          Song := GetPathParam(I + 1);
         end;
       end
 
