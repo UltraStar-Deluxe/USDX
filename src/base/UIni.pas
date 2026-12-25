@@ -193,6 +193,7 @@ type
       MovieSize:      integer;
       VideoPreview:   integer;
       VideoEnabled:   integer;
+      HardwareVideoDecoding: integer;
       PreferredCodecNames: string;
 
       // Sound
@@ -412,6 +413,7 @@ const
   IMovieSize:        array[0..2] of UTF8String  = ('Half', 'Full [Vid]', 'Full [BG+Vid]');
   IVideoPreview:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabled:     array[0..1] of UTF8String  = ('Off', 'On');
+  IHardwareVideoDecoding: array[0..1] of UTF8String = ('Off', 'Auto');
 
   IClickAssist:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClick:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -1867,6 +1869,9 @@ begin
   // VideoEnabled
   VideoEnabled := ReadArrayIndex(IVideoEnabled, IniFile, 'Graphics', 'VideoEnabled', 1);
 
+  // HardwareVideoDecoding: Auto uses the GPU video decoder if FFmpeg has one for the video
+  HardwareVideoDecoding := ReadArrayIndex(IHardwareVideoDecoding, IniFile, 'Graphics', 'HardwareVideoDecoding', 1);
+
   PreferredCodecNames := IniFile.ReadString('Graphics', 'PreferredCodecs', '');
 
   // ClickAssist
@@ -2195,6 +2200,9 @@ begin
 
     // VideoEnabled
     IniFile.WriteString('Graphics', 'VideoEnabled', IVideoEnabled[VideoEnabled]);
+
+    // HardwareVideoDecoding
+    IniFile.WriteString('Graphics', 'HardwareVideoDecoding', IHardwareVideoDecoding[HardwareVideoDecoding]);
 
     // ClickAssist
     IniFile.WriteString('Sound', 'ClickAssist', IClickAssist[ClickAssist]);

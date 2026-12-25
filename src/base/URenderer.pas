@@ -278,6 +278,12 @@ type
       // Data should be in RGB format (no alpha)
       function CreateTexture(Data: PChar; const Name: IPath; Width, Height: word; Typ: TTextureType; UseMipmaps: boolean = true): TTexture;
       function CreateEmptyTexture(const Identifier: IPath): TTexture; virtual; abstract;
+
+      // Textures for video frames in YUV 4:2:0 format, converted to RGB by the GPU.
+      function CreateYUVTexture(W, H: integer): TTexture; virtual; abstract;
+      // Planes: Y, U, V (or Y, interleaved UV if NV12). Strides in bytes.
+      procedure UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
+                                 NV12, BT709, FullRange: boolean); virtual; abstract;
       procedure UnloadTexture(const Name: IPath; Typ: TTextureType); overload;
       procedure UnloadTexture(const Name: IPath; Typ: TTextureType; Col: cardinal); overload;
 
