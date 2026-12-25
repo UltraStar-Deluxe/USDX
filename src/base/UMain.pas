@@ -150,12 +150,13 @@ begin
     {$ENDIF}
     WindowTitle := USDXVersionStr;
 
+    // Commandline Parameter Parser
+    // must run before Platform.Init, which changes the current directory of installed Linux versions
+    Params := TCMDParams.Create;
+
     Platform.Init;
     Log.Title := WindowTitle;
     Log.FileOutputEnabled := true;
-    
-    // Commandline Parameter Parser
-    Params := TCMDParams.Create;
 
     if Platform.TerminateIfAlreadyRunning(WindowTitle) then
       Exit;
