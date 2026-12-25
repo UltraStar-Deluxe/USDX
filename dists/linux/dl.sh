@@ -59,6 +59,9 @@ if older 2.15 nasm --version ; then
 fi
 
 deps+=('dav1d,https://downloads.videolan.org/pub/videolan/dav1d/1.5.3/dav1d-1.5.3.tar.xz,a547b3830b3469ef9e6a33a2fa62b714eb1f611c')
+deps+=('nv-codec-headers,https://github.com/FFmpeg/nv-codec-headers/releases/download/n12.1.14.0/nv-codec-headers-12.1.14.0.tar.gz,74231bb5572ebde98652a26ce98ede7895b4c730')
+deps+=('libdrm,https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz,5c6452dfcceea5ed1073c2de4d826c4c5f59838d')
+deps+=('libva,https://github.com/intel/libva/releases/download/2.24.1/libva-2.24.1.tar.bz2,f165c0ba44060750fde1478dbf6311e0c5a940c8')
 deps+=('ffmpeg,https://ffmpeg.org/releases/ffmpeg-8.1.1.tar.xz,0b8318579556aaa736096ceb1e8333d2260b63bf')
 deps+=('portaudio,https://github.com/PortAudio/portaudio/archive/refs/tags/v19.7.0.tar.gz,90676f9b7856bf100b396d8f14cc95bbfb91fa40')
 deps+=('portmidi,https://sourceforge.net/projects/portmedia/files/portmidi/217/portmidi-src-217.zip,f45bf4e247c0d7617deacd6a65d23d9fddae6117')

@@ -38,6 +38,7 @@ skip_libs = [
     'libstdc++.so.6',
     'libgcc_s.so.1',
     'libz.so.1',
+    'libdrm.so.2',
     'libfreetype.so.6'
 ]
 
