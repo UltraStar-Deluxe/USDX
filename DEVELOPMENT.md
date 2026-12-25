@@ -31,6 +31,10 @@ Have fun and enjoy working on a game that easily can hit 5.000 downloads in a we
 - If your base branch is different, override it:
   `BASE_REF=origin/main make whitespace-check`
 
+### Windows tests
+- From an MSYS2 UCRT64 shell, run the registered FPCUnit tests with `make test-windows`.
+- The Windows runner uses the Win64 FPC target and the project's Windows runtime DLLs.
+
 ### About the engine / used libraries:
 - **SDL2** is used as general framework for spawning the window, getting keyboard / other input, and getting microphone and speaker device lists stuff. SDL2 also gets the OpenGL context for the window for us, plays the audio and records the microphones (default audio input).
 - **PortAudio** (optional) provides additional audio inputs the user can select in Options » Record (WASAPI/ASIO, ALSA/JACK, Core Audio). Only one audio input runs at a time; switching fully stops the old one first. Settings per input are stored in `config.ini` sections `[Record.<input>]`.
