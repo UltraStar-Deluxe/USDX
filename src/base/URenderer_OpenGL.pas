@@ -50,7 +50,7 @@ type
       MainProgram: GLuint;
       TextProgram: GLuint;
       LineStripProgram: GLuint;
-      YUVProgram: GLuint; // 0 if the YUV shader could not be compiled
+      YUVProgram: GLuint;
 
       // Vertex information
       MainVAO: GLuint;
@@ -100,7 +100,8 @@ type
       function GetArrayBuffer(var Bytes: GLuint): PGLfloat;
       procedure UploadArray(DataSize: GLuint);
       procedure UpdateTransformationMatrix();
-      procedure UploadMatrix(Location: GLuint; var Mat: Tmatrix4_single);
+      procedure UploadMatrix(Location: GLuint; var Mat: Tmatrix4_single); overload;
+      procedure UploadMatrix(Location: GLuint; var Mat: Tmatrix3_single); overload;
       procedure CheckVersion(); virtual; abstract;
       procedure SetDepthRange(NearVal, FarVal: single); virtual; abstract;
       procedure GetShaderSource(out MainVertex, MainFragment, TextFragment, LineStripVertex, LineStripFragment, YUVFragment: string); virtual; abstract;
@@ -619,18 +620,15 @@ begin
   TransformLocationText := glGetUniformLocation(TextProgram, 'transform');
   TransformLocationLineStrip := glGetUniformLocation(LineStripProgram, 'transform');
   ColorLocationLineStrip := glGetUniformLocation(LineStripProgram, 'color');
-  if (YUVProgram <> 0) then
-  begin
-    TransformLocationYUV := glGetUniformLocation(YUVProgram, 'transform');
-    MatrixLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_matrix');
-    OffsetLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_offset');
-    NV12LocationYUV := glGetUniformLocation(YUVProgram, 'nv12');
-    glUseProgram(YUVProgram);
-    glUniform1i(glGetUniformLocation(YUVProgram, 'tex'), 0);
-    glUniform1i(glGetUniformLocation(YUVProgram, 'tex_u'), 1);
-    glUniform1i(glGetUniformLocation(YUVProgram, 'tex_v'), 2);
-    glUseProgram(MainProgram);
-  end;
+  TransformLocationYUV := glGetUniformLocation(YUVProgram, 'transform');
+  MatrixLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_matrix');
+  OffsetLocationYUV := glGetUniformLocation(YUVProgram, 'yuv_offset');
+  NV12LocationYUV := glGetUniformLocation(YUVProgram, 'nv12');
+  glUseProgram(YUVProgram);
+  glUniform1i(glGetUniformLocation(YUVProgram, 'tex'), 0);
+  glUniform1i(glGetUniformLocation(YUVProgram, 'tex_u'), 1);
+  glUniform1i(glGetUniformLocation(YUVProgram, 'tex_v'), 2);
+  glUseProgram(MainProgram);
 
   // Changing the active shader program is expensive. For drawing basic shapes (quads, triangles, lines), we define
   // a 1x1 white texture to sample color from, which lets us use the same fragment shader for quads that we use
@@ -654,8 +652,7 @@ begin
   glDeleteProgram(MainProgram);
   glDeleteProgram(TextProgram);
   glDeleteProgram(LineStripProgram);
-  if (YUVProgram <> 0) then
-    glDeleteProgram(YUVProgram);
+  glDeleteProgram(YUVProgram);
   if (SupportsVAO) then
   begin
     glDeleteVertexArrays(1, @MainVAO);
@@ -747,8 +744,7 @@ begin
     raise Exception.Create('Failed to link line strip shader program. OpenGL Error: ' + ErrorBuf);
   end;
 
-  // Video frames in YUV format. Optional: without it, videos are converted to RGB by the CPU.
-  YUVProgram := 0;
+  // Video frames in YUV format
   if (GlyphTextureFormat = GL_RED) then
     UVTextureFormat := GL_RG
   else
@@ -757,30 +753,19 @@ begin
     YUVFragmentSource := StringReplace(YUVFragmentSource, '[UV_SWIZZLE]', 'rg', [rfReplaceAll])
   else
     YUVFragmentSource := StringReplace(YUVFragmentSource, '[UV_SWIZZLE]', 'ra', [rfReplaceAll]);
-  try
-    YUVFragmentShader := CompileShader(GL_FRAGMENT_SHADER, YUVFragmentSource, 'YUV fragment');
-    YUVProgram := glCreateProgram();
-    glAttachShader(YUVProgram, VertexShader);
-    glAttachShader(YUVProgram, YUVFragmentShader);
-    glBindAttribLocation(YUVProgram, 0, 'pos');
-    glBindAttribLocation(YUVProgram, 1, 'color');
-    glBindAttribLocation(YUVProgram, 2, 'tex_coords');
-    glLinkProgram(YUVProgram);
-    glDeleteShader(YUVFragmentShader);
-    glGetProgramiv(YUVProgram, GL_LINK_STATUS, @CompileResult);
-    if (ByteBool(CompileResult) = GL_FALSE) then
-    begin
-      glGetProgramInfoLog(YUVProgram, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
-      raise Exception.Create('Failed to link YUV shader program. OpenGL Error: ' + ErrorBuf);
-    end;
-  except
-    on E: Exception do
-    begin
-      Log.LogWarn(E.Message + '. Videos will be converted to RGB by the CPU', 'TRenderer_OpenGLBase.InitShaderPrograms');
-      if (YUVProgram <> 0) then
-        glDeleteProgram(YUVProgram);
-      YUVProgram := 0;
-    end;
+  YUVFragmentShader := CompileShader(GL_FRAGMENT_SHADER, YUVFragmentSource, 'YUV fragment');
+  YUVProgram := glCreateProgram();
+  glAttachShader(YUVProgram, VertexShader);
+  glAttachShader(YUVProgram, YUVFragmentShader);
+  glBindAttribLocation(YUVProgram, 0, 'pos');
+  glBindAttribLocation(YUVProgram, 1, 'color');
+  glBindAttribLocation(YUVProgram, 2, 'tex_coords');
+  glLinkProgram(YUVProgram);
+  glGetProgramiv(YUVProgram, GL_LINK_STATUS, @CompileResult);
+  if (ByteBool(CompileResult) = GL_FALSE) then
+  begin
+    glGetProgramInfoLog(YUVProgram, SizeOf(ErrorBuf), nil, @ErrorBuf[0]);
+    raise Exception.Create('Failed to link YUV shader program. OpenGL Error: ' + ErrorBuf);
   end;
 
   glDeleteShader(VertexShader);
@@ -788,6 +773,7 @@ begin
   glDeleteShader(TextFragmentShader);
   glDeleteShader(LineStripVertexShader);
   glDeleteShader(LineStripFragmentShader);
+  glDeleteShader(YUVFragmentShader);
 
   {$IFDEF DEBUG_MODE}
   TRenderer_OpenGLBase(Renderer).RaiseExceptionIfError;
@@ -936,6 +922,14 @@ var
 begin
   Transposed := Mat.transpose;
   glUniformMatrix4fv(Location, 1, GL_FALSE, PGLfloat(@Transposed));
+end;
+
+procedure TRenderer_OpenGLBase.UploadMatrix(Location: GLuint; var Mat: Tmatrix3_single);
+var
+  Transposed: Tmatrix3_single;
+begin
+  Transposed := Mat.transpose;
+  glUniformMatrix3fv(Location, 1, GL_FALSE, PGLfloat(@Transposed));
 end;
 
 procedure TRenderer_OpenGLBase.DrawTexture(Texture: TTexture; Prog: GLuint; var UpdateTransform: boolean; TransformLocation: GLint);
@@ -1127,9 +1121,7 @@ end;
 
 function TRenderer_OpenGLBase.CreateYUVTexture(W, H: integer): TTexture;
 begin
-  Result := nil;
-  if (YUVProgram <> 0) then
-    Result := TTextureYUV_OpenGL.Create(W, H, GlyphTextureFormat);
+  Result := TTextureYUV_OpenGL.Create(W, H, GlyphTextureFormat);
 end;
 
 procedure TRenderer_OpenGLBase.UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
@@ -1182,7 +1174,7 @@ procedure TRenderer_OpenGLBase.DrawYUVTexture(Texture: TTexture);
 var
   Tex: TTextureYUV_OpenGL;
   Kr, Kb, Kg, YScale, CScale: single;
-  Matrix: array[0..8] of GLfloat; // column major
+  Matrix: Tmatrix3_single;
   Offset: array[0..2] of GLfloat;
 begin
   Tex := TTextureYUV_OpenGL(Texture);
@@ -1211,19 +1203,13 @@ begin
   end;
   Offset[1] := 128 / 255;
   Offset[2] := 128 / 255;
-  // column 0: Y, column 1: U (Cb), column 2: V (Cr)
-  Matrix[0] := YScale;
-  Matrix[1] := YScale;
-  Matrix[2] := YScale;
-  Matrix[3] := 0;
-  Matrix[4] := -CScale * 2 * Kb * (1 - Kb) / Kg;
-  Matrix[5] := CScale * 2 * (1 - Kb);
-  Matrix[6] := CScale * 2 * (1 - Kr);
-  Matrix[7] := -CScale * 2 * Kr * (1 - Kr) / Kg;
-  Matrix[8] := 0;
+  // rows: R, G, B; columns: Y, U (Cb), V (Cr)
+  Matrix.init(YScale, 0,                                CScale * 2 * (1 - Kr),
+              YScale, -CScale * 2 * Kb * (1 - Kb) / Kg, -CScale * 2 * Kr * (1 - Kr) / Kg,
+              YScale, CScale * 2 * (1 - Kb),            0);
 
   glUseProgram(YUVProgram);
-  glUniformMatrix3fv(MatrixLocationYUV, 1, GL_FALSE, @Matrix[0]);
+  UploadMatrix(MatrixLocationYUV, Matrix);
   glUniform3fv(OffsetLocationYUV, 1, @Offset[0]);
   if Tex.NV12 then
     glUniform1f(NV12LocationYUV, 1)

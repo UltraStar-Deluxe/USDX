@@ -69,42 +69,8 @@ uses
   URenderer,
   UPath;
 
-{$IF DEFINED(cpuarm)}
-    // RGBA asm was added with b32a42295ad7b254f9662082d799c0aae2071c2e
-    // There are no RGB/BGR asm routines yet
-    {$DEFINE PIXEL_FMT_32BITS}
-{$ELSEIF DEFINED(cpuaarch64)}
-    // RGBA asm was added with f1148390d7ed0444f3204d10277d09cc8d034e65
-    // There are no RGB/BGR asm routines yet
-    {$DEFINE PIXEL_FMT_32BITS}
-{$ENDIF}
-
 const
-{$IFDEF PIXEL_FMT_32BITS}
-  PIXEL_FMT_SIZE   = 4;
-  PIXEL_FMT_FFMPEG = AV_PIX_FMT_RGBA;
-  VIDEO_TEXTURE_TYP = TEXTURE_TYPE_TRANSPARENT;
-{$ELSE}
-  PIXEL_FMT_SIZE   = 3;
-  PIXEL_FMT_FFMPEG = AV_PIX_FMT_RGB24;
-  VIDEO_TEXTURE_TYP = TEXTURE_TYPE_PLAIN;
-{$ENDIF}
-
   BUFFER_ALIGN = 32;
-
-  // AVPixelFormat values (stable in all FFmpeg versions)
-  PIX_FMT_YUV420P  = 0;
-  PIX_FMT_YUVJ420P = 12; // full range
-  PIX_FMT_YUVJ422P = 13; // full range
-  PIX_FMT_YUVJ444P = 14; // full range
-  PIX_FMT_NV12     = 23;
-
-  // AVColorSpace and AVColorRange values (stable in all FFmpeg versions)
-  AVCOL_SPC_BT709     = 1;
-  AVCOL_SPC_FCC       = 4;
-  AVCOL_SPC_BT470BG   = 5;
-  AVCOL_SPC_SMPTE170M = 6;
-  AVCOL_RANGE_JPEG    = 2; // full range
 
 type
   IVideo_FFmpeg = interface (IVideo)
@@ -127,12 +93,10 @@ type
     fCodec:         PAVCodec;
 
     fAVFrame:     PAVFrame;
-    fAVFrameRGB:  PAVFrame;
     fAVFrameSW:   PAVFrame; // frame copied from GPU memory (hardware decoding only)
     fHWPixFmt:    integer;  // pixel format of hardware decoded frames, -1 if not used
     fSwsSrcFormat: integer; // source pixel format of fSwScaleContext
-    fYUVOutput:   boolean;  // fFrameTex takes YUV frames, the GPU converts them to RGB
-    fAVFrameYUV:  PAVFrame; // frame converted to YUV420P (YUV output of other formats only)
+    fAVFrameYUV:  PAVFrame; // frame converted to YUV420P (other formats and scaled videos only)
     fTransferFmt: integer;  // format to ask for when copying hardware frames, -1 for their own format
     fHWLogged:    boolean;  // "Hardware decoding active" was logged
     fSoftwareCodec: PAVCodec; // decoder to switch to if hardware decoding fails after opening
@@ -629,69 +593,22 @@ begin
       Exit;
     end;
   end;
+  // the GPU converts the YUV frames to RGB
   FreeAndNil(fFrameTex);
-  // let the GPU convert YUV to RGB if possible (not if the video had to be scaled down)
-  if (fScaledWidth = cardinal(fCodecContext^.width)) and (fScaledHeight = cardinal(fCodecContext^.height)) then
-    fFrameTex := Renderer.CreateYUVTexture(fCodecContext^.width, fCodecContext^.height);
-  fYUVOutput := (fFrameTex <> nil);
-  if fYUVOutput then
-    fTransferFmt := PIX_FMT_NV12
-  else
-  begin
-    fFrameTex := Renderer.CreateTexture(nil, PATH_NONE, fTexWidth, fTexHeight, VIDEO_TEXTURE_TYP, false);
-    // much faster to convert to RGB than NV12
-    fTransferFmt := PIX_FMT_YUV420P;
-  end;
+  fFrameTex := Renderer.CreateYUVTexture(fScaledWidth, fScaledHeight);
+  fTransferFmt := ord(AV_PIX_FMT_NV12);
 
-  // allocate space for decoded frame and rgb frame
+  // allocate space for the decoded frames. UploadYUVFrame creates the buffer
+  // and scaler for converted frames when they are needed.
   fAVFrame := av_frame_alloc();
-  fAVFrameRGB := av_frame_alloc();
   fAVFrameSW := av_frame_alloc();
   fAVFrameYUV := av_frame_alloc();
-  if ((fAVFrame = nil) or (fAVFrameRGB = nil) or (fAVFrameSW = nil) or (fAVFrameYUV = nil)) then
+  if ((fAVFrame = nil) or (fAVFrameSW = nil) or (fAVFrameYUV = nil)) then
   begin
     Log.LogError('Failed to allocate buffers', 'TVideoPlayback_ffmpeg.Open');
     Close();
     Exit;
   end;
-
-  // the YUV output creates its buffer and scaler only when needed (UploadYUVFrame)
-  if fYUVOutput then
-  begin
-    fOpened := true;
-    Result := true;
-    Exit;
-  end;
-
-  errnum := av_image_alloc(@fAVFrameRGB^.data[0], @fAVFrameRGB^.linesize[0],
-                           (fScaledWidth + BUFFER_ALIGN - 1) and -BUFFER_ALIGN, fScaledHeight,
-                           PIXEL_FMT_FFMPEG, BUFFER_ALIGN);
-  if (errnum < 0) then
-  begin
-    Log.LogError('av_image_alloc failed: ' + FFmpegCore.GetErrorString(errnum), 'TVideoPlayback_ffmpeg.Open');
-    Close();
-    Exit;
-  end;
-
-  // if available get a SWScale-context -> faster than the deprecated img_convert().
-  // SWScale has accelerated support for PIX_FMT_RGB32/PIX_FMT_BGR24/PIX_FMT_BGR565/PIX_FMT_BGR555.
-  // Note: PIX_FMT_RGB32 is a BGR- and not an RGB-format (maybe a bug)!!!
-  // The BGR565-formats (GL_UNSIGNED_SHORT_5_6_5) is way too slow because of its
-  // bad OpenGL support. The BGR formats have MMX(2) implementations but no speed-up
-  // could be observed in comparison to the RGB versions.
-  fSwScaleContext := sws_getContext(
-      fCodecContext^.width, fCodecContext^.height,
-      fCodecContext^.pix_fmt,
-      fScaledWidth, fScaledHeight,
-      PIXEL_FMT_FFMPEG,
-      SWS_FAST_BILINEAR, nil, nil, nil);
-  if (fSwScaleContext = nil) then
-  begin
-    Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.Open');
-    Close();
-    Exit;
-  end;
-  fSwsSrcFormat := ord(fCodecContext^.pix_fmt);
 
   fOpened := true;
   Result := true;
@@ -819,9 +736,6 @@ end;
 
 procedure TVideo_FFmpeg.Close;
 begin
-  if assigned(fAVFrameRGB) then
-    av_freep(@fAVFrameRGB^.data[0]);
-  av_freep(@fAVFrameRGB);
   av_frame_free(@fAVFrame);
   av_frame_free(@fAVFrameSW);
   if assigned(fAVFrameYUV) then
@@ -1158,55 +1072,12 @@ begin
     SrcFrame := fAVFrameSW;
   end;
 
-  if fYUVOutput then
-  begin
-    if UploadYUVFrame(SrcFrame) then
-      fFrameTexValid := true;
-    Exit;
-  end;
-
-  // hardware decoded frames have a different format (e.g. NV12, P010) than
-  // the one the scaler was created with in Open()
-  if (SrcFrame^.format <> fSwsSrcFormat) then
-  begin
-    sws_freeContext(fSwScaleContext);
-    fSwsSrcFormat := SrcFrame^.format;
-    fSwScaleContext := sws_getContext(
-        fCodecContext^.width, fCodecContext^.height,
-        TAVPixelFormat(fSwsSrcFormat),
-        fScaledWidth, fScaledHeight,
-        PIXEL_FMT_FFMPEG,
-        SWS_FAST_BILINEAR, nil, nil, nil);
-    if (fSwScaleContext = nil) then
-      Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.GetFrame');
-  end;
-  if (fSwScaleContext = nil) then
-    Exit;
-
-  // otherwise we convert the pixeldata from YUV to RGB
-  try
-
-  errnum := sws_scale(fSwScaleContext, @SrcFrame.data, @SrcFrame.linesize,
-          0, fCodecContext^.Height,
-          @fAVFrameRGB.data, @fAVFrameRGB.linesize);
-  except
-    ;
-  end;
-  ClearMMXState();
-
-  if (errnum < 0) then
-  begin
-    Log.LogError('Image conversion failed', 'TVideoPlayback_ffmpeg.GetFrame');
-    Exit;
-  end;
-
   {$IFDEF VideoBenchmark}
   Log.BenchmarkEnd(15);
   Log.BenchmarkStart(16);
   {$ENDIF}
 
-  fFrameTex.UpdateData(fAVFrameRGB^.data[0], fScaledWidth, fScaledHeight, fAVFrameRGB.linesize[0] div PIXEL_FMT_SIZE, VIDEO_TEXTURE_TYP);
-  if (not fFrameTexValid) then
+  if UploadYUVFrame(SrcFrame) then
     fFrameTexValid := true;
 
   {$ifdef DebugFrames}
@@ -1222,11 +1093,12 @@ begin
 end;
 
 // Uploads a frame to the YUV texture. YUV420P and NV12 frames are uploaded as
-// they are, other formats (e.g. 10 bit, 4:2:2, 4:4:4) are converted to YUV420P.
+// they are, other formats (e.g. 10 bit, 4:2:2, 4:4:4) and videos larger than
+// the maximum texture size are converted to YUV420P (in the size of fFrameTex).
 function TVideo_FFmpeg.UploadYUVFrame(Frame: PAVFrame): boolean;
 var
   Fmt: integer;
-  BT709, FullRange: boolean;
+  BT709, FullRange, Scaled: boolean;
   errnum: integer;
 begin
   Result := false;
@@ -1242,16 +1114,17 @@ begin
   end;
   Fmt := Frame^.format;
   // hardware decoded frames (NV12) don't have the yuvj formats
-  FullRange := (fCodecContext^.color_range = AVCOL_RANGE_JPEG) or (Fmt = PIX_FMT_YUVJ420P);
+  FullRange := (fCodecContext^.color_range = AVCOL_RANGE_JPEG) or (Fmt = ord(AV_PIX_FMT_YUVJ420P));
+  Scaled := (fScaledWidth <> cardinal(fCodecContext^.width)) or (fScaledHeight <> cardinal(fCodecContext^.height));
 
-  if (Fmt = PIX_FMT_NV12) then
+  if (Fmt = ord(AV_PIX_FMT_NV12)) and not Scaled then
   begin
     Renderer.UpdateYUVTexture(fFrameTex, [Frame^.data[0], Frame^.data[1], nil],
                               [Frame^.linesize[0], Frame^.linesize[1], 0], true, BT709, FullRange);
     Exit(true);
   end;
 
-  if (Fmt <> PIX_FMT_YUV420P) and (Fmt <> PIX_FMT_YUVJ420P) then
+  if Scaled or ((Fmt <> ord(AV_PIX_FMT_YUV420P)) and (Fmt <> ord(AV_PIX_FMT_YUVJ420P))) then
   begin
     if (Fmt <> fSwsSrcFormat) then
     begin
@@ -1259,14 +1132,14 @@ begin
       fSwsSrcFormat := Fmt;
       fSwScaleContext := sws_getContext(
           fCodecContext^.width, fCodecContext^.height, TAVPixelFormat(Fmt),
-          fCodecContext^.width, fCodecContext^.height, AV_PIX_FMT_YUV420P,
+          fScaledWidth, fScaledHeight, AV_PIX_FMT_YUV420P,
           SWS_FAST_BILINEAR, nil, nil, nil);
       if (fSwScaleContext = nil) then
         Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.UploadYUVFrame');
       if (fAVFrameYUV^.data[0] = nil) then
       begin
         errnum := av_image_alloc(@fAVFrameYUV^.data[0], @fAVFrameYUV^.linesize[0],
-                                 (fCodecContext^.width + BUFFER_ALIGN - 1) and -BUFFER_ALIGN, fCodecContext^.height,
+                                 (fScaledWidth + BUFFER_ALIGN - 1) and -BUFFER_ALIGN, fScaledHeight,
                                  AV_PIX_FMT_YUV420P, BUFFER_ALIGN);
         if (errnum < 0) then
           Log.LogError('av_image_alloc failed: ' + FFmpegCore.GetErrorString(errnum), 'TVideoPlayback_ffmpeg.UploadYUVFrame');
@@ -1278,10 +1151,13 @@ begin
                         @fAVFrameYUV^.data, @fAVFrameYUV^.linesize);
     ClearMMXState();
     if (errnum < 0) then
+    begin
+      Log.LogError('Image conversion failed', 'TVideoPlayback_ffmpeg.UploadYUVFrame');
       Exit;
+    end;
     Frame := fAVFrameYUV;
     // the scaler converts the yuvj formats to limited range, others keep their range
-    if (Fmt = PIX_FMT_YUVJ422P) or (Fmt = PIX_FMT_YUVJ444P) then
+    if (Fmt = ord(AV_PIX_FMT_YUVJ420P)) or (Fmt = ord(AV_PIX_FMT_YUVJ422P)) or (Fmt = ord(AV_PIX_FMT_YUVJ444P)) then
       FullRange := false;
   end;
 
