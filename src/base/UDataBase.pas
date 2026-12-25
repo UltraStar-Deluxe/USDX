@@ -141,6 +141,14 @@ type
 
       procedure AddSong(Song: TSong);
 
+      {*
+       * Assigns the scores to a song with another artist or title.
+       * If there is already a song with the new name, only the scores are moved
+       * and their row IDs are returned in MovedScores. Pass them again to move
+       * only these scores back.
+       *}
+      procedure RenameSong(const OldArtist, OldTitle, NewArtist, NewTitle: UTF8String; var MovedScores: UTF8String);
+
       procedure AddMax_Score (Song: TSong; WebID: integer; Receive_Max_Score: integer; Level: integer);
       procedure AddMedia_Score (Song: TSong; WebID: integer; Receive_Media_Score: integer; Level: integer);
       procedure AddUser_Score (Song: TSong; WebID: integer; Receive_User_Score: string; Level: integer);
@@ -666,6 +674,75 @@ end;
 (**
  * Adds one new score to DB
  *)
+procedure TDataBaseSystem.RenameSong(const OldArtist, OldTitle, NewArtist, NewTitle: UTF8String; var MovedScores: UTF8String);
+var
+  OldID, NewID: int64;
+  RowIDs, RowID: UTF8String;
+  TableData: TSQLiteUniTable;
+  I: integer;
+
+  function FindSong(const Artist, Title: UTF8String): int64;
+  begin
+    Result := ScoreDB.GetTableValue(
+      'SELECT [ID] FROM [' + cUS_Songs + '] ' +
+      'WHERE [Artist] = ? AND [Title] = ?',
+      [Artist, Title]);
+  end;
+
+begin
+  if not Assigned(ScoreDB) then
+    Exit;
+
+  try
+    RowIDs := MovedScores;
+    MovedScores := '';
+    OldID := FindSong(OldArtist, OldTitle);
+    NewID := FindSong(NewArtist, NewTitle);
+    if (OldID = 0) then
+      Exit;
+
+    if (NewID = 0) then
+    begin
+      ScoreDB.ExecSQL(
+        'UPDATE [' + cUS_Songs + '] SET [Artist] = ?, [Title] = ? WHERE [ID] = ?;',
+        [NewArtist, NewTitle, OldID]);
+      Exit;
+    end;
+
+    if (RowIDs = '') then
+    begin
+      TableData := ScoreDB.GetUniTable(
+        'SELECT rowid FROM [' + cUS_Scores + '] WHERE [SongID] = ?;', [OldID]);
+      try
+        while not TableData.EOF do
+        begin
+          if (RowIDs <> '') then
+            RowIDs := RowIDs + ',';
+          RowIDs := RowIDs + IntToStr(TableData.FieldAsInteger(0));
+          TableData.Next;
+        end;
+      finally
+        TableData.Free;
+      end;
+    end;
+    MovedScores := RowIDs;
+
+    while (RowIDs <> '') do
+    begin
+      I := Pos(',', RowIDs);
+      if (I = 0) then
+        I := Length(RowIDs) + 1;
+      RowID := Copy(RowIDs, 1, I - 1);
+      Delete(RowIDs, 1, I);
+      ScoreDB.ExecSQL(
+        'UPDATE [' + cUS_Scores + '] SET [SongID] = ? WHERE rowid = ? AND [SongID] = ?;',
+        [NewID, StrToInt64Def(RowID, -1), OldID]);
+    end;
+  except on E: Exception do
+    Log.LogError(E.Message, 'TDataBaseSystem.RenameSong');
+  end;
+end;
+
 procedure TDataBaseSystem.AddScore(Song: TSong; Level, TrackCount, TrackMask: integer; const Name: UTF8String; Score: integer);
 var
   ID:        integer;

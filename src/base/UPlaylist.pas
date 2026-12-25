@@ -84,6 +84,9 @@ type
 
       procedure   RestoreSongOrder;
       procedure   SongListReloaded;
+      // Changes the name of a song in the playlist files. Call SongListReloaded
+      // when the song list contains the new name.
+      procedure   RenameSong(const OldArtist, OldTitle, NewArtist, NewTitle: UTF8String);
       procedure   SetPlayList(Index: Integer; SongID: Integer = -1);
       procedure   UnsetPlaylist;
 
@@ -761,6 +764,61 @@ begin
 
   ReindexAllPlaylists;
   SongOrderDirty := True;
+end;
+
+procedure TPlayListManager.RenameSong(const OldArtist, OldTitle, NewArtist, NewTitle: UTF8String);
+var
+  I, J, PosDelimiter: Integer;
+  Lines: TStringList;
+  Stream: TBinaryFileStream;
+  FilenameAbs: IPath;
+  Line: UTF8String;
+  Changed: Boolean;
+begin
+  for I := 0 to High(Playlists) do
+  begin
+    FilenameAbs := PlaylistPath.Append(Playlists[I].Filename);
+    Lines := TStringList.Create;
+    try
+      try
+        Stream := TBinaryFileStream.Create(FilenameAbs, fmOpenRead);
+        try
+          Lines.LoadFromStream(Stream);
+        finally
+          Stream.Free;
+        end;
+
+        Changed := False;
+        for J := 0 to Lines.Count - 1 do
+        begin
+          Line := Lines[J];
+          PosDelimiter := Pos(':', Line);
+          if (Line <> '') and (Line[1] <> '#') and (PosDelimiter > 0) and
+             (Trim(Copy(Line, 1, PosDelimiter - 1)) = OldArtist) and
+             (Trim(Copy(Line, PosDelimiter + 1, Length(Line))) = OldTitle) then
+          begin
+            Lines[J] := NewArtist + ' : ' + NewTitle;
+            Changed := True;
+          end;
+        end;
+
+        if Changed then
+        begin
+          Stream := TBinaryFileStream.Create(FilenameAbs, fmCreate);
+          try
+            Lines.SaveToStream(Stream);
+          finally
+            Stream.Free;
+          end;
+        end;
+      except
+        on E: Exception do
+          Log.LogError('Could not change Playlist: ' + FilenameAbs.ToNative + ', ' + E.Message);
+      end;
+    finally
+      Lines.Free;
+    end;
+  end;
 end;
 
 procedure TPlayListManager.SongListReloaded;

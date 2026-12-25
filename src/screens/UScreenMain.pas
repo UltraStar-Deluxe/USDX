@@ -239,14 +239,20 @@ begin
           FadeTo(@ScreenOptions, SoundLib.Start);
         end;
 
-        //About
+        //File encoding
         if Interaction = 6 then
+        begin
+          FadeTo(@ScreenFileEncoding, SoundLib.Start);
+        end;
+
+        //About
+        if Interaction = 7 then
         begin
           FadeTo(@ScreenAbout, SoundLib.Start);
         end;
 
         //Exit
-        if Interaction = 7 then
+        if Interaction = 8 then
         begin
           Result := false;
         end;
@@ -298,6 +304,7 @@ begin
   AddButton(Theme.Main.ButtonStat);
   AddButton(Theme.Main.ButtonEditor);
   AddButton(Theme.Main.ButtonOptions);
+  AddButton(Theme.Main.ButtonFileEncoding);
   AddButton(Theme.Main.ButtonAbout);
   AddButton(Theme.Main.ButtonExit);
 
@@ -340,7 +347,9 @@ begin
     begin
       ScreenPopupError.ShowPopup(AudioInputMessage);
       AudioInputMessage := '';
-    end;
+    end
+    else
+      ScreenFileEncoding.RunStartupCheck;
   end;
 end;
 

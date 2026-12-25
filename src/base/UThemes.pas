@@ -295,13 +295,14 @@ type
     ButtonStat:       TThemeButton;
     ButtonEditor:     TThemeButton;
     ButtonOptions:    TThemeButton;
+    ButtonFileEncoding: TThemeButton;
     ButtonAbout:      TThemeButton;
     ButtonExit:       TThemeButton;
 
     TextDescription:      TThemeText;
     TextDescriptionLong:  TThemeText;
-    Description:          array[0..7] of UTF8String;
-    DescriptionLong:      array[0..7] of UTF8String;
+    Description:          array[0..8] of UTF8String;
+    DescriptionLong:      array[0..8] of UTF8String;
   end;
 
   TThemeName = class(TThemeBasic)
@@ -591,6 +592,37 @@ type
     PointerR:           TThemeStatic;
     PointerG:           TThemeStatic;
     PointerB:           TThemeStatic;
+  end;
+
+  TThemeFileEncoding = class(TThemeBasic)
+    TextFolders:   TThemeText;
+    TextBackup:    TThemeText;
+    TextStatus:    TThemeText;
+    SelectBackup:  TThemeSelectSlide;
+    SelectScores:  TThemeSelectSlide;
+    SelectAtStart: TThemeSelectSlide;
+    ButtonCheck:   TThemeButton;
+    ButtonRestore: TThemeButton;
+    ButtonCopy:    TThemeButton;
+    ButtonFields:  TThemeButton;
+    ButtonExit:    TThemeButton;
+  end;
+
+  TThemeFileEncodingFields = class(TThemeBasic)
+    SelectField: TThemeSelectSlide; // first field
+    ButtonAll:   TThemeButton;
+    ButtonExit:  TThemeButton;
+  end;
+
+  TThemeFileEncodingList = class(TThemeBasic)
+    SelectFilter:   TThemeSelectSlide;
+    ButtonRow:      TThemeButton; // first row of the list
+    ButtonAll:      TThemeButton;
+    ButtonContinue: TThemeButton;
+    ButtonCancel:   TThemeButton;
+    TextTitle:    TThemeText;
+    TextPosition: TThemeText;
+    TextDetails:  TThemeText;
   end;
 
   TThemeJukeboxPlaylist = class(TThemeBasic)
@@ -1150,6 +1182,9 @@ type
     LyricBarJukebox:  TThemeLyricBar;
     Jukebox:          TThemeJukebox;
     JukeboxPlaylist:  TThemeJukeboxPlaylist;
+    FileEncoding:     TThemeFileEncoding;
+    FileEncodingList: TThemeFileEncodingList;
+    FileEncodingFields: TThemeFileEncodingFields;
     Score:            TThemeScore;
     HighScores:       TThemeHighScores;
     Options:          TThemeOptions;
@@ -1333,6 +1368,9 @@ begin
   StatDetail := TThemeStatDetail.Create;
 
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  FileEncoding := TThemeFileEncoding.Create;
+  FileEncodingList := TThemeFileEncodingList.Create;
+  FileEncodingFields := TThemeFileEncodingFields.Create;
 
   //LoadTheme(FileName, Color);
   LoadList;
@@ -1513,6 +1551,7 @@ begin
       ThemeLoadButton(Main.ButtonStat, 'MainButtonStats');
       ThemeLoadButton(Main.ButtonEditor, 'MainButtonEditor');
       ThemeLoadButton(Main.ButtonOptions, 'MainButtonOptions');
+      ThemeLoadButton(Main.ButtonFileEncoding, 'MainButtonFileEncoding');
       ThemeLoadButton(Main.ButtonAbout, 'MainButtonAbout');
       ThemeLoadButton(Main.ButtonExit, 'MainButtonExit');
 
@@ -1530,10 +1569,12 @@ begin
       Main.DescriptionLong[4] := Language.Translate('SING_EDITOR_DESC');
       Main.Description[5] := Language.Translate('SING_GAME_OPTIONS');
       Main.DescriptionLong[5] := Language.Translate('SING_GAME_OPTIONS_DESC');
-      Main.Description[6] := Language.Translate('SING_ABOUT');
-      Main.DescriptionLong[6] := Language.Translate('SING_ABOUT_DESC');
-      Main.Description[7] := Language.Translate('SING_EXIT');
-      Main.DescriptionLong[7] := Language.Translate('SING_EXIT_DESC');
+      Main.Description[6] := Language.Translate('FILE_ENCODING_TITLE');
+      Main.DescriptionLong[6] := Language.Translate('FILE_ENCODING_DESC');
+      Main.Description[7] := Language.Translate('SING_ABOUT');
+      Main.DescriptionLong[7] := Language.Translate('SING_ABOUT_DESC');
+      Main.Description[8] := Language.Translate('SING_EXIT');
+      Main.DescriptionLong[8] := Language.Translate('SING_EXIT_DESC');
 
       //Main Desc Text Translation End
 
@@ -1664,6 +1705,35 @@ begin
       ThemeLoadStatic(Jukebox.TexR,            'JukeboxSongOptionsLyricRed');
       ThemeLoadStatic(Jukebox.TexG,            'JukeboxSongOptionsLyricGreen');
       ThemeLoadStatic(Jukebox.TexB,            'JukeboxSongOptionsLyricBlue');
+
+      // FileEncoding
+      ThemeLoadBasic(FileEncoding, 'FileEncoding');
+      ThemeLoadText(FileEncoding.TextFolders, 'FileEncodingTextFolders');
+      ThemeLoadText(FileEncoding.TextBackup, 'FileEncodingTextBackup');
+      ThemeLoadText(FileEncoding.TextStatus, 'FileEncodingTextStatus');
+      ThemeLoadSelectSlide(FileEncoding.SelectBackup, 'FileEncodingSelectBackup');
+      ThemeLoadSelectSlide(FileEncoding.SelectScores, 'FileEncodingSelectScores');
+      ThemeLoadSelectSlide(FileEncoding.SelectAtStart, 'FileEncodingSelectAtStart');
+      ThemeLoadButton(FileEncoding.ButtonCheck, 'FileEncodingButtonCheck');
+      ThemeLoadButton(FileEncoding.ButtonRestore, 'FileEncodingButtonRestore');
+      ThemeLoadButton(FileEncoding.ButtonCopy, 'FileEncodingButtonCopy');
+      ThemeLoadButton(FileEncoding.ButtonFields, 'FileEncodingButtonFields');
+      ThemeLoadButton(FileEncoding.ButtonExit, 'FileEncodingButtonExit');
+
+      ThemeLoadBasic(FileEncodingFields, 'FileEncodingFields');
+      ThemeLoadSelectSlide(FileEncodingFields.SelectField, 'FileEncodingFieldsSelectField');
+      ThemeLoadButton(FileEncodingFields.ButtonAll, 'FileEncodingFieldsButtonAll');
+      ThemeLoadButton(FileEncodingFields.ButtonExit, 'FileEncodingFieldsButtonExit');
+
+      ThemeLoadBasic(FileEncodingList, 'FileEncodingList');
+      ThemeLoadSelectSlide(FileEncodingList.SelectFilter, 'FileEncodingListSelectFilter');
+      ThemeLoadButton(FileEncodingList.ButtonRow, 'FileEncodingListButtonRow');
+      ThemeLoadButton(FileEncodingList.ButtonAll, 'FileEncodingListButtonAll');
+      ThemeLoadButton(FileEncodingList.ButtonContinue, 'FileEncodingListButtonContinue');
+      ThemeLoadButton(FileEncodingList.ButtonCancel, 'FileEncodingListButtonCancel');
+      ThemeLoadText(FileEncodingList.TextTitle, 'FileEncodingListTextTitle');
+      ThemeLoadText(FileEncodingList.TextPosition, 'FileEncodingListTextPosition');
+      ThemeLoadText(FileEncodingList.TextDetails, 'FileEncodingListTextDetails');
 
       // JukeboxPlaylist
       ThemeLoadBasic(JukeboxPlaylist, 'JukeboxPlaylist');
@@ -3976,7 +4046,13 @@ begin
   Jukebox := TThemeJukebox.Create;
 
   freeandnil(JukeboxPlaylist);
+  freeandnil(FileEncoding);
+  freeandnil(FileEncodingList);
+  freeandnil(FileEncodingFields);
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  FileEncoding := TThemeFileEncoding.Create;
+  FileEncodingList := TThemeFileEncodingList.Create;
+  FileEncodingFields := TThemeFileEncodingFields.Create;
 
   freeandnil(AboutMain);
   AboutMain := TThemeAboutMain.Create;
