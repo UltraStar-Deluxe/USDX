@@ -199,6 +199,7 @@ const
 implementation
 
 uses
+  UAccessibility,
   UCommandLine,
   UDatabase,
   UDisplay,
@@ -240,6 +241,10 @@ begin
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
     + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
+
+    // accessibility keys (F5-F9): time, line announcement, guide tone, repeat line, ratings
+    if AccSingKey(PressedKey) then
+      Exit;
 
     // check normal keys
     case PressedKey of
@@ -564,6 +569,7 @@ begin
       SDLK_K:
       begin
         AudioPlayback.ToggleKaraoke;
+        AccKaraokeToggled;
       end;
 
       SDLK_RIGHT:
@@ -1831,6 +1837,7 @@ begin
       // spawn rating pop-up
       Rating := Round(LinePerfection * MAX_LINE_RATING);
       Scores.SpawnPopUp(PlayerIndex, Rating, CurrentPlayer.ScoreTotalInt);
+      AccLineRating(PlayerIndex, Rating); // speak the rating ("Toll!") for blind singers
 
       // PerfectLineTwinkle (effect), part 1
       if Ini.EffectSing = 1 then
