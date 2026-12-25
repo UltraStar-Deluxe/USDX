@@ -1355,11 +1355,14 @@ begin
                 CatSongs.SetFilter('', fltAll);
                 PlaylistMan.UnsetPlaylist;
               end
-              else
+              else if not ScreenSongJumpto.RestorePlaylistAfterSearch then
+              begin
                 CatSongs.ShowCategoryList;
+              end;
 
               //Show Cat in Top Left Mod
-              HideCatTL;
+              if (CatSongs.CatNumShow <> -3) then
+                HideCatTL;
 
               ChessboardMinLine := MainChessboardMinLine;
               ListMinLine := MainListMinLine;
@@ -1380,26 +1383,29 @@ begin
               //Tabs off and in Search or Playlist -> Go back to Song view
               if (CatSongs.CatNumShow < -1) then
               begin
-                //Atm: Set Empty Filter
-                CatSongs.SetFilter('', fltAll);
-                NextRandomSearchIdx := CatSongs.VisibleSongs;
+                if not ScreenSongJumpto.RestorePlaylistAfterSearch then
+                begin
+                  //Atm: Set Empty Filter
+                  CatSongs.SetFilter('', fltAll);
+                  NextRandomSearchIdx := CatSongs.VisibleSongs;
 
-                //Show Cat in Top Left Mod
-                HideCatTL;
-                Interaction := 0;
+                  //Show Cat in Top Left Mod
+                  HideCatTL;
+                  Interaction := 0;
 
-                ChessboardMinLine := MainChessboardMinLine;
-                ListMinLine := MainListMinLine;
+                  ChessboardMinLine := MainChessboardMinLine;
+                  ListMinLine := MainListMinLine;
 
-                PlaylistMan.UnsetPlaylist;
+                  PlaylistMan.UnsetPlaylist;
 
-                //Show Wrong Song when Tabs on Fix
-                SelectNext;
-                SelectPrev;
-                if (TSongMenuMode(Ini.SongMenu) in [smChessboard, smList]) then
-                  SkipTo(CatSongs.VisibleIndex(Interaction), Interaction, CatSongs.VisibleSongs)
-                else
-                  FixSelected;
+                  //Show Wrong Song when Tabs on Fix
+                  SelectNext;
+                  SelectPrev;
+                  if (TSongMenuMode(Ini.SongMenu) in [smChessboard, smList]) then
+                    SkipTo(CatSongs.VisibleIndex(Interaction), Interaction, CatSongs.VisibleSongs)
+                  else
+                    FixSelected;
+                end;
               end
               else
               begin
