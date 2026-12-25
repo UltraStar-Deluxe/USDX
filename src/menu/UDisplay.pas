@@ -317,6 +317,13 @@ var
 begin
   Result := true;
 
+  // single song mode: there is no song selection or main menu to go back to, quit
+  if Params.Song.IsSet and ((NextScreen = @ScreenSong) or (NextScreen = @ScreenMain)) then
+  begin
+    NextScreen := nil;
+    BlackScreen := true;
+  end;
+
   for S := 1 to Screens do
   begin
     ScreenAct := S;
