@@ -54,6 +54,9 @@ ppaslink.sh
 /[Tt]o[Dd]o/
 /installer/dependencies/dll/*.dll
 
+# cola y ranking del servidor de karaoke (nombres de invitados)
+/karaoke/
+
 # game folders
 /game/playlists/
 /game/screenshots/

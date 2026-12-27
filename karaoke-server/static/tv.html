@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke · Pantalla</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { background:
+      radial-gradient(1200px 600px at 10% -10%, #2a1340 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, #0f2a3a 0%, transparent 60%),
+      var(--bg); }
+  .tv { display: grid; grid-template-columns: 23vw 1fr; gap: 2.6vw; height: 100vh; padding: 3vh 3vw; }
+
+  /* ---- columna izquierda: QR + ultimos ---- */
+  .left { display: flex; flex-direction: column; min-height: 0; }
+  .big { font-size: max(20px, 2.2vw); font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+  .big em { font-style: normal; color: var(--accent); }
+  .qrrow { display: flex; align-items: center; gap: 1.2vw; margin-top: 2vh; }
+  .qr { background: #fff; border-radius: 1vw; padding: .7vw; width: 13vw; flex: none; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .qrhint { font-size: max(14px, 1.25vw); color: var(--muted); line-height: 1.3; }
+  .qrhint b { color: var(--text); display: block; font-size: max(15px, 1.4vw); }
+  .url { font-size: max(12px, 1vw); color: var(--muted); margin-top: 1vh; word-break: break-all; }
+  .wifi { display: flex; align-items: center; gap: 1vw; margin-top: 2.2vh; padding: 1.2vh 1vw; border-radius: 1vw;
+    background: var(--panel); border: 1px solid var(--line); }
+  .wifi .qr { width: 8.5vw; padding: .5vw; border-radius: .7vw; }
+  .wifi .t { font-size: max(14px, 1.35vw); }
+  .wifi .small { font-size: max(12px, 1.05vw); }
+  .wifi code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--accent2); font-size: max(13px, 1.2vw); }
+  .recent { margin-top: 3vh; min-height: 0; overflow: hidden; }
+  h2 { font-size: max(13px, 1.25vw); margin: 0 0 1.2vh; }
+  .empty { font-size: max(14px, 1.4vw); padding: 2vh 1vw; }
+
+  /* ---- columna derecha ---- */
+  .side { display: flex; flex-direction: column; gap: 2.2vh; min-height: 0; }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 2vw; min-height: 0; flex: 1; }
+  .cols > div { min-height: 0; overflow: hidden; }
+
+  /* ---- listas ---- */
+  .item { padding: 1.3vh 1.1vw; gap: 1vw; border-radius: 1vw; }
+  .item .t { font-size: max(17px, 2vw); line-height: 1.15; }
+  .item .small { font-size: max(13px, 1.45vw); }
+  .pos { width: 2.8vw; height: 2.8vw; min-width: 30px; min-height: 30px; font-size: max(14px, 1.35vw); }
+  .score { font-weight: 900; color: var(--accent2); font-size: max(17px, 2.1vw); white-space: nowrap; }
+  .gold .pos { background: var(--accent2); color: #000; }
+  .recent .item { padding: 1vh .9vw; }
+  .recent .item .t { font-size: max(14px, 1.35vw); }
+  .recent .item .small { font-size: max(12px, 1.05vw); }
+  .recent .score { font-size: max(14px, 1.4vw); }
+
+  /* ---- recuadro principal: animado ---- */
+  .now { position: relative; overflow: hidden; padding: 3vh 2.4vw; border: 1px solid #5b2463;
+    background: linear-gradient(120deg, #4a1550, #1a1527 40%, #12324a 70%, #4a1550);
+    background-size: 300% 300%; animation: bgshift 14s ease infinite; }
+  .now::after { content: ""; position: absolute; inset: -40%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,61,139,.18), transparent 70%);
+    animation: orbit 9s linear infinite; }
+  .now > * { position: relative; z-index: 1; }
+  .now .label { font-size: max(12px, 1.15vw); display: inline-flex; align-items: center; gap: .6vw; }
+  .now .label .dot { width: .9vw; height: .9vw; min-width: 10px; min-height: 10px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 0 rgba(255,61,139,.7); animation: pulse 1.6s ease-out infinite; }
+  .now .who { font-size: max(34px, 5.2vw); line-height: 1.02; margin-top: .6vh; }
+  .now .what { font-size: max(18px, 2.1vw); margin-top: .8vh; }
+  .now .foot { display: flex; align-items: center; justify-content: space-between; gap: 2vw; margin-top: 2vh; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: .6vw; padding: .8vh 1.1vw; border-radius: 999px;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12);
+    font-size: max(14px, 1.45vw); font-weight: 700; }
+  .chip .time { color: var(--accent2); font-variant-numeric: tabular-nums; }
+  .eq { display: flex; align-items: flex-end; gap: .35vw; height: 4.5vw; }
+  .eq i { display: block; width: .9vw; min-width: 8px; border-radius: .3vw .3vw 0 0;
+    background: linear-gradient(to top, var(--accent), var(--accent2)); animation: eq 1s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay: -.2s } .eq i:nth-child(3) { animation-delay: -.5s }
+  .eq i:nth-child(4) { animation-delay: -.1s } .eq i:nth-child(5) { animation-delay: -.7s }
+  .eq i:nth-child(6) { animation-delay: -.35s } .eq i:nth-child(7) { animation-delay: -.55s }
+  .now.free { border-color: #2c5e5a;
+    background: linear-gradient(120deg, #0f3b3a, #1a1527 40%, #3a1340 70%, #0f3b3a); }
+  .now.free::after { background: radial-gradient(closest-side, rgba(61,220,151,.16), transparent 70%); }
+  .now.free .who { animation: glow 2.6s ease-in-out infinite; }
+  .mic { display: inline-block; animation: float 3s ease-in-out infinite; }
+  .now.lobby { border-color: #5b4a1a;
+    background: linear-gradient(120deg, #4a3410, #1a1527 40%, #3a1340 70%, #4a3410); }
+  .now.lobby::after { background: radial-gradient(closest-side, rgba(255,200,61,.16), transparent 70%); }
+
+  @keyframes bgshift { 0% { background-position: 0% 50% } 50% { background-position: 100% 50% } 100% { background-position: 0% 50% } }
+  @keyframes orbit { from { transform: rotate(0deg) translateX(8%) } to { transform: rotate(360deg) translateX(8%) } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,61,139,.7) } 100% { box-shadow: 0 0 0 1.2vw rgba(255,61,139,0) } }
+  @keyframes eq { from { height: 15% } to { height: 100% } }
+  @keyframes glow { 0%,100% { text-shadow: 0 0 0 rgba(61,220,151,0) } 50% { text-shadow: 0 0 2vw rgba(61,220,151,.45) } }
+  @keyframes float { 0%,100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-.8vw) rotate(6deg) } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(1.5vh) } to { opacity: 1; transform: none } }
+
+  /* ---- modo sin iniciar: rotador de temas ---- */
+  .rot { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 1fr); gap: 1.2vw; flex: 1; min-height: 0; }
+  .song { background: var(--panel); border: 1px solid var(--line); border-radius: 1.2vw; overflow: hidden; min-height: 0;
+    animation: fadein .6s ease both; display: flex; align-items: center; gap: 1.2vw; padding: .7vw 1vw; }
+  .song .art { height: 100%; max-height: 8.5vw; aspect-ratio: 1; flex: none; border-radius: .8vw; background: var(--panel2) center/cover;
+    display: grid; place-items: center; font-size: 3.2vw; color: rgba(255,255,255,.35); }
+  .song .txt { min-width: 0; }
+  .song .t { font-size: max(16px, 2.1vw); line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .song .small { font-size: max(13px, 1.5vw); }
+  .count { font-size: max(14px, 1.3vw); color: var(--muted); }
+  .hidden { display: none !important; }
+
+  /* ---- pantalla entre cantantes ---- */
+  #pause { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: 1.15fr 1fr; overflow: hidden;
+    background: radial-gradient(1400px 800px at 20% 0%, #4a1550 0%, transparent 60%),
+                radial-gradient(1200px 700px at 100% 100%, #12324a 0%, transparent 60%), var(--bg);
+    animation: pin .5s ease both; }
+  @keyframes pin { from { opacity: 0; transform: scale(1.03) } to { opacity: 1; transform: none } }
+  #pause section { display: flex; align-items: center; gap: 3.5vw; padding: 4vh 5vw; position: relative; }
+  #pause .res { border-bottom: .25vw solid rgba(255,255,255,.08); }
+  #pause .lbl { font-size: max(14px, 1.5vw); font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  #pause .nm { font-size: max(40px, 6.4vw); font-weight: 900; line-height: 1; letter-spacing: -.03em; margin-top: .6vh; }
+  #pause .sg { font-size: max(20px, 2.4vw); color: var(--muted); margin-top: 1vh; }
+  #pause .bigart { width: 17vw; height: 17vw; flex: none; border-radius: 1.4vw; background: var(--panel2) center/cover;
+    display: grid; place-items: center; font-size: 7vw; color: rgba(255,255,255,.35); box-shadow: 0 2vw 4vw rgba(0,0,0,.45); }
+  #pause .scorebox { margin-left: auto; text-align: right; flex: none; }
+  #pause .pts { font-size: max(48px, 8.5vw); font-weight: 900; line-height: 1; color: var(--accent2); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 3vw rgba(255,200,61,.35); }
+  #pause .rate { font-size: max(22px, 2.8vw); font-weight: 900; margin-top: 1vh; animation: pop .6s 1.2s ease both; }
+  #pause .rate .em { display: inline-block; animation: wob 1.8s 1.8s ease-in-out infinite; }
+  #pause .facts { display: flex; gap: .8vw; flex-wrap: wrap; margin-top: 2vh; }
+  #pause .fact { font-size: max(14px, 1.45vw); font-weight: 800; padding: .7vh 1vw; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); animation: pop .5s ease both; }
+  #pause .fact.gold { background: var(--accent2); color: #000; border-color: transparent; }
+  #pause .nx .lbl { color: var(--ok); }
+  #pause .nx .nm { font-size: max(36px, 5.4vw); }
+  #pause .count { margin-left: auto; flex: none; text-align: center; }
+  #pause .count .n { font-size: max(60px, 11vw); font-weight: 900; line-height: .9; font-variant-numeric: tabular-nums; color: var(--text); }
+  #pause .count .u { font-size: max(16px, 1.6vw); color: var(--muted); font-weight: 700; }
+  #pause .count.soon .n { color: var(--ok); animation: beat 1s ease-in-out infinite; }
+  #pause .qrs { width: 13vw; background: #fff; border-radius: 1vw; padding: .7vw; flex: none; margin-left: auto; }
+  #pause .qrs svg { display: block; width: 100%; height: auto; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
+  @keyframes wob { 0%,100% { transform: rotate(-8deg) } 50% { transform: rotate(8deg) scale(1.15) } }
+  @keyframes beat { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+</style>
+</head>
+<body>
+<div class="tv">
+  <aside class="left">
+    <div class="big" id="bigTitle"></div>
+    <div class="qrrow">
+      <div class="qr" id="qr"></div>
+      <div class="qrhint" id="qrHint"></div>
+    </div>
+    <div class="url" id="url"></div>
+    <div class="wifi hidden" id="wifi">
+      <div class="qr" id="wifiQr"></div>
+      <div class="grow">
+        <div class="t">📶 Wi-Fi: <span id="wifiName"></span></div>
+        <div class="muted small">Escaneá con la cámara para conectarte</div>
+        <div class="small" id="wifiPass"></div>
+      </div>
+    </div>
+    <section class="recent" id="recentBox">
+      <h2>Últimos en cantar</h2>
+      <div class="list" id="recent"></div>
+    </section>
+  </aside>
+
+  <main class="side">
+    <div id="now"></div>
+    <div class="cols" id="openCols">
+      <div><h2>Próximos</h2><div class="list" id="queue"></div></div>
+      <div><h2>Ranking de la noche</h2><div class="list" id="board"></div></div>
+    </div>
+    <div id="lobbyCols" class="hidden" style="display:flex;flex-direction:column;gap:1.5vh;min-height:0;flex:1">
+      <div class="row"><h2 style="margin:0" class="grow">Temas para cantar</h2><span class="count" id="count"></span></div>
+      <div class="rot" id="rot"></div>
+    </div>
+  </main>
+</div>
+<div id="pause" class="hidden"></div>
+<script src="/qrcode.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('es-AR');
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const art = s => s.hasCover
+  ? `<div class="art" style="background-image:url('/cover/${esc(s.id)}')"></div>`
+  : `<div class="art" style="background:linear-gradient(135deg,hsl(${hue(s.id)},60%,30%),hsl(${(hue(s.id)+60)%360},60%,18%))">♪</div>`;
+
+let lastUrl = '', mode = '', remaining = 0, remainingAt = 0, lastState = null, lastWifi = '';
+const wifiEsc = s => String(s).replace(/([\\;,:"])/g, '\\$1');
+function renderWifi(w) {
+  const key = w ? JSON.stringify(w) : '';
+  if (key === lastWifi) return;
+  lastWifi = key;
+  $('#wifi').classList.toggle('hidden', !w);
+  if (!w) return;
+  const sec = (w.security || 'WPA').toUpperCase();
+  const payload = sec === 'NOPASS' ? `WIFI:T:nopass;S:${wifiEsc(w.ssid)};;`
+                                   : `WIFI:T:${sec};S:${wifiEsc(w.ssid)};P:${wifiEsc(w.password)};;`;
+  const q = qrcode(0, 'M'); q.addData(payload); q.make();
+  $('#wifiQr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  $('#wifiName').textContent = w.ssid;
+  $('#wifiPass').innerHTML = sec === 'NOPASS' ? 'Red abierta, sin clave' : `Clave: <code>${esc(w.password)}</code>`;
+}
+
+function renderNow(st) {
+  const c = st.current;
+  const nextName = st.queue.length ? st.queue[0].names.join(' y ') : null;
+  if (!st.open) {
+    $('#now').innerHTML = `<div class="card now lobby">
+      <div class="label"><span class="dot" style="background:var(--accent2)"></span> El karaoke arranca en un rato</div>
+      <div class="who"><span class="mic">🎤</span> Elegí tus temas</div>
+      <div class="what">Escaneá el QR, buscá en la lista y guardá tus favoritos. Cuando abramos, te anotás desde ahí mismo.</div>
+    </div>`;
+    return;
+  }
+  if (c) {
+    const playing = c.phase === 'playing';
+    const secs = Math.max(0, remaining - (Date.now() - remainingAt) / 1000);
+    $('#now').innerHTML = `<div class="card now ${playing ? 'playing' : ''}">
+      <div class="label"><span class="dot"></span> ${playing ? 'Cantando ahora' : 'Que pase al escenario…'}</div>
+      <div class="who">${esc(c.names.join(' y '))}</div>
+      <div class="what">${esc(c.title)} — ${esc(c.artist)}</div>
+      <div class="foot">
+        <div class="chip">${nextName ? `Después canta <b>&nbsp;${esc(nextName)}&nbsp;</b> en ~<span class="time" id="cd">${mmss(secs)}</span>`
+                                     : `Termina en ~<span class="time" id="cd">${mmss(secs)}</span> · ¡anotate para seguir!`}</div>
+        ${playing ? '<div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' : ''}
+      </div>
+    </div>`;
+  } else {
+    $('#now').innerHTML = `<div class="card now free">
+      <div class="label"><span class="dot" style="background:var(--ok)"></span> Escenario libre</div>
+      <div class="who"><span class="mic">🎤</span> ${nextName ? 'Que pase ' + esc(nextName) : '¿Quién se anima?'}</div>
+      <div class="what">${nextName ? 'Ya está en la cola, en segundos arranca.' : 'Escaneá el QR y anotate. ¡Dale, que no muerde!'}</div>
+    </div>`;
+  }
+}
+
+function tickCountdown() {
+  const el = document.getElementById('cd');
+  if (el) el.textContent = mmss(remaining - (Date.now() - remainingAt) / 1000);
+}
+setInterval(tickCountdown, 1000);
+
+function renderLists(st) {
+  $('#queue').innerHTML = st.queue.slice(0, 7).map((e, i) => `
+    <div class="item"><div class="pos">${i + 1}</div><div class="grow">
+      <div class="t ell">${esc(e.names.join(' y '))}</div>
+      <div class="muted small ell">${esc(e.title)} — ${esc(e.artist)}</div></div>
+      <div class="muted small" style="white-space:nowrap">~${mmss(e.eta)}</div></div>`).join('')
+    + (st.queue.length > 7 ? `<div class="muted small">+${st.queue.length - 7} más</div>` : '')
+    + (!st.queue.length ? `<div class="empty">La cola está vacía</div>` : '');
+  $('#board').innerHTML = st.leaderboard.slice(0, 7).map((b, i) => `
+    <div class="item ${i === 0 ? 'gold' : ''}"><div class="pos">${i + 1}</div>
+      <div class="grow"><div class="t ell">${esc(b.name)}</div>
+      <div class="muted small ell">${esc(b.title)} — ${esc(b.artist)}</div></div>
+      <div class="score">${fmt(b.score)}</div></div>`).join('')
+    || `<div class="empty">Todavía nadie cantó</div>`;
+}
+
+function renderRecent(st) {
+  const r = st.recent.filter(e => e.status === 'ok' || e.status === 'partial').slice(0, 5);
+  $('#recentBox').classList.toggle('hidden', !r.length);
+  $('#recent').innerHTML = r.map(e => {
+    const best = Math.max(0, ...(e.scores || []).map(s => s.score));
+    return `<div class="item"><div class="grow">
+      <div class="t ell">${esc(e.names.join(' y '))}</div>
+      <div class="muted small ell">${esc(e.title)} — ${esc(e.artist)}</div></div>
+      <div class="score">${fmt(best)}</div></div>`; }).join('');
+}
+
+// ---- rotador de temas (modo sin iniciar) ----
+let SONGS = null, rotIdx = 0, rotTimer = null;
+async function startRotator() {
+  if (!SONGS) {
+    const list = await (await fetch('/api/songs')).json();
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    SONGS = list;
+  }
+  $('#count').textContent = SONGS.length + ' temas';
+  const show = () => {
+    const pick = [];
+    for (let k = 0; k < 8 && SONGS.length; k++) pick.push(SONGS[(rotIdx + k) % SONGS.length]);
+    rotIdx = (rotIdx + 8) % Math.max(1, SONGS.length);
+    $('#rot').innerHTML = pick.map((s, i) => `<div class="song" style="animation-delay:${i * .1}s">${art(s)}
+      <div class="txt"><div class="t">${esc(s.title)}</div><div class="muted small ell">${esc(s.artist)}${s.duet ? ' · 2 voces' : ''}</div></div></div>`).join('');
+  };
+  show();
+  clearInterval(rotTimer); rotTimer = setInterval(show, 10000);
+}
+function stopRotator() { clearInterval(rotTimer); rotTimer = null; }
+
+// ---- pantalla entre cantantes ----
+let pauseKey = '', nxKey = '', countLeft = null, countAt = 0, untilLeft = null;
+function bigArt(id, hasCover) {
+  return hasCover ? `<div class="bigart" style="background-image:url('/cover/${esc(id)}')"></div>`
+                  : `<div class="bigart" style="background:linear-gradient(135deg,hsl(${hue(id)},60%,30%),hsl(${(hue(id)+60)%360},60%,18%))">♪</div>`;
+}
+function countUp(el, to) {
+  const t0 = performance.now(), dur = 1400;
+  const step = now => { const k = Math.min(1, (now - t0) / dur); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function renderPause(st) {
+  const p = st.pause;
+  const box = $('#pause');
+  if (!p) { box.classList.add('hidden'); pauseKey = ''; nxKey = ''; return; }
+  const r = p.result, n = p.next;
+  const key = r.id + '|' + (n ? n.id : '-');
+  countLeft = p.startsIn; countAt = Date.now(); untilLeft = p.until;
+  if (key !== pauseKey) {
+    pauseKey = key;
+    const facts = [];
+    if (r.status === 'ok' && r.isLeader) facts.push('<span class="fact gold">👑 ¡Nuevo #1 de la noche!</span>');
+    else if (r.status === 'ok' && r.position) facts.push(`<span class="fact">Puesto ${r.position} del ranking</span>`);
+    if (r.times > 1) facts.push(`<span class="fact">${r.times}ª vez que canta</span>`);
+    if (r.prevBest != null && r.status === 'ok') {
+      const d = r.score - r.prevBest;
+      facts.push(`<span class="fact">${d >= 0 ? '▲ ' + fmt(d) + ' más que su mejor' : '▼ ' + fmt(-d) + ' menos que su mejor'}</span>`);
+    }
+    box.innerHTML = `
+      <section class="res">
+        ${bigArt(r.song_id, r.hasCover)}
+        <div style="min-width:0;flex:1">
+          <div class="lbl">${r.status === 'partial' ? 'Se bajó del escenario' : 'Recién cantó'}</div>
+          <div class="nm ell">${esc(r.names.join(' y '))}</div>
+          <div class="sg ell">${esc(r.title)} — ${esc(r.artist)}</div>
+          <div class="facts">${facts.join('')}</div>
+        </div>
+        <div class="scorebox">
+          <div class="pts" id="pts">0</div>
+          <div class="rate"><span class="em">${r.rating.emoji}</span> ${esc(r.rating.label)}</div>
+        </div>
+      </section>
+      <section class="nx" id="nx"></section>`;
+    nxKey = '';
+    countUp($('#pts'), r.score);
+    box.classList.remove('hidden');
+  }
+  const nx = $('#nx');
+  const k2 = (n ? n.id : '-') + '|' + (countLeft == null);
+  if (k2 === nxKey) { tickPause(); return; }
+  nxKey = k2;
+  if (n) {
+    nx.innerHTML = `
+      ${bigArt(n.song_id, n.hasCover)}
+      <div style="min-width:0;flex:1">
+        <div class="lbl">Ahora viene</div>
+        <div class="nm ell">${esc(n.names.join(' y '))}</div>
+        <div class="sg ell">${esc(n.title)} — ${esc(n.artist)}</div>
+      </div>
+      <div class="count" id="count">${countLeft == null ? '<div class="u">Esperando al anfitrión</div>' : '<div class="n" id="cn"></div><div class="u">segundos</div>'}</div>`;
+  } else {
+    const q = qrcode(0, 'M'); q.addData(st.url); q.make();
+    nx.innerHTML = `
+      <div style="min-width:0">
+        <div class="lbl">¿Quién sigue?</div>
+        <div class="nm">Nadie en la cola 😱</div>
+        <div class="sg">Escaneá el QR y anotate, ¡que se enfría el micrófono!</div>
+      </div>
+      <div class="qrs">${q.createSvgTag({ cellSize: 8, margin: 0, scalable: true })}</div>`;
+  }
+  tickPause();
+}
+function tickPause() {
+  const el = document.getElementById('cn');
+  if (!el || countLeft == null) return;
+  const left = Math.max(0, Math.ceil(countLeft - (Date.now() - countAt) / 1000));
+  el.textContent = left;
+  document.getElementById('count').classList.toggle('soon', left <= 10);
+}
+setInterval(tickPause, 250);
+
+async function refresh() {
+  let st;
+  try { st = await (await fetch('/api/state')).json(); } catch (e) { return; }
+  lastState = st;
+  if (st.url !== lastUrl) {
+    lastUrl = st.url;
+    const q = qrcode(0, 'M'); q.addData(st.url); q.make();
+    $('#qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+    $('#url').textContent = st.url;
+  }
+  renderWifi(st.wifi);
+  renderPause(st);
+  const newMode = st.open ? 'open' : 'lobby';
+  if (newMode !== mode) {
+    mode = newMode;
+    $('#openCols').classList.toggle('hidden', !st.open);
+    $('#lobbyCols').classList.toggle('hidden', st.open);
+    $('#bigTitle').innerHTML = st.open ? 'Escaneá y <em>anotate</em> 🎤' : 'Escaneá y <em>elegí</em> tus temas ❤';
+    $('#qrHint').innerHTML = st.open ? '<b>Con el celu</b>Buscá tu tema, poné tu nombre y listo.'
+                                     : '<b>Con el celu</b>Mirá la lista y guardá favoritos para cuando arranque.';
+    if (st.open) stopRotator(); else startRotator();
+  }
+  if (st.current) { remaining = st.current.remaining || 0; remainingAt = Date.now(); }
+  renderNow(st);
+  renderRecent(st);
+  if (st.open) renderLists(st);
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
