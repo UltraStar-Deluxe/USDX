@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b16">
+<title>Karaoke</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+  .gate { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: flex; flex-direction: column;
+    justify-content: center; padding: 28px; gap: 14px; }
+  .gate h1 { font-size: 32px; margin: 0; }
+  .gate p { color: var(--muted); margin: 0 0 8px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 14px; }
+  .top h1 { margin: 0; }
+  .me { font-size: 14px; color: var(--muted); text-align: right; }
+  .me b { color: var(--text); }
+  .me a { color: var(--accent); text-decoration: none; margin-left: 6px; }
+  .tabs { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 20px 0 10px; }
+  .tabs button { flex: 1; background: transparent; padding: 10px; color: var(--muted); }
+  .tabs button.on { background: var(--panel2); color: var(--text); }
+  .fav { background: transparent; border: 0; font-size: 22px; padding: 6px 4px; line-height: 1; flex: none; color: #5b4a6a; }
+  .fav.on { color: var(--accent); }
+  .closed { background: linear-gradient(135deg, #3a2a10, #1a1527 70%); border-color: #5b4a1a; }
+  .closed .label { color: var(--accent2); }
+  .eta { color: var(--accent2); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" style="display:none">
+  <h1>🎤 ¡Hola!</h1>
+  <p>Para anotarte y guardar tus temas, decinos cómo te llamás. Queda guardado en este celu.</p>
+  <input id="gateName" placeholder="Tu nombre" maxlength="24" autocomplete="given-name" autofocus>
+  <button class="primary" id="gateGo" style="padding:16px">Entrar</button>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <h1>🎤 Karaoke</h1>
+    <div class="me">Hola, <b id="meName"></b><a href="#" id="changeName">cambiar</a></div>
+  </div>
+
+  <div id="now"></div>
+  <div id="mineBox"></div>
+
+  <div class="tabs">
+    <button id="tabAll" class="on">Temas</button>
+    <button id="tabFav">❤ Favoritos <span id="favCount"></span></button>
+  </div>
+  <input id="q" placeholder="Buscar artista o canción…" type="search" autocomplete="off">
+  <div id="songs" class="list" style="margin-top:10px"></div>
+
+  <div id="queueBox">
+    <h2>En la cola</h2>
+    <div id="queue" class="list"></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="row">
+    <div class="cover" id="shCover">♪</div>
+    <div class="grow">
+      <div class="t ell" id="shTitle"></div>
+      <div class="muted ell" id="shArtist"></div>
+    </div>
+  </div>
+  <div class="stack" style="margin-top:16px" id="shBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+let token = store.get('kq_token');
+if (!token) { token = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('kq_token', token); }
+let mineIds = new Set(JSON.parse(store.get('kq_mine') || '[]'));
+let favs = new Set(JSON.parse(store.get('kq_favs') || '[]'));
+const saveMine = () => store.set('kq_mine', JSON.stringify([...mineIds]));
+const saveFavs = () => { store.set('kq_favs', JSON.stringify([...favs])); $('#favCount').textContent = favs.size ? `(${favs.size})` : ''; };
+let name = store.get('kq_name').trim();
+let OPEN = null, ST = null, tab = 'all';
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500);
+}
+const cover = (e) => e.hasCover
+  ? `<div class="cover" style="background-image:url('/cover/${esc(e.song_id || e.id)}')"></div>`
+  : `<div class="cover">♪</div>`;
+const mins = s => s < 60 ? 'en menos de un minuto' : `en ~${Math.round(s / 60)} min`;
+
+// ---------- nombre ----------
+function showGate() { $('#gate').style.display = 'flex'; $('#gateName').value = name; setTimeout(() => $('#gateName').focus(), 50); }
+function setName(n) {
+  n = n.trim().slice(0, 24);
+  if (!n) { toast('Poné tu nombre'); return false; }
+  name = n; store.set('kq_name', n); $('#meName').textContent = n; $('#gate').style.display = 'none'; return true;
+}
+$('#gateGo').onclick = () => setName($('#gateName').value);
+$('#gateName').addEventListener('keydown', e => { if (e.key === 'Enter') setName($('#gateName').value); });
+$('#changeName').onclick = e => { e.preventDefault(); showGate(); };
+if (name) $('#meName').textContent = name; else showGate();
+
+// ---------- canciones ----------
+let SONGS = [];
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function loadSongs() {
+  const r = await fetch('/api/songs');
+  SONGS = await r.json();
+  SONGS.forEach(s => s._k = fold(s.artist + ' ' + s.title));
+  renderSongs();
+}
+// Lista completa con carga progresiva: se dibujan de a tandas a medida que se hace scroll
+const CHUNK = 60;
+let shownCount = CHUNK, lastList = [];
+const sentinel = document.createElement('div'); sentinel.id = 'more'; sentinel.className = 'empty small';
+new IntersectionObserver(entries => {
+  if (entries.some(e => e.isIntersecting) && shownCount < lastList.length) { shownCount += CHUNK; renderSongs(true); }
+}, { rootMargin: '600px' }).observe(sentinel);
+
+function songRow(s) {
+  return `
+    <div class="item song" data-id="${esc(s.id)}">
+      ${cover(s)}
+      <div class="grow">
+        <div class="t ell">${esc(s.title)}${s.duet ? '<span class="tag">2 VOCES</span>' : ''}</div>
+        <div class="muted small ell">${esc(s.artist)}</div>
+      </div>
+      <button class="fav ${favs.has(s.id) ? 'on' : ''}" data-fav="${esc(s.id)}" title="Favorito">${favs.has(s.id) ? '♥' : '♡'}</button>
+    </div>`;
+}
+function renderSongs(more = false) {
+  const words = fold($('#q').value).split(/\s+/).filter(Boolean);
+  let list = tab === 'fav' ? SONGS.filter(s => favs.has(s.id)) : SONGS;
+  if (words.length) list = list.filter(s => words.every(w => s._k.includes(w)));
+  if (!more) shownCount = CHUNK;
+  lastList = list;
+  const shown = list.slice(0, shownCount);
+  $('#songs').innerHTML = shown.map(songRow).join('') +
+    (!list.length ? `<div class="empty">${tab === 'fav' ? 'Todavía no guardaste favoritos. Tocá el ♡ en los temas que te gusten.' : 'No encontré nada con eso'}</div>` : '');
+  sentinel.textContent = list.length > shown.length ? `Cargando más… (${shown.length} de ${list.length})` : (list.length > CHUNK ? `${list.length} temas` : '');
+  $('#songs').appendChild(sentinel);
+}
+$('#q').addEventListener('input', renderSongs);
+$('#tabAll').onclick = () => { tab = 'all'; $('#tabAll').classList.add('on'); $('#tabFav').classList.remove('on'); renderSongs(); };
+$('#tabFav').onclick = () => { tab = 'fav'; $('#tabFav').classList.add('on'); $('#tabAll').classList.remove('on'); renderSongs(); };
+function toggleFav(id) {
+  if (favs.has(id)) favs.delete(id); else favs.add(id);
+  saveFavs(); renderSongs();
+  return favs.has(id);
+}
+$('#songs').addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]');
+  if (f) { const on = toggleFav(f.dataset.fav); toast(on ? 'Guardado en favoritos ♥' : 'Quitado de favoritos'); return; }
+  const el = e.target.closest('.song'); if (!el) return;
+  openSheet(SONGS.find(s => s.id === el.dataset.id));
+});
+saveFavs();
+
+// ---------- hoja ----------
+let picked = null;
+function openSheet(s) {
+  if (!name) { showGate(); return; }
+  picked = s;
+  $('#shTitle').textContent = s.title;
+  $('#shArtist').textContent = s.artist;
+  $('#shCover').outerHTML = cover(s).replace('class="cover"', 'class="cover" id="shCover"');
+  renderSheetBody();
+  $('#sheet').classList.add('open'); $('#sheetBg').classList.add('open');
+}
+function renderSheetBody() {
+  const s = picked; if (!s) return;
+  const fav = favs.has(s.id);
+  const favBtn = `<button class="ghost" id="shFav" style="width:100%">${fav ? '♥ Quitar de favoritos' : '♡ Guardar en favoritos'}</button>`;
+  if (OPEN) {
+    $('#shBody').innerHTML = `
+      ${s.duet ? '<div class="small muted">Tema a dos voces: en pantalla salen las dos letras, cantás la que quieras.</div>' : ''}
+      <button class="primary" id="shGo" style="width:100%;padding:16px">Anotarme</button>
+      ${favBtn}
+      <button class="ghost" id="shCancel" style="width:100%">Volver</button>`;
+    $('#shGo').onclick = signup;
+  } else {
+    $('#shBody').innerHTML = `
+      <div class="small muted">El karaoke todavía no empezó. Guardalo y, cuando arranque, te anotás desde la pestaña Favoritos.</div>
+      ${favBtn}
+      <button class="ghost" id="shCancel" style="width:100%">Volver</button>`;
+  }
+  $('#shFav').onclick = () => { toggleFav(s.id); renderSheetBody(); };
+  $('#shCancel').onclick = closeSheet;
+}
+function closeSheet() { $('#sheet').classList.remove('open'); $('#sheetBg').classList.remove('open'); }
+$('#sheetBg').onclick = closeSheet;
+async function signup() {
+  const btn = $('#shGo'); btn.disabled = true;
+  try {
+    const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, song_id: picked.id, token }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Error');
+    mineIds.add(d.entry.id); saveMine();
+    closeSheet(); toast(`¡Listo! Estás en el puesto ${d.position}`);
+    $('#q').value = ''; renderSongs(); refresh();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) { toast(e.message); }
+  btn.disabled = false;
+}
+
+// ---------- estado ----------
+async function cancel(id) {
+  const r = await fetch('/api/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, token }) });
+  if (r.ok) { mineIds.delete(id); saveMine(); toast('Cancelado'); refresh(); }
+  else toast((await r.json()).error);
+}
+window.cancel = cancel;
+
+async function refresh() {
+  let st;
+  try { st = await (await fetch('/api/state')).json(); } catch (e) { return; }
+  ST = st;
+  if (OPEN !== null && OPEN === false && st.open) toast('¡Arrancó el karaoke! Ya te podés anotar 🎤');
+  const changed = OPEN !== st.open;
+  OPEN = st.open;
+  if (changed && picked && $('#sheet').classList.contains('open')) renderSheetBody();
+  $('#queueBox').style.display = st.open ? '' : 'none';
+
+  const c = st.current;
+  if (!st.open) {
+    $('#now').innerHTML = `<div class="card now closed"><div class="label">Todavía no empezó</div>
+      <div class="who">Elegí tus temas</div>
+      <div class="what">Buscá en la lista y tocá el ♡ para guardarlos. Cuando arranque el karaoke, esta misma página te deja anotar.</div></div>`;
+    $('#mineBox').innerHTML = '';
+    return;
+  }
+  $('#now').innerHTML = c ? `
+    <div class="card now">
+      <div class="label">${c.phase === 'playing' ? '● Cantando ahora' : 'Preparándose'}</div>
+      <div class="who">${esc(c.names.join(' y '))}</div>
+      <div class="what">${esc(c.title)} — ${esc(c.artist)}</div>
+    </div>` : `<div class="card now"><div class="label">Escenario libre</div>
+      <div class="who">¡Anotate y arrancá!</div></div>`;
+
+  const mine = st.queue.map((e, i) => ({ ...e, pos: i + 1 })).filter(e => mineIds.has(e.id));
+  const mineNow = c && mineIds.has(c.id);
+  $('#mineBox').innerHTML = (mine.length || mineNow) ? `<h2>Lo tuyo</h2><div class="list">` +
+    (mineNow ? `<div class="item mine"><div class="pos">🎤</div><div class="grow"><div class="t">¡Te toca!</div>
+      <div class="muted small ell">${esc(c.title)}</div></div></div>` : '') +
+    mine.map(e => `<div class="item mine"><div class="pos">${e.pos}</div>
+      <div class="grow"><div class="t ell">${esc(e.title)}</div>
+      <div class="small">${e.pos === 1 && !c ? '<span class="eta">¡Sos el próximo!</span>' : `<span class="eta">Te toca ${mins(e.eta)}</span><span class="muted"> · ${e.pos - 1} antes que vos</span>`}</div></div>
+      <button class="ghost small" onclick="cancel(${e.id})">Cancelar</button></div>`).join('') + `</div>` : '';
+
+  $('#queue').innerHTML = st.queue.length ? st.queue.map((e, i) => `
+    <div class="item ${mineIds.has(e.id) ? 'mine' : ''}">
+      <div class="pos">${i + 1}</div>
+      <div class="grow"><div class="t ell">${esc(e.names.join(' y '))}</div>
+      <div class="muted small ell">${esc(e.title)} — ${esc(e.artist)}</div></div>
+    </div>`).join('') : `<div class="empty">Nadie en la cola todavía</div>`;
+}
+
+loadSongs();
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

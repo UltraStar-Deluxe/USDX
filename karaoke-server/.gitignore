@@ -1,0 +1,6 @@
+# Configuración propia de cada instalación: puede tener el PIN y la clave del Wi-Fi
+config.json
+
+# Datos del simulador y de Python
+/prueba/
+__pycache__/

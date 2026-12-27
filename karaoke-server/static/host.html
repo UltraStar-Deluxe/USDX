@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0b16">
+<title>Karaoke · Anfitrión</title>
+<link rel="stylesheet" href="/app.css">
+<style>
+  .btns { display: flex; gap: 6px; flex: none; }
+  .btns button { padding: 8px 10px; font-size: 14px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; }
+  .pill { padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+  .on { background: #123a2a; color: var(--ok); } .off { background: #3a1212; color: #ff7a7a; }
+  #login { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎛️ Anfitrión</h1>
+
+  <div id="login" class="card stack">
+    <div>PIN del anfitrión</div>
+    <input id="pin" inputmode="numeric" type="password">
+    <button class="primary" id="enter">Entrar</button>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="card switch" style="margin-bottom:10px">
+      <div><div class="t">Karaoke</div>
+        <div class="muted small" id="openDesc"></div></div>
+      <button id="openBtn" class="pill"></button>
+    </div>
+    <div class="card switch">
+      <div><div class="t">Cola automática</div>
+        <div class="muted small">Manda el próximo a USDX cuando termina el anterior</div></div>
+      <button id="autoBtn" class="pill"></button>
+    </div>
+    <div class="card switch" style="margin-top:10px">
+      <div><div class="t">Pausa entre cantantes</div>
+        <div class="muted small">Segundos de la pantalla de resultado + "ahora viene" antes de mandar el próximo tema</div></div>
+      <div class="row" style="gap:6px;flex:none">
+        <button id="imMinus">−</button><b id="imVal" style="min-width:42px;text-align:center"></b><button id="imPlus">+</button>
+      </div>
+    </div>
+
+    <h2>En curso</h2>
+    <div id="cur"></div>
+
+    <h2>Cola</h2>
+    <div id="queue" class="list"></div>
+
+    <h2>Anotar a alguien</h2>
+    <div class="card stack">
+      <input id="aName" placeholder="Nombre" maxlength="24">
+      <input id="aQ" placeholder="Buscar tema…" type="search" autocomplete="off">
+      <div id="aSongs" class="list"></div>
+    </div>
+
+    <h2>Últimos resultados</h2>
+    <div id="recent" class="list"></div>
+
+    <h2>Herramientas</h2>
+    <div class="list">
+      <button onclick="act('rescan').then(loadSongs)">Volver a leer las canciones</button>
+      <button onclick="confirm('¿Borrar el ranking y los resultados de la noche?') && act('clear_history')">Borrar ranking</button>
+      <a href="/tv" target="_blank" style="color:var(--muted);text-align:center;padding:10px">Abrir pantalla TV ↗</a>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+let PIN = store.get('kq_pin');
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3000);
+}
+// hostAct lanza error si falla; act (para los onclick de la pagina) se lo traga y muestra el aviso
+async function hostAct(action, body = {}) {
+  const r = await fetch('/api/host/' + action, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Pin': PIN }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (r.status === 403) { showLogin(); throw new Error(d.error); }
+  if (!r.ok) { toast(d.error); throw new Error(d.error); }
+  refresh();
+  return d;
+}
+function act(action, body) { return hostAct(action, body).catch(() => {}); }
+
+function showLogin() { $('#login').style.display = 'block'; $('#panel').style.display = 'none'; }
+$('#enter').onclick = async () => {
+  PIN = $('#pin').value; store.set('kq_pin', PIN);
+  try { await hostAct('auto', { value: STATE ? STATE.auto : true }); $('#login').style.display = 'none'; }
+  catch (e) { toast('PIN incorrecto'); }
+};
+
+let STATE = null;
+async function refresh() {
+  let st;
+  try { st = await (await fetch('/api/state', { headers: { 'X-Pin': PIN } })).json(); } catch (e) { return; }
+  STATE = st;
+  if (!PIN || !st.isHost) return showLogin();
+  $('#panel').style.display = 'block';
+  const b = $('#autoBtn');
+  b.textContent = st.auto ? 'ENCENDIDA' : 'PAUSADA'; b.className = 'pill ' + (st.auto ? 'on' : 'off');
+  const o = $('#openBtn');
+  o.textContent = st.open ? 'ABIERTO' : 'SIN INICIAR'; o.className = 'pill ' + (st.open ? 'on' : 'off');
+  $('#openDesc').textContent = st.open ? 'La gente se anota desde el celu y la TV muestra la cola'
+                                       : 'La TV rota los temas; la gente mira la lista y guarda favoritos';
+  $('#imVal').textContent = st.intermission + ' s';
+  const c = st.current;
+  const pz = st.pause && !c && st.queue.length ? `<div class="card" style="margin-bottom:10px;border-color:var(--ok)">
+      <div class="label" style="color:var(--ok);font-weight:800;font-size:12px;letter-spacing:.1em">PAUSA ENTRE CANTANTES</div>
+      <div style="margin:6px 0">La TV muestra el resultado de <b>${esc(st.pause.result.name)}</b>${st.pause.startsIn != null ? ` · el próximo arranca en ~${st.pause.startsIn} s` : ''}</div>
+      <button class="primary" onclick="act('skip_pause')">Arrancar ya</button></div>` : '';
+  $('#cur').innerHTML = pz + (c ? `<div class="card now stack">
+      <div class="label">${c.phase === 'playing' ? '● USDX lo está cantando' : 'Enviado, esperando que USDX lo tome'}</div>
+      <div class="who">${esc(c.names.join(' y '))}</div>
+      <div class="what">${esc(c.title)} — ${esc(c.artist)}</div>
+      <div class="row">
+        ${c.phase !== 'playing' ? `<button onclick="act('unsend')">Devolver a la cola</button>` : ''}
+        <button class="ghost" onclick="confirm('¿Destrabar? Usalo solo si USDX se cerró o se colgó.') && act('release')">Destrabar</button>
+      </div>
+      ${c.phase === 'playing' ? '<div class="muted small">Para cortarlo: Escape en USDX.</div>' : ''}
+    </div>`
+    : pz ? '' : `<div class="card"><div class="muted">Nada en curso.</div>
+       ${st.queue.length && !st.pause ? `<button class="primary" style="margin-top:10px" onclick="act('send_now')">Mandar el próximo ya</button>` : ''}</div>`);
+  $('#queue').innerHTML = st.queue.map((e, i) => `
+    <div class="item"><div class="pos">${i + 1}</div>
+      <div class="grow"><div class="t ell">${esc(e.names.join(' y '))}</div>
+      <div class="muted small ell">${esc(e.title)} — ${esc(e.artist)}</div></div>
+      <div class="btns">
+        <button title="Primero" onclick="act('top',{id:${e.id}})">⤒</button>
+        <button title="Subir" onclick="act('up',{id:${e.id}})">↑</button>
+        <button title="Bajar" onclick="act('down',{id:${e.id}})">↓</button>
+        <button title="Sacar" onclick="confirm('¿Sacar a ${esc(e.names[0].replace(/['\\]/g, ''))}?') && act('remove',{id:${e.id}})">✕</button>
+      </div></div>`).join('') || `<div class="empty">Cola vacía</div>`;
+  $('#recent').innerHTML = st.recent.map(e => `
+    <div class="item"><div class="grow"><div class="t ell">${esc(e.title)} <span class="muted">— ${esc(e.artist)}</span></div>
+      <div class="muted small ell">${(e.scores || []).map(s => esc(s.name) + ': ' + s.score.toLocaleString('es-AR')).join(' · ')}
+      ${e.status !== 'ok' ? ` <span class="tag">${({partial: 'CORTADO', aborted: 'CANCELADO', notfound: 'NO ENCONTRADO'})[e.status] || esc(e.status)}</span>` : ''}</div></div></div>`).join('')
+    || `<div class="empty">Sin resultados todavía</div>`;
+}
+$('#autoBtn').onclick = () => act('auto', { value: !STATE.auto });
+$('#imMinus').onclick = () => act('intermission', { value: Math.max(0, STATE.intermission - 5) });
+$('#imPlus').onclick = () => act('intermission', { value: Math.min(600, STATE.intermission + 5) });
+$('#openBtn').onclick = () => {
+  if (STATE.open && !confirm('¿Pasar a "sin iniciar"? La gente no va a poder anotarse hasta que lo vuelvas a abrir.')) return;
+  act('open', { value: !STATE.open });
+};
+
+let SONGS = [];
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function loadSongs() {
+  SONGS = await (await fetch('/api/songs', { cache: 'reload' })).json();
+  SONGS.forEach(s => s._k = fold(s.artist + ' ' + s.title));
+  renderSongs();
+}
+function renderSongs() {
+  const w = fold($('#aQ').value).split(/\s+/).filter(Boolean);
+  if (!w.length) { $('#aSongs').innerHTML = `<div class="muted small">${SONGS.length} temas</div>`; return; }
+  $('#aSongs').innerHTML = SONGS.filter(s => w.every(x => s._k.includes(x))).slice(0, 15).map(s => `
+    <div class="item song" onclick="addFor('${s.id}')"><div class="grow">
+      <div class="t ell">${esc(s.title)}${s.duet ? '<span class="tag">2 VOCES</span>' : ''}</div>
+      <div class="muted small ell">${esc(s.artist)}</div></div><span>＋</span></div>`).join('');
+}
+$('#aQ').addEventListener('input', renderSongs);
+window.addFor = async (id) => {
+  try {
+    await hostAct('add', { name: $('#aName').value, song_id: id });
+    toast('Anotado'); $('#aName').value = ''; $('#aQ').value = ''; renderSongs();
+  } catch (e) {}
+};
+
+if (!PIN) showLogin();
+loadSongs();
+refresh();
+setInterval(refresh, 2500);
+</script>
+</body>
+</html>
