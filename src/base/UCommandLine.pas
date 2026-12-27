@@ -74,6 +74,7 @@ type
       ConfigFile: IPath;
       ScoreFile:  IPath;
       Song:       IPath;
+      OnlySongPath: IPath;
 
       Renderer: string;
 
@@ -96,6 +97,7 @@ const
   cCheckSongs      = 'check-songs';
   cMediaInterfaces = 'showinterfaces';
   cSong            = 'song';
+  cOnlySongPath    = 'onlysongpath';
 
 
 implementation
@@ -136,6 +138,7 @@ begin
   writeln('  '+ Fmt(cDebug) +' : Display Debugging info');
   writeln('  '+ Fmt(cCheckSongs) +' : Fully validate song files during startup');
   writeln('  '+ Fmt(cSong + ' <file>') +' : Sing only the given song file, then exit');
+  writeln('  '+ Fmt(cOnlySongPath + ' <folder>') +' : Load only the songs of the given folder');
   writeln;
 
   platform.halt;
@@ -165,6 +168,7 @@ begin
   ConfigFile  := PATH_NONE;
   ScoreFile   := PATH_NONE;
   Song        := PATH_NONE;
+  OnlySongPath := PATH_NONE;
 end;
 
 {**
@@ -307,6 +311,16 @@ begin
         begin
           // write value to string
           Song := Path(ParamStr(I + 1)).GetAbsolutePath;
+        end;
+      end
+
+      else if (Command = cOnlySongPath) then
+      begin
+        // check if there is another parameter to get the value from
+        if (PCount > I) then
+        begin
+          // write value to string
+          OnlySongPath := Path(ParamStr(I + 1)).GetAbsolutePath;
         end;
       end
 

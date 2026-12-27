@@ -218,14 +218,22 @@ begin
   end;
 
   // Add song paths
-  AddSongPath(Params.SongPath);
+  if Params.OnlySongPath.IsSet then
+  begin
+    // -onlysongpath: ignore all other song folders, see also TIni.LoadPaths
+    AddSongPath(Params.OnlySongPath, false);
+  end
+  else
+  begin
+    AddSongPath(Params.SongPath);
 {$IF Defined(DARWIN)}
-  AddSongPath(Platform.GetMusicPath);
-  AddSongPath(UserPath.Append('songs'));
+    AddSongPath(Platform.GetMusicPath);
+    AddSongPath(UserPath.Append('songs'));
 {$ELSE}
-  AddSongPath(SharedPath.Append('songs'));
-  AddSongPath(UserPath.Append('songs'));
+    AddSongPath(SharedPath.Append('songs'));
+    AddSongPath(UserPath.Append('songs'));
 {$IFEND}
+  end;
 
   // Add category cover paths
   AddCoverPath(SharedPath.Append('covers'));
