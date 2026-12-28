@@ -342,6 +342,8 @@ uses
   UScreenPartyTournamentPlayer  in 'screens\UScreenPartyTournamentPlayer.pas',
   UScreenPartyTournamentOptions in 'screens\UScreenPartyTournamentOptions.pas',
   UScreenPartyTournamentWin     in 'screens\UScreenPartyTournamentWin.pas',
+  UPartyTicTacToe               in 'base\UPartyTicTacToe.pas',
+  UScreenPartyTicTacToe         in 'screens\UScreenPartyTicTacToe.pas',
   UScreenJukeboxOptions         in 'screens\UScreenJukeboxOptions.pas',
   UScreenJukeboxPlaylist        in 'screens\UScreenJukeboxPlaylist.pas',
 

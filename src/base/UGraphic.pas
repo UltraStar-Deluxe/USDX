@@ -88,6 +88,7 @@ uses
   UScreenPartyTournamentPlayer,
   UScreenPartyTournamentOptions,
   UScreenPartyTournamentWin,
+  UScreenPartyTicTacToe,
   {Stats Screens}
   UScreenStatMain,
   UScreenStatDetail,
@@ -181,6 +182,9 @@ var
   ScreenPartyTournamentPlayer:   TScreenPartyTournamentPlayer;
   ScreenPartyTournamentOptions:  TScreenPartyTournamentOptions;
   ScreenPartyTournamentWin:      TScreenPartyTournamentWin;
+
+  // Tic Tac Toe
+  ScreenPartyTicTacToe:          TScreenPartyTicTacToe;
 
   //StatsScreens
   ScreenStatMain:         TScreenStatMain;
@@ -1072,6 +1076,7 @@ begin
   ScreenPartyTournamentPlayer :=      TScreenPartyTournamentPlayer.Create;
   ScreenPartyTournamentOptions :=      TScreenPartyTournamentOptions.Create;
   ScreenPartyTournamentWin :=      TScreenPartyTournamentWin.Create;
+  ScreenPartyTicTacToe :=      TScreenPartyTicTacToe.Create;
   ScreenStatMain :=         TScreenStatMain.Create;
   SetLoadingTitle('Loading ScreenStatDetail');
   ScreenStatDetail :=       TScreenStatDetail.Create;
@@ -1193,6 +1198,7 @@ begin
   FreeAndNil(ScreenPartyTournamentPlayer);
   FreeAndNil(ScreenPartyTournamentOptions);
   FreeAndNil(ScreenPartyTournamentWin);
+  FreeAndNil(ScreenPartyTicTacToe);
   FreeAndNil(ScreenStatMain);
   FreeAndNil(ScreenStatDetail);
   UnloadSingScreenTextures;

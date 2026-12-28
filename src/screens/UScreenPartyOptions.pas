@@ -73,6 +73,7 @@ type
       procedure InitClassic;
       procedure InitFree;
       procedure InitTournament;
+      procedure InitTicTacToe;
   end;
 
 const
@@ -88,6 +89,7 @@ uses
   ULog,
   UMain,
   UParty,
+  UPartyTicTacToe,
   UPlaylist,
   USong,
   USongs,
@@ -139,6 +141,7 @@ begin
             0: InitClassic;
             1: InitFree;
             2: InitTournament;
+            3: InitTicTacToe;
           end;
 
         end;
@@ -317,6 +320,7 @@ begin
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenPartyOptions');
 
   Party.Clear;
+  PartyTicTacToe.Active := false;
 
   SetPlaylists;
 
@@ -406,6 +410,20 @@ begin
   ScreenSong.PartyMode := ScreenSong.Mode;
   AudioPlayback.PlaySound(SoundLib.Start);
   FadeTo(@ScreenPartyTournamentPlayer);
+end;
+
+procedure TScreenPartyOptions.InitTicTacToe;
+begin
+  if not ApplyPlaylistRestriction then
+    Exit;
+
+  // every duel is a round of the classic party: random song, jokers and a
+  // random party mode. Teams are set up on the party player screen (2 teams).
+  ScreenSong.Mode := smPartyClassic;
+  ScreenSong.PartyMode := ScreenSong.Mode;
+  PartyTicTacToe.Active := true;
+  AudioPlayback.PlaySound(SoundLib.Start);
+  FadeTo(@ScreenPartyPlayer);
 end;
 
 end.
