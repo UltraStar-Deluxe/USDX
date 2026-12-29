@@ -8,6 +8,12 @@ on:
   # Run every day at 5:40.
   schedule:
     - cron:  '40 5 * * *'
+
+# The build jobs only need to read the repository; artifacts and caches
+# do not require extra token scopes.
+permissions:
+  contents: read
+
 jobs:
   build_windows:
     name: Build for Windows
