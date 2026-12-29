@@ -441,6 +441,13 @@ macos-app: all
 # Copy the resources. 
 	$(MAKE) install-all INSTALL_DATADIR=$(macos_bundle_path) bindir=$(macos_bundle_path)/MacOS
 
+# A loose file directly in Contents/ is not covered by the bundle's resource
+# seal: codesign stores its signature in extended attributes, which are lost
+# when the app is zipped or copied without xattrs, breaking the signature.
+# Move it to the bundle's resources folder (CFBundle resources), where it is
+# sealed like every other resource. The game does not read it at runtime.
+	mv $(macos_bundle_path)/LICENSE $(macos_bundle_path)/resources/LICENSE
+
 # Copy the lua plugins. 
 	$(MAKE) install-plugins INSTALL_DATADIR=$(macos_bundle_path) bindir=$(macos_bundle_path)/MacOS
 
