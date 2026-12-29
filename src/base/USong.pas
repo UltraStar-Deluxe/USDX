@@ -679,6 +679,10 @@ begin
         Exit;
       end;
 
+      // The note loader is authoritative for duet detection. The header scan
+      // (ReadTXTHeader) uses a more lenient heuristic for the song list, so
+      // isDuet must be reset here to match the number of allocated tracks.
+      // Otherwise a P2 line could select a track index that does not exist.
       SetLength(Tracks, 0);
       if (CurLine[1] = 'P') then
       begin
@@ -687,7 +691,10 @@ begin
         CurrentTrack := -1;
       end
       else
+      begin
+        Self.isDuet := false;
         SetLength(Tracks, 1);
+      end;
 
       for TrackIndex := 0 to High(Tracks) do
       begin
@@ -756,6 +763,24 @@ begin
               Exit;
             end;
           end;
+
+          // defensive: never select a track that was not allocated
+          if (CurrentTrack < 0) or (CurrentTrack > High(Tracks)) then
+          begin
+            Log.LogError('Invalid track marker in file: "' + FileNamePath.ToNative + '"; Line ' + IntToStr(FileLineNo) + ' (LoadSong)');
+            LastError := 'ERROR_CORRUPT_SONG';
+            Result := False;
+            Exit;
+          end;
+        end
+        else if ((Param0 in [':', '*', 'F', 'R', 'G', '-'])) and
+                ((CurrentTrack < 0) or (CurrentTrack > High(Tracks))) then
+        begin
+          // note or sentence before any valid P1/P2 marker in a duet
+          Log.LogError('Note found before a valid P1/P2 marker in file: "' + FileNamePath.ToNative + '"; Line ' + IntToStr(FileLineNo) + ' (LoadSong)');
+          LastError := 'ERROR_CORRUPT_SONG';
+          Result := False;
+          Exit;
         end;
 
         if (Param0 = 'E') then
@@ -1878,7 +1903,10 @@ begin
 
   for LineIndex := 0 to High(Tracks) do
   begin
-    if (foundcut[LineIndex]) and (Length(Tracks[LineIndex].Lines) > cut_line[LineIndex]) then
+    // never cut a track down to zero lines: code relying on Tracks[].High >= 0
+    // (e.g. Lines[CurrentLine]) would then index an empty array
+    if (foundcut[LineIndex]) and (cut_line[LineIndex] > 0) and
+       (Length(Tracks[LineIndex].Lines) > cut_line[LineIndex]) then
     begin
       SetLength(Tracks[LineIndex].Lines, cut_line[LineIndex]);
       Tracks[LineIndex].High := cut_line[LineIndex]-1;
