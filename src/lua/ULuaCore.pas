@@ -203,6 +203,7 @@ var
   LuaCore: TLuaCore;
 
 implementation
+
 uses
   StrUtils,
   ULog,
@@ -210,6 +211,37 @@ uses
   ULuaUsdx,
   UPathUtils,
   ULuaUtils;
+
+const
+  { Lua code run in every plugin state after the standard libraries are
+    opened. It removes everything that lets a plugin escape the game:
+    running programs, file and environment access, native library loading,
+    loading of Lua files from disk, the debug library and binary
+    (bytecode) chunks. The shipped plugins only need os.time/os.difftime,
+    math, table, string and the Usdx.* modules. }
+  LUA_SANDBOX_SCRIPT =
+    'local s = package.searchers or package.loaders' + LineEnding +
+    's[5] = nil; s[4] = nil' + LineEnding +            // C and all-in-one C loaders (moved by PrepareState)
+    'package.loadlib = nil; package.cpath = ""; package.path = ""' + LineEnding +
+    'io = nil; debug = nil; dofile = nil; loadfile = nil' + LineEnding +
+    'package.loaded.io = nil; package.loaded.debug = nil' + LineEnding +
+    'string.dump = nil' + LineEnding +
+    'for _, k in ipairs({"execute", "remove", "rename", "tmpname", "exit", "getenv", "setlocale"}) do os[k] = nil end' + LineEnding +
+    'local _load = load' + LineEnding +
+    'if _VERSION == "Lua 5.1" then' + LineEnding +
+    '  load = nil' + LineEnding +
+    '  local _loadstring = loadstring' + LineEnding +
+    '  loadstring = function(c, n)' + LineEnding +
+    '    if type(c) == "string" and c:sub(1, 1) == "\27" then return nil, "binary chunks are not allowed" end' + LineEnding +
+    '    return _loadstring(c, n)' + LineEnding +
+    '  end' + LineEnding +
+    'else' + LineEnding +
+    '  load = function(c, n, m, ...)' + LineEnding +
+    '    if select("#", ...) > 0 then return _load(c, n, "t", ...) end' + LineEnding +
+    '    return _load(c, n, "t")' + LineEnding +
+    '  end' + LineEnding +
+    'end';
+
 
 constructor TLuaCore.Create;
 begin
@@ -517,6 +549,14 @@ begin
 
   lua_setglobal(L, PChar('require'));
 
+  {**** sandbox: plugins are shared online as .usdx files and must not be
+        able to run programs, touch arbitrary files or load native code }
+  if (luaL_dostring(L, PChar(LUA_SANDBOX_SCRIPT)) <> 0) then
+  begin
+    Log.LogError('Could not apply Lua sandbox: ' + lua_toString(L, -1), 'TLuaCore.PrepareState');
+    lua_pop(L, 1);
+  end;
+
   {**** now we create the usdx table }
   // at first functions from ULuaUsdx
   luaL_register(L, 'Usdx', @ULuaUsdx_Lib_f[0]);
@@ -688,7 +728,13 @@ begin
   // we don't expect
   lua_atPanic(State, TLua_CustomPanic);
 
+  // load as source text only: precompiled bytecode is not verified by Lua
+  // and a crafted binary chunk can corrupt memory inside the VM
+{$IF LUA_VERSION_NUM >= 502}
+  if (luaL_loadfilex(State, PChar(Filename.ToNative), PChar('t')) = 0) then
+{$ELSE}
   if (LuaL_LoadFile(State, PChar(Filename.ToNative)) = 0) then
+{$IFEND}
   begin // file loaded successful
     { note: we run the file here, but the environment isn't
             set up now. it just causes the functions to
