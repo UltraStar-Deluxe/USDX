@@ -470,9 +470,57 @@ begin
   inherited;
 end;
 
-function TSong.DecodeFilename(Filename: RawByteString): IPath;
+{**
+ * Returns true if a filename taken from a song header could escape the
+ * song's own directory: absolute paths (/x, \x, C:...) or any ".." path
+ * component. Media referenced by a song must live inside its folder.
+ *}
+function IsUnsafeSongRelativePath(const Name: UTF8String): boolean;
+var
+  I, StartPos: integer;
+  Component: UTF8String;
 begin
-  Result := UPath.Path(DecodeStringUTF8(Filename, Encoding));
+  Result := false;
+  if (Length(Name) = 0) then
+    Exit;
+
+  // absolute paths and Windows drive letters
+  if (Name[1] in ['/', '\']) or ((Length(Name) >= 2) and (Name[2] = ':')) then
+  begin
+    Result := true;
+    Exit;
+  end;
+
+  // look for a ".." component, using both separators
+  StartPos := 1;
+  for I := 1 to Length(Name) + 1 do
+  begin
+    if (I > Length(Name)) or (Name[I] in ['/', '\']) then
+    begin
+      Component := Trim(Copy(Name, StartPos, I - StartPos));
+      if (Component = '..') then
+      begin
+        Result := true;
+        Exit;
+      end;
+      StartPos := I + 1;
+    end;
+  end;
+end;
+
+function TSong.DecodeFilename(Filename: RawByteString): IPath;
+var
+  Decoded: UTF8String;
+begin
+  Decoded := DecodeStringUTF8(Filename, Encoding);
+  if IsUnsafeSongRelativePath(Decoded) then
+  begin
+    Log.LogWarn('Ignoring file reference outside the song folder: "' + Decoded + '" in ' +
+                Path.Append(FileName).ToNative, 'TSong.DecodeFilename');
+    Result := PATH_NONE;
+    Exit;
+  end;
+  Result := UPath.Path(Decoded);
 end;
 
 type
