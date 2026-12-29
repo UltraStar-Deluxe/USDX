@@ -414,6 +414,13 @@ HDIUTIL := /usr/bin/hdiutil
 # pkgingLibDir := path for libraries installed using packaging system
 pkgingLibDir := @MACOS_PACKAGING_LIBDIR@
 EXTRA_DYLIBS := @EXTRA_DYLIBS@
+# codesign: ad-hoc signature with the hardened runtime. Override
+# MACOS_SIGN_IDENTITY with a "Developer ID Application: ..." identity to
+# produce a notarizable build.
+MACOS_SIGN_IDENTITY ?= -
+MACOS_ENTITLEMENTS := $(USDX_SRC_DIR)/macos/ultrastardx.entitlements
+MACOS_CODESIGN = codesign --force --deep --options runtime \
+                 --entitlements "$(MACOS_ENTITLEMENTS)" --sign "$(MACOS_SIGN_IDENTITY)"
 
 #################################################
 # macOS app-bundle
@@ -474,7 +481,8 @@ macos-standalone-app: macos-app
 
 	@rm -f $(macos_bundle_path)/MacOS/$(USDX_BIN_NAME)
 	@$(MAKE) -f Makefile.macos-helper
-	codesign --force --deep --sign - "./UltraStar Deluxe.app"
+	"$(top_srcdir)/dists/macos/strip-rpaths.sh" $(macos_bundle_path)/MacOS
+	$(MACOS_CODESIGN) "./UltraStar Deluxe.app"
 
 
 # final messages
@@ -498,7 +506,7 @@ macos-dmg: macos-standalone-app
 	find $(USDX_GAME_DIR) -name 'LICENSE.*' -maxdepth 1 -exec cp {} "/Volumes/UltraStar Deluxe/Licenses" \;
 #	/bin/cp "ultrastardx/icons/UltraStarDeluxeVolumeIcon.icns "/Volumes/UltraStar Deluxe/.VolumeIcon.icns"
 #	/Developer/Tools/SetFile -a C "/Volumes/UltraStar Deluxe/.VolumeIcon.icns" "/Volumes/UltraStar Deluxe"
-	codesign --force --deep --sign - "/Volumes/UltraStar Deluxe/UltraStar Deluxe.app"
+	$(MACOS_CODESIGN) "/Volumes/UltraStar Deluxe/UltraStar Deluxe.app"
 	$(HDIUTIL) detach "/Volumes/UltraStar Deluxe"
 	$(HDIUTIL) convert "UltraStar Deluxe.sparseimage" -format UDBZ -o "UltraStar Deluxe.dmg"
 	$(RM) "UltraStar Deluxe.sparseimage"
