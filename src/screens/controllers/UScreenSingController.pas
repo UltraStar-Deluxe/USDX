@@ -315,6 +315,7 @@ begin
           if (Assigned(fCurrentVideo)) then
           begin
             fCurrentVideo.SetAspectCorrection(BackgroundAspectCorrection);
+            fCurrentVideo.DiscardFrame(); // from before the video was hidden
             fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
           end;
           Log.LogStatus('finished switching to video', 'UScreenSing.ParseInput');

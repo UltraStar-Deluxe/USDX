@@ -1291,7 +1291,10 @@ begin
             fShowVisualization := false;
             fCurrentVideo := fVideoClip;
             if (Assigned(fCurrentVideo)) then
-               fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
+            begin
+              fCurrentVideo.DiscardFrame(); // from before the video was hidden
+              fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
+            end;
             Log.LogStatus('finished switching to video', 'UScreenSing.ParseInput');
           end
           else

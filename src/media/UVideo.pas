@@ -75,7 +75,7 @@ type
 
     fFrameTex:    TTexture;
     fFrameTexValid: boolean; //**< if true, fFrameTex contains the current frame
-    fHasFrame:    boolean;  // fFrameTex got a frame since Open (it is empty before)
+    fHasFrame:    boolean;  // fFrameTex got a frame since Open or DiscardFrame
     fTexWidth, fTexHeight: cardinal;
     fScaledWidth, fScaledHeight: cardinal;
     fScreen:          integer; //actual screen to draw on
@@ -157,6 +157,7 @@ type
      procedure GetFrame(Time: Extended);
      procedure Draw();
      function HasFrame(): boolean;
+     procedure DiscardFrame();
   end;
 
   TVideoPlayback_FFmpeg = class( TInterfacedObject, IVideoPlayback )
@@ -581,6 +582,13 @@ end;
 function TVideo_FFmpeg.HasFrame(): boolean;
 begin
   Result := fOpened and fHasFrame;
+end;
+
+procedure TVideo_FFmpeg.DiscardFrame();
+begin
+  // while paused there are no new frames, and the last one is still the current one
+  if not fPaused then
+    fHasFrame := false;
 end;
 
 procedure TVideo_FFmpeg.ShowDebugInfo();

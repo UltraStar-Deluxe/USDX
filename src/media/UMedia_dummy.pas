@@ -163,6 +163,7 @@ type
       procedure GetFrame(Time: Extended);
       procedure Draw();
       function HasFrame(): boolean;
+      procedure DiscardFrame();
 
       property Screen: integer read GetScreen;
       property Width: double read GetWidth write SetWidth;
@@ -570,6 +571,10 @@ end;
 function TVideo_Dummy.HasFrame(): boolean;
 begin
   Result := false;
+end;
+
+procedure TVideo_Dummy.DiscardFrame();
+begin
 end;
 
 
