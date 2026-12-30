@@ -470,6 +470,23 @@ begin
   inherited;
 end;
 
+{**
+ * True if the line is empty or consists only of whitespace. The format spec
+ * (section 2.1) says such lines are ignored throughout the entire file.
+ *}
+function IsBlankSongLine(const Line: RawByteString): boolean;
+var
+  I: integer;
+begin
+  Result := true;
+  for I := 1 to Length(Line) do
+    if not (Line[I] in [#9, ' ']) then
+    begin
+      Result := false;
+      Exit;
+    end;
+end;
+
 function TSong.DecodeFilename(Filename: RawByteString): IPath;
 begin
   Result := UPath.Path(DecodeStringUTF8(Filename, Encoding));
@@ -665,6 +682,16 @@ begin
       while (SongFile.ReadLine(CurLine)) do
       begin
         Inc(FileLineNo);
+        if IsBlankSongLine(CurLine) then
+          Continue;
+        // the format spec does not allow whitespace before the type char
+        if (CurLine[1] in [#9, ' ']) and (TrimLeft(CurLine)[1] in [':', 'F', '*', 'R', 'G', 'P', '-']) then
+        begin
+          Log.LogError('Whitespace before the note type is not allowed in "' + FileNamePath.ToNative +
+                       '" at line ' + IntToStr(FileLineNo), 'TSong.LoadSong');
+          LastError := 'ERROR_CORRUPT_SONG';
+          Exit;
+        end;
         if (Length(CurLine) > 0) and (CurLine[1] in [':', 'F', '*', 'R', 'G', 'P']) then
         begin
           NotesFound := true;
@@ -711,6 +738,23 @@ begin
 
       while true do
       begin
+        // empty or whitespace-only lines are ignored (format spec 2.1), any
+        // other line must start with its type char, without whitespace
+        if IsBlankSongLine(CurLine) then
+        begin
+          if (not SongFile.ReadLine(CurLine)) then
+            Break;
+          Inc(FileLineNo);
+          Continue;
+        end;
+        if (CurLine[1] in [#9, ' ']) then
+        begin
+          Log.LogError('Whitespace before the note type is not allowed in "' + FileNamePath.ToNative +
+                       '" at line ' + IntToStr(FileLineNo), 'TSong.LoadSong');
+          LastError := 'ERROR_CORRUPT_SONG';
+          Exit;
+        end;
+
         LinePos := 1;
 
         Param0 := ParseLyricCharParam(CurLine, LinePos);
