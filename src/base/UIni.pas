@@ -243,6 +243,7 @@ type
       PartyPopup:     integer;
       SingScores:     integer;
       DuetScores:     integer;
+      ShowHighScores: integer;
       TopScores:      integer;
       SingTimebarMode:       integer;
       JukeboxTimebarMode:    integer;
@@ -485,6 +486,7 @@ const
   sSelectPlayer = 1;
   sOpenMenu = 2;
 
+  IShowHighScores: array[0..1] of UTF8String = ('Off', 'On');
   IPartyPopup:    array[0..1] of UTF8String = ('Off', 'On');
 
   IJoypad:        array[0..1] of UTF8String = ('Off', 'On');
@@ -584,6 +586,7 @@ var
   IPartyPopupTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   ISingScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   IDuetScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
+  IShowHighScoresTranslated:   array[0..1] of UTF8String = ('Off', 'On');
   ITopScoresTranslated:        array[0..1] of UTF8String = ('All', 'Player');
 
   IJoypadTranslated:           array[0..1] of UTF8String = ('Off', 'On');
@@ -930,6 +933,9 @@ begin
 
   IDuetScoresTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IDuetScoresTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
+  IShowHighScoresTranslated[0]      := ULanguage.Language.Translate('OPTION_VALUE_OFF');
+  IShowHighScoresTranslated[1]      := ULanguage.Language.Translate('OPTION_VALUE_ON');
 
   ITopScoresTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_ALL');
   ITopScoresTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_PLAYER');
@@ -1954,6 +1960,9 @@ begin
   // DuetScores
   DuetScores := ReadArrayIndex(IDuetScores, IniFile, 'Advanced', 'DuetScores', IGNORE_INDEX, 'On');
 
+  // ShowHighScores
+  ShowHighScores := ReadArrayIndex(IShowHighScores, IniFile, 'Advanced', 'ShowHighScores', IGNORE_INDEX, 'On');
+
   // TopScores
   TopScores := ReadArrayIndex(ITopScores, IniFile, 'Advanced', 'TopScores', IGNORE_INDEX, 'Player');
 
@@ -2276,6 +2285,9 @@ begin
 
     //DuetScores
     IniFile.WriteString('Advanced', 'DuetScores', IDuetScores[DuetScores]);
+
+    //ShowHighScores
+    IniFile.WriteString('Advanced', 'ShowHighScores', IShowHighScores[ShowHighScores]);
 
     //TopScores
     IniFile.WriteString('Advanced', 'TopScores', ITopScores[TopScores]);
