@@ -418,7 +418,10 @@ EXTRA_DYLIBS := @EXTRA_DYLIBS@
 # MACOS_SIGN_IDENTITY with a "Developer ID Application: ..." identity to
 # produce a notarizable build.
 MACOS_SIGN_IDENTITY ?= -
-MACOS_ENTITLEMENTS := $(USDX_SRC_DIR)/macos/ultrastardx.entitlements
+# The entitlements are generated from this template for each build: the
+# camera entitlement is only kept when the build has webcam support (OpenCV).
+MACOS_ENTITLEMENTS_TEMPLATE := $(USDX_SRC_DIR)/macos/ultrastardx.entitlements
+MACOS_ENTITLEMENTS := ultrastardx.entitlements
 MACOS_CODESIGN = codesign --force --deep --options runtime \
                  --entitlements "$(MACOS_ENTITLEMENTS)" --sign "$(MACOS_SIGN_IDENTITY)"
 
@@ -472,7 +475,13 @@ export OTOOL
 export EXTRA_DYLIBS
 
 .PHONY: macos-standalone-app
-macos-standalone-app: macos-app 
+$(MACOS_ENTITLEMENTS): $(MACOS_ENTITLEMENTS_TEMPLATE) Makefile
+	cp "$(MACOS_ENTITLEMENTS_TEMPLATE)" "$@"
+ifneq ($(USE_OPENCV_CWRAPPER), yes)
+	/usr/libexec/PlistBuddy -c "Delete :com.apple.security.device.camera" "$@"
+endif
+
+macos-standalone-app: macos-app $(MACOS_ENTITLEMENTS)
 # Create double clickable standalone macOS application.
 
 	@echo ""
@@ -522,6 +531,7 @@ clean-macos: clean-macos-app clean-macos-dmg
 .PHONY: clean-macos-app
 clean-macos-app:
 	$(RM_REC) "UltraStar Deluxe.app"
+	$(RM) "$(MACOS_ENTITLEMENTS)"
 
 .PHONY: clean-macos-dmg
 clean-macos-dmg:
