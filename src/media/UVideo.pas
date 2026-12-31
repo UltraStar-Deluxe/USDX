@@ -620,7 +620,7 @@ begin
       fCodecContext^.pix_fmt,
       fScaledWidth, fScaledHeight,
       PIXEL_FMT_FFMPEG,
-      SWS_FAST_BILINEAR, nil, nil, nil);
+      SWS_BILINEAR, nil, nil, nil);
   if (fSwScaleContext = nil) then
   begin
     Log.LogError('Failed to get swscale context', 'TVideoPlayback_ffmpeg.Open');

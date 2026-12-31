@@ -26,6 +26,7 @@ uses
 
 const
   SWS_FAST_BILINEAR = 1;
+  SWS_BILINEAR = 2;
   SWS_LANCZOS = $200;
 type
   PSwsContext = ^TSwsContext;
