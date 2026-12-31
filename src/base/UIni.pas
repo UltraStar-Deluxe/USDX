@@ -245,6 +245,7 @@ type
       SingScores:     integer;
       DuetScores:     integer;
       TopScores:      integer;
+      RandomStartSong: integer;
       SingTimebarMode:       integer;
       JukeboxTimebarMode:    integer;
 
@@ -488,6 +489,7 @@ const
   sOpenMenu = 2;
 
   IPartyPopup:    array[0..1] of UTF8String = ('Off', 'On');
+  IRandomStartSong: array[0..1] of UTF8String = ('Off', 'On');
 
   IJoypad:        array[0..1] of UTF8String = ('Off', 'On');
   IMouse:         array[0..2] of UTF8String = ('Off', 'System', 'Game');
@@ -587,6 +589,7 @@ var
   ISingScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   IDuetScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   ITopScoresTranslated:        array[0..1] of UTF8String = ('All', 'Player');
+  IRandomStartSongTranslated:  array[0..1] of UTF8String = ('Off', 'On');
 
   IJoypadTranslated:           array[0..1] of UTF8String = ('Off', 'On');
   IMouseTranslated:            array[0..2] of UTF8String = ('Off', 'On [System Cursor]', 'On [Game Cursor]');
@@ -935,6 +938,9 @@ begin
 
   ITopScoresTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_ALL');
   ITopScoresTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_PLAYER');
+
+  IRandomStartSongTranslated[0]    := ULanguage.Language.Translate('OPTION_VALUE_OFF');
+  IRandomStartSongTranslated[1]    := ULanguage.Language.Translate('OPTION_VALUE_ON');
 
   IJoypadTranslated[0]                := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IJoypadTranslated[1]                := ULanguage.Language.Translate('OPTION_VALUE_ON');
@@ -1962,6 +1968,9 @@ begin
   // TopScores
   TopScores := ReadArrayIndex(ITopScores, IniFile, 'Advanced', 'TopScores', IGNORE_INDEX, 'Player');
 
+  // RandomStartSong
+  RandomStartSong := ReadArrayIndex(IRandomStartSong, IniFile, 'Advanced', 'RandomStartSong', IGNORE_INDEX, 'Off');
+
   // Last list length selected on the high-score screen
   HighScoreScreenEntries := IniFile.ReadInteger(
     'Advanced', 'HighScoreScreenEntries', DEFAULT_HIGH_SCORE_SCREEN_ENTRIES);
@@ -2287,6 +2296,9 @@ begin
 
     //TopScores
     IniFile.WriteString('Advanced', 'TopScores', ITopScores[TopScores]);
+
+    //RandomStartSong
+    IniFile.WriteString('Advanced', 'RandomStartSong', IRandomStartSong[RandomStartSong]);
 
     // Last list length selected on the high-score screen
     IniFile.WriteInteger('Advanced', 'HighScoreScreenEntries', HighScoreScreenEntries);
