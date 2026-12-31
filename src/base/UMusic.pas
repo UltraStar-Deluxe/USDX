@@ -446,6 +446,11 @@ type
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
+      // True once there is a frame to draw. Before that, Draw draws nothing.
+      function HasFrame(): boolean;
+      // Forgets the last frame, so Draw draws nothing until there is a new one.
+      // For a video that was hidden: its last frame is outdated.
+      procedure DiscardFrame();
 
 
       property Screen: integer read GetScreen;

@@ -3410,7 +3410,8 @@ begin
       Statics[StaticActual].Texture.Alpha := 1
     else
     begin
-      if (CoverTime < 9) and Assigned(fCurrentVideo) then
+      // the cover stays until the video has its first frame
+      if (CoverTime < 9) and Assigned(fCurrentVideo) and fCurrentVideo.HasFrame() then
       begin
 
         //Update Fading Time
@@ -3425,8 +3426,8 @@ begin
   end
   else
   begin
-    // cover fade
-    if (CoverTime < 9) then
+    // cover fade, the cover stays until the video has its first frame
+    if (CoverTime < 9) and (not Assigned(fCurrentVideo) or fCurrentVideo.HasFrame()) then
     begin
       {if (CoverTime < 1) and (CoverTime + TimeSkip >= 1) then
       begin

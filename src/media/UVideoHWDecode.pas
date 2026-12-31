@@ -54,6 +54,12 @@ function FindHWDecoder(CodecID: TAVCodecID; DefaultCodec: PAVCodec): PAVCodec;
 // if no device could be used.
 function AttachHWDevice(CodecCtx: PAVCodecContext; Codec: PAVCodec): integer;
 
+// Copies the hardware decoded frame Src to RAM into Dst, which must not hold
+// data. Asks for PreferredFormat (e.g. one that is fast to display) if it is
+// >= 0. If the driver can't deliver it, PreferredFormat is set to -1 and Src's
+// own format is used, also for later frames. Returns the FFmpeg result.
+function DownloadHWFrame(Dst, Src: PAVFrame; var PreferredFormat: integer): integer;
+
 // Releases the shared hardware devices.
 procedure FreeHWDevices();
 
@@ -209,6 +215,23 @@ begin
       Config := avcodec_get_hw_config(Codec, I);
     end;
   end;
+end;
+
+function DownloadHWFrame(Dst, Src: PAVFrame; var PreferredFormat: integer): integer;
+begin
+  Result := -1;
+  if (PreferredFormat >= 0) then
+  begin
+    Dst^.format := PreferredFormat;
+    Result := av_hwframe_transfer_data(Dst, Src, 0);
+    if (Result < 0) then
+    begin
+      PreferredFormat := -1;
+      av_frame_unref(Dst);
+    end;
+  end;
+  if (Result < 0) then
+    Result := av_hwframe_transfer_data(Dst, Src, 0);
 end;
 
 procedure FreeHWDevices();
