@@ -78,6 +78,12 @@ const
   AV_NOPTS_VALUE = -9223372036854775808;
   AV_NUM_DATA_POINTERS = 8;
   AV_TIME_BASE = 1000000;
+  // TAVColorSpace and TAVColorRange values (AVCodecContext.colorspace and color_range)
+  AVCOL_SPC_BT709 = 1;
+  AVCOL_SPC_FCC = 4;
+  AVCOL_SPC_BT470BG = 5;
+  AVCOL_SPC_SMPTE170M = 6;
+  AVCOL_RANGE_JPEG = 2;
 {$IFDEF UNIX}
   EAGAIN = ESysEAGAIN;
 {$ELSE}
@@ -94,8 +100,13 @@ type
   );
   PAVPixelFormat = ^TAVPixelFormat;
   TAVPixelFormat = (
+    AV_PIX_FMT_YUV420P = 0,
     AV_PIX_FMT_RGB24 = 2,
     AV_PIX_FMT_BGR24,
+    AV_PIX_FMT_YUVJ420P = 12,
+    AV_PIX_FMT_YUVJ422P,
+    AV_PIX_FMT_YUVJ444P,
+    AV_PIX_FMT_NV12 = 23,
     AV_PIX_FMT_RGBA = 26,
     AV_PIX_FMT_BGRA = 28
   );
@@ -113,7 +124,7 @@ type
     we_do_not_use_width: cint;
     we_do_not_use_height: cint;
     nb_samples: cint;
-    we_do_not_use_format: cint;
+    format: cint;
     we_do_not_use_pict_type: cenum;
     we_do_not_use_sample_aspect_ratio: TAVRational;
     pts: cint64;
@@ -135,6 +146,12 @@ type
     end;
     we_do_not_use_opaque: pointer;
   end;
+  PAVBufferRef = ^TAVBufferRef;
+  PPAVBufferRef = ^PAVBufferRef;
+  TAVBufferRef = record
+    do_not_instantiate_this_record: incomplete_record;
+  end;
+  TAVHWDeviceType = cenum;
   PAVDictionary = ^TAVDictionary;
   PPAVDictionary = ^PAVDictionary;
   TAVDictionary = record
@@ -153,6 +170,12 @@ function av_malloc(size: csize_t): pointer; cdecl; external av__util;
 function avutil_version(): cuint; cdecl; external av__util;
 function av_frame_alloc(): PAVFrame; cdecl; external av__util;
 procedure av_frame_free(frame: PPAVFrame); cdecl; external av__util;
+procedure av_frame_unref(frame: PAVFrame); cdecl; external av__util;
+function av_buffer_ref(buf: PAVBufferRef): PAVBufferRef; cdecl; external av__util;
+procedure av_buffer_unref(buf: PPAVBufferRef); cdecl; external av__util;
+function av_hwdevice_ctx_create(device_ctx: PPAVBufferRef; type_: TAVHWDeviceType; device: PAnsiChar; opts: PAVDictionary; flags: cint): cint; cdecl; external av__util;
+function av_hwdevice_get_type_name(type_: TAVHWDeviceType): PAnsiChar; cdecl; external av__util;
+function av_hwframe_transfer_data(dst: PAVFrame; src: PAVFrame; flags: cint): cint; cdecl; external av__util;
 function av_image_alloc(pointers: ppcuint8; linesizes: pcint; w: cint; h: cint; pix_fmt: TAVPixelFormat; align: cint): cint; cdecl; external av__util;
 function AVERROR(e: cint): cint; {$IFDEF HasInline}inline;{$ENDIF}
 function av_opt_set_int(obj: pointer; name: PAnsiChar; val: cint64; search_flags: cint): cint; cdecl; external av__util;
