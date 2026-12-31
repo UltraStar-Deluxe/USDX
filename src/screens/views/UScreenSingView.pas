@@ -231,6 +231,8 @@ uses
   UPathUtils,
   UUnicodeUtils,
   UScreenSingController,
+  UPartyTicTacToe,
+  UScreenPartyTicTacToe,
   UWebcam,
   UWebSDK;
 
@@ -542,7 +544,11 @@ begin
 
   for I := 1 to PlayersPlay do
   begin
-    if (Party.bPartyGame) then
+    if PartyTicTacToe.Active and (I <= 2) then
+    begin
+      ScreenSing.PlayerNames[I] := TicTacToeSingerLabel(I-1);
+    end
+    else if (Party.bPartyGame) then
     begin
       ScreenSing.PlayerNames[I] := Ini.NameTeam[I-1];
     end

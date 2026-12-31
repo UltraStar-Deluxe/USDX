@@ -93,6 +93,7 @@ type
       procedure UpdateParty;
       procedure CacheCurrentSetup;
       procedure RestoreCachedSetup;
+      procedure LockTeamsForTicTacToe;
 
   end;
 
@@ -113,6 +114,7 @@ uses
   ULanguage,
   ULog,
   UMain,
+  UPartyTicTacToe,
   UScreenPartyOptions,
   UUnicodeUtils;
 
@@ -228,7 +230,17 @@ begin
   ScreenPartyWin := TScreenPartyWin.Create;
   ScreenPartyScore := TScreenPartyScore.Create;
 
-  if (Party.ModesAvailable) then
+  if PartyTicTacToe.Active and Party.ModesAvailable then
+  begin
+    // the first duel is a classic party round with a random mode; more
+    // rounds are appended until the board is decided
+    if Party.StartGame([Party_Round_Random]) then
+    begin
+      PartyTicTacToe.StartGame(TTT_DefaultSize, Random(2));
+      FadeTo(@ScreenPartyTicTacToe, SoundLib.Start);
+    end;
+  end
+  else if (Party.ModesAvailable) then
   begin //mode for current playersetup available
     FadeTo(@ScreenPartyRounds, SoundLib.Start);
   end
@@ -406,7 +418,8 @@ begin
       end;
     SDLK_RIGHT:
       begin
-        if (Interaction in [0,2,8,14]) then
+        if (Interaction in [0,2,8,14]) and
+           not ((Interaction = 0) and PartyTicTacToe.Active) then
         begin
           AudioPlayback.PlaySound(SoundLib.Option);
           InteractInc;
@@ -429,7 +442,8 @@ begin
       end;
     SDLK_LEFT:
       begin
-        if (Interaction in [0,2,8,14]) then
+        if (Interaction in [0,2,8,14]) and
+           not ((Interaction = 0) and PartyTicTacToe.Active) then
         begin
           AudioPlayback.PlaySound(SoundLib.Option);
           InteractDec;
@@ -484,7 +498,18 @@ function TScreenPartyPlayer.ParseMouse(MouseButton: integer; BtnDown: boolean; X
 begin
   Result := true;
   inherited ParseMouse(MouseButton, BtnDown, X, Y);
+  LockTeamsForTicTacToe;
   SetTextInput(Interactions[Interaction].Typ = iButton);
+end;
+
+{ the tic tac toe party mode is always played by two teams }
+procedure TScreenPartyPlayer.LockTeamsForTicTacToe;
+begin
+  if PartyTicTacToe.Active and (CountTeams <> 0) then
+  begin
+    SelectsS[SelectTeams].SelectedOption := 0; // also sets CountTeams
+    UpdateInterface;
+  end;
 end;
 
 constructor TScreenPartyPlayer.Create;
@@ -604,6 +629,7 @@ begin
 
   Party.Clear;
 
+  LockTeamsForTicTacToe;
   UpdateInterface;
 end;
 

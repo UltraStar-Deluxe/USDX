@@ -356,6 +356,7 @@ uses
   UMenuStatic,
   UNote,
   UParty,
+  UPartyTicTacToe,
   UPlaylist,
   UScreenSongMenu,
   USkins,
@@ -1305,6 +1306,8 @@ begin
             AudioPlayback.PlaySound(SoundLib.Back);
             if PartyMode = smPartyTournament then
               FadeTo(@ScreenPartyTournamentRounds)
+            else if PartyTicTacToe.Active then
+              FadeTo(@ScreenPartyTicTacToe)
             else
               FadeTo(@ScreenPartyNewRound);
             Exit;
@@ -1410,7 +1413,11 @@ begin
                 //  CurrentPartyTime := MAX_TIME - StrToInt(Text[TextPartyTime].Text);
 
                 case Mode of
-                  smPartyFree: FadeTo(@ScreenPartyNewRound);
+                  smPartyFree:
+                    if PartyTicTacToe.Active then
+                      FadeTo(@ScreenPartyTicTacToe)
+                    else
+                      FadeTo(@ScreenPartyNewRound);
                   smJukebox: FadeTo(@ScreenJukeboxPlaylist);
                   smPartyTournament: FadeTo(@ScreenPartyTournamentRounds);
                   else FadeTo(@ScreenMain);

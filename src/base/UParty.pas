@@ -188,6 +188,14 @@ type
     { indicates that current round has already been played }
     procedure RoundPlayed;
 
+    { tic tac toe: appends one more round with a random mode, so the game
+      goes on until the board is decided instead of a fixed round count }
+    procedure AppendRandomRound;
+
+    { tic tac toe: records the result of the duel that was just sung on the
+      board and prepares the next duel (random mode and singers) }
+    procedure FinishTicTacToeDuel;
+
     { returns true if last round was already played }
     function GameFinished: Boolean;
 
@@ -254,6 +262,7 @@ uses
   ULog,
   ULuaCore,
   UDisplay,
+  UPartyTicTacToe,
   USong,
   USongs,
   UNote,
@@ -786,6 +795,54 @@ begin
   end;
 end;
 
+procedure TPartyGame.AppendRandomRound;
+var
+  Len: integer;
+begin
+  if not bPartyStarted then
+    Exit;
+
+  Len := Length(Rounds);
+  SetLength(Rounds, Len + 1);
+  Rounds[Len].Mode := GetRandomMode;
+  Rounds[Len].AlreadyPlayed := false;
+  Rounds[Len].RankingSet := false;
+  SetLength(Rounds[Len].Ranking, 0);
+end;
+
+procedure TPartyGame.FinishTicTacToeDuel;
+var
+  I, Winner, Firsts: integer;
+begin
+  if (not bPartyStarted) or (CurRound < 0) or (CurRound > High(Rounds)) then
+    Exit;
+
+  // ranking set by the mode's plugin, or by score if the plugin set none
+  RoundPlayed;
+
+  // the duel is won by the only team ranked first; otherwise it is a tie
+  Winner := TTT_NoTeam;
+  Firsts := 0;
+  for I := 0 to High(Rounds[CurRound].Ranking) do
+    if (Rounds[CurRound].Ranking[I].Rank = PR_First) and
+       (Rounds[CurRound].Ranking[I].Team >= 0) and (Rounds[CurRound].Ranking[I].Team <= 1) then
+    begin
+      Winner := Rounds[CurRound].Ranking[I].Team;
+      Inc(Firsts);
+    end;
+  if Firsts <> 1 then
+    Winner := TTT_NoTeam;
+
+  PartyTicTacToe.FinishDuel(Winner, Player[0].ScoreTotalInt, Player[1].ScoreTotalInt);
+
+  // next duel: new random mode and new singers
+  if PartyTicTacToe.Phase <> tpFinished then
+  begin
+    AppendRandomRound;
+    NextRound;
+  end;
+end;
+
 { returns true if last round was already played }
 function TPartyGame.GameFinished: Boolean;
 begin
@@ -950,8 +1007,15 @@ begin
   else
     ExecuteDefault := true;
 
+  if PartyTicTacToe.Active and bPartyStarted then
+  begin
+    // tic tac toe: the duel decides who takes the chosen cell. Back to the
+    // board even if the mode's lua function asked not to run the default.
+    FinishTicTacToeDuel;
+    Display.FadeTo(@ScreenPartyTicTacToe);
+  end
   // execute default function:
-  if ExecuteDefault then
+  else if ExecuteDefault then
   begin
     if (bPartyGame) then
       // display party score screen

@@ -78,6 +78,7 @@ uses
   ULog,
   UNote,
   UParty,
+  UPartyTicTacToe,
   URenderer,
   USkins,
   USongs,
@@ -313,6 +314,7 @@ begin
   SoundLib.StartBgMusic;
 
   ScreenSong.Mode := smNormal;
+  PartyTicTacToe.Active := false;
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenMains');
