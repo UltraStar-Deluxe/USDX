@@ -316,6 +316,7 @@ begin
           begin
             fCurrentVideo.SetAspectCorrection(BackgroundAspectCorrection);
             fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
+            fCurrentVideo.Play; // it may have been paused before it was hidden
           end;
           Log.LogStatus('finished switching to video', 'UScreenSing.ParseInput');
         end
@@ -673,7 +674,7 @@ begin
 
     // video
     if (fCurrentVideo <> nil) then
-      fCurrentVideo.Pause;
+      fCurrentVideo.Play;
 
     Paused := false;
   end;

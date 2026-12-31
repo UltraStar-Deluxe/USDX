@@ -707,12 +707,7 @@ procedure TVideo_FFmpeg.SynchronizeTime(Frame: PAVFrame; pts: double);
 var
   FrameDelay: double;
 begin
-  fFrameTime := fNextFrameTime;
-  if (pts <> 0) then
-  begin
-    // if we have pts, set video clock to it
-    fFrameTime := pts;
-  end;
+  fFrameTime := pts;
   // update the video clock
   if fCodecContext^.framerate.num = 0 then
     FrameDelay := 0.04
@@ -823,13 +818,15 @@ begin
   if (pts = AV_NOPTS_VALUE) or (fPreferDTS and (dts <> AV_NOPTS_VALUE)) then
     pts := dts;
 
-  if pts = AV_NOPTS_VALUE then
-    pts := 0
-  else if fStream^.start_time <> AV_NOPTS_VALUE then
-    pts := pts - fStream^.start_time;
-
   // synchronize time on each complete frame
-  SynchronizeTime(fAVFrame, pts * av_q2d(fStream^.time_base));
+  if pts = AV_NOPTS_VALUE then
+    SynchronizeTime(fAVFrame, fNextFrameTime)
+  else
+  begin
+    if fStream^.start_time <> AV_NOPTS_VALUE then
+      pts := pts - fStream^.start_time;
+    SynchronizeTime(fAVFrame, pts * av_q2d(fStream^.time_base));
+  end;
 
   Result := true;
 end;
@@ -1187,11 +1184,12 @@ end;
 
 procedure TVideo_FFmpeg.Play;
 begin
+  fPaused := false;
 end;
 
 procedure TVideo_FFmpeg.Pause;
 begin
-  fPaused := not fPaused;
+  fPaused := true;
 end;
 
 procedure TVideo_FFmpeg.Stop;

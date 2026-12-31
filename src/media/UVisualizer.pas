@@ -412,9 +412,7 @@ end;
 procedure TVideo_ProjectM.Pause;
 begin
   if (fState = pmPlay) then
-    fState := pmPause
-  else if (fState = pmPause) then
-    fState := pmPlay;
+    fState := pmPause;
 end;
 
 procedure TVideo_ProjectM.Stop;
