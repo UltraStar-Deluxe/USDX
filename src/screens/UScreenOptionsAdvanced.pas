@@ -74,6 +74,7 @@ type
     iPartyPopupSlide,
     iSingScoresSlide,
     iDuetScoresSlide,
+    iShowHighScoresSlide,
     iTopScoresSlide,
     iBackButton
   );
@@ -167,6 +168,7 @@ begin
   AddSelectSlide('SING_OPTIONS_ADVANCED_PARTYPOPUP', Ini.PartyPopup, IPartyPopupTranslated);
   AddSelectSlide('SING_OPTIONS_ADVANCED_SINGSCORES', Ini.SingScores, ISingScoresTranslated);
   AddSelectSlide('SING_OPTIONS_ADVANCED_DUETSCORES', Ini.DuetScores, IDuetScoresTranslated);
+  AddSelectSlide('SING_OPTIONS_ADVANCED_SHOWHIGHSCORES', Ini.ShowHighScores, IShowHighScoresTranslated);
   AddSelectSlide('SING_OPTIONS_ADVANCED_TOPSCORES', Ini.TopScores, ITopScoresTranslated);
 end;
 
