@@ -1291,7 +1291,10 @@ begin
             fShowVisualization := false;
             fCurrentVideo := fVideoClip;
             if (Assigned(fCurrentVideo)) then
-               fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
+            begin
+              fCurrentVideo.Position := CurrentSong.VideoGAP + AudioPlayback.Position;
+              fCurrentVideo.Play; // it may have been paused before it was hidden
+            end;
             Log.LogStatus('finished switching to video', 'UScreenSing.ParseInput');
           end
           else
@@ -1817,7 +1820,7 @@ begin
 
     // video
     if fCurrentVideo <> nil then
-      fCurrentVideo.Pause;
+      fCurrentVideo.Play;
 
     Paused := false;
   end;
