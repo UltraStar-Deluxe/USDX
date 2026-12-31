@@ -154,7 +154,7 @@ function Finish()
     Party.SetRoundRanking(Ranking);
   end;
 
-  return (dissmissedCount < (#Teams-1));
+  return true;
 end;
 
 
