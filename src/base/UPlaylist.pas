@@ -171,6 +171,28 @@ end;
 //----------
 function TPlayListManager.LoadPlayList(Index: Cardinal; const Filename: IPath): Boolean;
 
+  // songs outside of the selected folder are not part of CatSongs but must be
+  // kept, otherwise they would be lost as soon as the playlist is saved
+  function IsHiddenByFolder(const Artist, Title: UTF8String): Boolean;
+  var
+    I: Integer;
+    CurSong: TSong;
+  begin
+    Result := False;
+    if (CatSongs.ActiveFolder = '') then
+      Exit;
+
+    for I := 0 to Songs.SongList.Count - 1 do
+    begin
+      CurSong := TSong(Songs.SongList[I]);
+      if (CurSong.Title = Title) and (CurSong.Artist = Artist) then
+      begin
+        Result := True;
+        Exit;
+      end;
+    end;
+  end;
+
   function FindSong(Artist, Title: UTF8String): Integer;
   var I: Integer;
   begin
@@ -239,7 +261,8 @@ begin
         else
         begin
           SongID := FindSong(Trim(copy(Line, 1, PosDelimiter - 1)), Trim(copy(Line, PosDelimiter + 1, Length(Line) - PosDelimiter)));
-          if (SongID <> -1) then
+          if (SongID <> -1) or
+             IsHiddenByFolder(Trim(copy(Line, 1, PosDelimiter - 1)), Trim(copy(Line, PosDelimiter + 1, Length(Line) - PosDelimiter))) then
           begin
             Len := Length(PlayLists[Index].Items);
             SetLength(PlayLists[Index].Items, Len + 1);
@@ -365,7 +388,7 @@ begin
     SongIdx := PlayLists[Index].Items[I].SongID;
     if (SongIdx >= 0) and (SongIdx <= High(CatSongs.Song)) then
       CatSongs.Song[SongIdx].Visible := True
-    else
+    else if (CatSongs.ActiveFolder = '') then
       Log.LogError('Playlist entry has invalid SongID after reordering: ' + Playlists[Index].Items[I].Artist + ' - ' + Playlists[Index].Items[I].Title);
   end;
 
@@ -734,7 +757,7 @@ begin
     begin
       NewIndex := FindSongIndexByNames(Playlists[P].Items[I].Artist,
                                        Playlists[P].Items[I].Title);
-      if NewIndex = -1 then
+      if (NewIndex = -1) and (CatSongs.ActiveFolder = '') then
         Log.LogError('Could not reindex playlist entry: ' + Playlists[P].Items[I].Artist + ' - ' + Playlists[P].Items[I].Title);
       Playlists[P].Items[I].SongID := NewIndex;
     end;

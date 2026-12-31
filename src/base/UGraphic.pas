@@ -67,6 +67,7 @@ uses
   UScreenJukebox,
   UScreenJukeboxOptions,
   UScreenJukeboxPlaylist,
+  UScreenSongFolder,
   UScreenScore,
   UScreenHighScores,
   UScreenEditSub,
@@ -143,6 +144,7 @@ var
   ScreenJukebox:         TScreenJukebox;
   ScreenJukeboxOptions:  TScreenJukeboxOptions;
   ScreenJukeboxPlaylist: TScreenJukeboxPlaylist;
+  ScreenSongFolder: TScreenSongFolder;
 
   ScreenScore:        TScreenScore;
   ScreenHighScores:   TScreenHighScores;
@@ -1016,6 +1018,7 @@ begin
   ScreenJukeboxOptions :=   TScreenJukeboxOptions.Create;
   Log.BenchmarkEnd(3); Log.LogBenchmark('====> Screen Jukebox Options', 3); Log.BenchmarkStart(3);
   ScreenJukeboxPlaylist :=   TScreenJukeboxPlaylist.Create;
+  ScreenSongFolder :=   TScreenSongFolder.Create;
   Log.BenchmarkEnd(3); Log.LogBenchmark('====> Screen Jukebox Playlist', 3); Log.BenchmarkStart(3);
   ScreenHighScores :=       TScreenHighScores.Create;
   SetLoadingTitle('Loading ScreenOptions & ScreenOptionsGame');
@@ -1171,6 +1174,7 @@ begin
   FreeAndNil(ScreenJukebox);
   FreeAndNil(ScreenJukeboxOptions);
   FreeAndNil(ScreenJukeboxPlaylist);
+  FreeAndNil(ScreenSongFolder);
   FreeAndNil(ScreenHighScores);
   FreeAndNil(ScreenOpen);
   FreeAndNil(ScreenAbout);

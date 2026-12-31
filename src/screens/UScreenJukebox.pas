@@ -2354,6 +2354,10 @@ var
   I: integer;
   SongExist: boolean;
 begin
+  // playlist entries outside of the selected song folder have no valid ID
+  if (ID < 0) or (ID > High(CatSongs.Song)) then
+    Exit;
+
   if (not CatSongs.Song[ID].Main) then
   begin
     SongExist := false;

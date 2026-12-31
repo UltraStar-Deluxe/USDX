@@ -124,8 +124,11 @@ type
     CatCount:   integer; // Number of Categorys
     LastVisChecked: integer; // The real index of the last song that had its VisibilityIndex updated
     LastVisIndex:   integer; // The VisibilityIndex of the last song that had this value updated
+    ActiveFolder:   UTF8String; // folder the song list is restricted to (empty: all songs)
 
     procedure SortSongs();
+    procedure UpdateActiveFolder;                           // sets ActiveFolder according to Ini.SongFolder
+    function IsInActiveFolder(const aSong: TSong): boolean; // true if the song belongs to the selected folder
     procedure Refresh;                                      // refreshes arrays by recreating them from Songs array
     procedure ShowCategory(Index: integer);                 // expands all songs in category
     procedure ClickCategoryButton(Index: integer);          // uses ShowCategory or ShowCategoryList
@@ -650,6 +653,33 @@ begin
   end; // case
 end;
 
+// Falls back to all songs if the configured folder does not contain any song
+// (e.g. it was renamed), as the song selection cannot handle an empty list.
+procedure TCatSongs.UpdateActiveFolder;
+var
+  I: integer;
+begin
+  ActiveFolder := '';
+  if (Ini.SongFolderMenu = 0) or (Ini.SongFolder = '') then
+    Exit;
+
+  for I := 0 to Songs.SongList.Count - 1 do
+  begin
+    if (UTF8CompareText(TSong(Songs.SongList[I]).Folder, Ini.SongFolder) = 0) then
+    begin
+      ActiveFolder := Ini.SongFolder;
+      Exit;
+    end;
+  end;
+
+  Log.LogWarn('No songs in folder "' + Ini.SongFolder + '", showing all songs', 'TCatSongs.UpdateActiveFolder');
+end;
+
+function TCatSongs.IsInActiveFolder(const aSong: TSong): boolean;
+begin
+  Result := (ActiveFolder = '') or (UTF8CompareText(aSong.Folder, ActiveFolder) = 0);
+end;
+
 procedure TCatSongs.Refresh;
 var
   SongIndex:   integer;
@@ -694,6 +724,7 @@ begin
   CatNumShow  := -1;
 
   SortSongs();
+  UpdateActiveFolder;
 
   CurCategory := '';
   Order       := 0;
@@ -718,6 +749,11 @@ begin
   for SongIndex := 0 to Songs.SongList.Count - 1 do
   begin
     CurSong := TSong(Songs.SongList[SongIndex]);
+
+    // skip songs outside of the selected folder
+    if not IsInActiveFolder(CurSong) then
+      Continue;
+
     // if tabs are on, add section buttons for each new section
     if (Ini.Tabs = 1) then
     begin

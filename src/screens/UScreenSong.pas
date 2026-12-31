@@ -1413,7 +1413,12 @@ begin
                   smPartyFree: FadeTo(@ScreenPartyNewRound);
                   smJukebox: FadeTo(@ScreenJukeboxPlaylist);
                   smPartyTournament: FadeTo(@ScreenPartyTournamentRounds);
-                  else FadeTo(@ScreenMain);
+                  else
+                    // back to the folder selection if there is one
+                    if ScreenSongFolder.IsAvailable then
+                      FadeTo(ScreenSongFolder.Prepare(@ScreenSong))
+                    else
+                      FadeTo(@ScreenMain);
                 end;
 
               end;

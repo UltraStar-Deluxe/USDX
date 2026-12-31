@@ -100,13 +100,13 @@ begin
       SDLK_P: begin
         if (Ini.Players >= 1) and (Party.ModesAvailable) then
         begin
-          FadeTo(@ScreenPartyOptions, SoundLib.Start);
+          FadeTo(ScreenSongFolder.Prepare(@ScreenPartyOptions), SoundLib.Start);
           Exit;
         end;
       end;
 
       SDLK_J: begin
-        FadeTo(@ScreenJukeboxPlaylist, SoundLib.Start);
+        FadeTo(ScreenSongFolder.Prepare(@ScreenJukeboxPlaylist), SoundLib.Start);
         Exit;
       end;
 
@@ -182,7 +182,7 @@ begin
               PlayersPlay := 6;
 
             if Ini.OnSongClick = sSelectPlayer then
-              FadeTo(@ScreenSong)
+              FadeTo(ScreenSongFolder.Prepare(@ScreenSong))
             else
             begin
               ScreenName.Goto_SingScreen := false;
@@ -200,7 +200,7 @@ begin
           begin
             Party.bPartyGame := true;
 
-            FadeTo(@ScreenPartyOptions, SoundLib.Start);
+            FadeTo(ScreenSongFolder.Prepare(@ScreenPartyOptions), SoundLib.Start);
           end
           else //show error message, No Songs Loaded
             ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));
@@ -211,7 +211,7 @@ begin
         begin
           if (Songs.SongList.Count >= 1) then
           begin
-            FadeTo(@ScreenJukeboxPlaylist, SoundLib.Start);
+            FadeTo(ScreenSongFolder.Prepare(@ScreenJukeboxPlaylist), SoundLib.Start);
           end
           else //show error message, No Songs Loaded
             ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));

@@ -346,6 +346,7 @@ uses
   UScreenPartyTournamentWin     in 'screens\UScreenPartyTournamentWin.pas',
   UScreenJukeboxOptions         in 'screens\UScreenJukeboxOptions.pas',
   UScreenJukeboxPlaylist        in 'screens\UScreenJukeboxPlaylist.pas',
+  UScreenSongFolder             in 'screens\UScreenSongFolder.pas',
 
   UAvatars                in 'base\UAvatars.pas',
   UScreenAbout            in 'screens\UScreenAbout.pas',

@@ -403,7 +403,7 @@ begin
           end
           else
           begin
-            FadeTo(@ScreenSong);
+            FadeTo(ScreenSongFolder.Prepare(@ScreenSong));
             GoTo_SingScreen := false;
           end;
         end;

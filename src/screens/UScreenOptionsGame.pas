@@ -51,6 +51,7 @@ type
       old_SongMenu:  integer;
       old_Sorting:   integer;
       old_Tabs:      integer;
+      old_SongFolderMenu: integer;
       AVDelayOptInt: integer;
       MicDelayOptInt:integer;
       AVDelaySelectNum:  integer;
@@ -82,6 +83,7 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UPlaylist,
   UUnicodeUtils,
   SysUtils;
 
@@ -91,6 +93,7 @@ type
   InteractionID = (
     iLanguageSlide,
     iSongMenuSlide,
+    iSongFolderMenuSlide,
     iTabsSlide,
     iSortingSlide,
     iShowScoresSlide,
@@ -252,6 +255,7 @@ begin
   old_SongMenu := Ini.SongMenu;
   old_Sorting  := Ini.Sorting;
   old_Tabs     := Ini.Tabs;
+  old_SongFolderMenu := Ini.SongFolderMenu;
 
   Interaction := 0;
 
@@ -264,6 +268,13 @@ begin
   Ini.Save;
   ReloadAllScreens;
   ReloadSongMenu;
+
+  // the playlists store indices into the song list, which may have changed
+  if (PlaylistMan <> nil) then
+  begin
+    PlaylistMan.CurPlayList := -1;
+    PlaylistMan.SongListReloaded;
+  end;
 
   AudioPlayback.PlaySound(SoundLib.Back);
   FadeTo(@ScreenOptions);
@@ -292,12 +303,13 @@ begin
     old_SongMenu := Ini.SongMenu;
     old_Sorting  := Ini.Sorting;
     old_Tabs     := Ini.Tabs;
+    old_SongFolderMenu := Ini.SongFolderMenu;
   end;
 end;
 
 procedure TScreenOptionsGame.ReloadSongMenu;
 begin
-  if (Ini.Sorting <> old_Sorting) or (Ini.Tabs <> old_Tabs) or (old_SongMenu <> Ini.SongMenu) then
+  if (Ini.Sorting <> old_Sorting) or (Ini.Tabs <> old_Tabs) or (old_SongMenu <> Ini.SongMenu) or (old_SongFolderMenu <> Ini.SongFolderMenu) then
   begin
     Ini.TabsAtStartup := Ini.Tabs;
     Theme.ThemeSongReload;
@@ -311,6 +323,7 @@ begin
   // when editing this, also update the InteractionID enum declaration
   AddSelectSlide('SING_OPTIONS_GAME_LANGUAGE', Ini.Language, ILanguageTranslated);
   AddSelectSlide('SING_OPTIONS_GAME_SONGMENU', Ini.SongMenu, ISongMenuTranslated);
+  AddSelectSlide('SING_OPTIONS_GAME_SONGFOLDERMENU', Ini.SongFolderMenu, ISongFolderMenuTranslated);
   AddSelectSlide('SING_OPTIONS_GAME_TABS', Ini.Tabs, ITabsTranslated);
   AddSelectSlide('SING_OPTIONS_GAME_SORTING', Ini.Sorting, ISortingTranslated);
   AddSelectSlide('SING_OPTIONS_GAME_SHOWSCORES', Ini.ShowScores, IShowScoresTranslated);
