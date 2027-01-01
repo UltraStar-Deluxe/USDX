@@ -19,7 +19,7 @@
 4. Commit, `git tag v<the-new-version>` and then `git push origin master v<the-new-version> master:release`
 5. Wait and get the artifacts from the CI.
     If any of them fail, retry the job.
-6. Add `+dev` to the version in the first two files and swap the comments in `variables.nsh` again, commit, push.
+6. Add `+dev` to the version in the first two files and swap the comments in `variables.nsh` again, commit, push (only master this time).
     This is just to set the dev version again.
 7. Remove your temporary branch protection bypass: remove yourself from the list, uncheck the checkbox, save changes
 8. Attach the artifacts to the [release page](https://github.com/UltraStar-Deluxe/USDX/releases) and publish it.\
