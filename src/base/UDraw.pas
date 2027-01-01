@@ -1061,28 +1061,28 @@ begin
       if (CurrentSong.isDuet) then
       begin
         if (PlayersPlay = 1) or (PlayersPlay = 2) then
-          Col := GetLyricBarColor(Ini.SingColor[CP])
+          Col := GetPlayerColor(Ini.SingColor[CP])
         else
         begin
           if (PlayersPlay = 3) or (PlayersPlay = 6) then
           begin
             //if (PlayersPlay = 3) then
-              Col := GetLyricBarColor(Ini.SingColor[CP]);
+              Col := GetPlayerColor(Ini.SingColor[CP]);
 
             //if (PlayersPlay = 6) then
-            //  Col := GetLyricBarColor(CP + 1);
+            //  Col := GetPlayerColor(CP + 1);
           end
           else
           begin
             if ScreenAct = 1 then
-              Col := GetLyricBarColor(Ini.SingColor[CP])
+              Col := GetPlayerColor(Ini.SingColor[CP])
             else
-              Col := GetLyricBarColor(Ini.SingColor[CP + 2]);
+              Col := GetPlayerColor(Ini.SingColor[CP + 2]);
           end;
         end;
       end
       else
-        Col := GetLyricBarColor(1);
+        Col := GetPlayerColor(1);
 
       with Tex_Lyric_Help_Bar do
       begin
