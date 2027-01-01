@@ -50,8 +50,10 @@ type
       fLastPlayed: integer;
       fVisible: boolean;
       fSelectType: TSongFilter;
+      fSearchPlaylist: integer;
       fVisSongs: integer;
 
+      procedure ClearSearch;
       procedure SetTextFound(Count: Cardinal);
 
       //Visible //Whether the Menu should be Drawn
@@ -64,6 +66,7 @@ type
       procedure OnShow; override;
       function Draw: boolean; override;
       procedure ReapplyFilter;
+      function RestorePlaylistAfterSearch: boolean;
 
       property Visible: boolean read fVisible write SetVisible;
   end;
@@ -81,6 +84,7 @@ uses
   ULog,
   UMain,
   UParty,
+  UPlaylist,
   URenderer,
   UScreenSong,
   UUnicodeUtils;
@@ -101,7 +105,8 @@ begin
         Button[0].Text[0].ColB := Theme.SongJumpto.ButtonSearchText.ColB;
 
         Button[0].Text[0].Text := Button[0].Text[0].Text + UCS4ToUTF8String(CharCode);
-        SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+        SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType,
+          fSearchPlaylist));
         ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
       end;
     end;
@@ -113,7 +118,8 @@ begin
           if (Interaction = 0) and (Length(Button[0].Text[0].Text) > 0) then
           begin
             Button[0].Text[0].DeleteLastLetter();
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType,
+              fSearchPlaylist));
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
         end;
@@ -128,13 +134,11 @@ begin
         begin
           Visible := false;
           AudioPlayback.PlaySound(SoundLib.Back);
-          if (fVisSongs = 0) and (Length(Button[0].Text[0].Text) > 0) then
+          if (Length(Button[0].Text[0].Text) > 0) and
+            (((PressedKey = SDLK_ESCAPE) and (fSearchPlaylist >= 0)) or
+             (fVisSongs = 0)) then
           begin
-            //ScreenSong.UnLoadDetailedCover;
-            Button[0].Text[0].Text := '';
-            CatSongs.SetFilter('', fltAll);
-            ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
-            SetTextFound(0);
+            ClearSearch;
           end;
         end;
 
@@ -156,7 +160,8 @@ begin
           InteractInc;
           if (Length(Button[0].Text[0].Text) > 0) then
           begin
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType,
+              fSearchPlaylist));
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
           Interaction := 0;
@@ -167,7 +172,8 @@ begin
           InteractDec;
           if (Length(Button[0].Text[0].Text) > 0) then
           begin
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType,
+              fSearchPlaylist));
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
           Interaction := 0;
@@ -195,6 +201,7 @@ begin
 
   fSelectType := fltAll;
   AddSelectSlide(Theme.SongJumpto.SelectSlideType, PInteger(@fSelectType)^, Theme.SongJumpto.IType);
+  fSearchPlaylist := -1;
 
   Interaction := 0;
   fLastPlayed  := 0;
@@ -203,7 +210,8 @@ end;
 procedure TScreenSongJumpto.ReapplyFilter;
 begin
   if (Length(Button[0].Text[0].Text) > 0) then
-    SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+    SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType,
+      fSearchPlaylist));
 end;
 
 procedure TScreenSongJumpto.SetVisible(Value: boolean);
@@ -226,6 +234,14 @@ begin
   //Reset Screen if no Old Search is Displayed
   if (CatSongs.CatNumShow <> -2) then
   begin
+    fSearchPlaylist := -1;
+    // Save playlist context before filtering changes the view to search results.
+    if (CatSongs.CatNumShow = -3) then
+    begin
+      if Assigned(PlayListMan) then
+        fSearchPlaylist := PlayListMan.CurPlayList;
+    end;
+
     SelectsS[0].SetSelectOpt(0);
 
     Button[0].Text[0].Text := '';
@@ -245,23 +261,45 @@ begin
   Result := inherited Draw;
 end;
 
+procedure TScreenSongJumpto.ClearSearch;
+begin
+  Button[0].Text[0].Text := '';
+  CatSongs.SetFilter('', fltAll, fSearchPlaylist);
+  ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
+  SetTextFound(0);
+end;
+
+function TScreenSongJumpto.RestorePlaylistAfterSearch: boolean;
+begin
+  // Restore the playlist view from its saved index after leaving search results.
+  Result := (CatSongs.CatNumShow = -2) and (fSearchPlaylist >= 0) and
+    (Length(Button[0].Text[0].Text) > 0);
+  if Result then
+    ClearSearch;
+end;
+
 procedure TScreenSongJumpto.SetTextFound(Count: cardinal);
 begin
   if (Count = 0) then
   begin
     Text[0].Text := Theme.SongJumpto.NoSongsFound;
-    if (Length(Button[0].Text[0].Text) = 0) then
+  end
+  else
+    Text[0].Text := Format(Theme.SongJumpto.SongsFound, [Count]);
+
+  if (fSearchPlaylist >= 0) then
+  begin
+    if Assigned(PlayListMan) then
+      PlayListMan.ShowPlayListContext(fSearchPlaylist, Button[0].Text[0].Text)
+    else if (Length(Button[0].Text[0].Text) = 0) then
       ScreenSong.HideCatTL
     else
       ScreenSong.ShowCatTLCustom(Format(Theme.SongJumpto.CatText, [Button[0].Text[0].Text]));
   end
+  else if (Length(Button[0].Text[0].Text) = 0) then
+    ScreenSong.HideCatTL
   else
-  begin
-    Text[0].Text := Format(Theme.SongJumpto.SongsFound, [Count]);
-
-    //Set CatTopLeftText
     ScreenSong.ShowCatTLCustom(Format(Theme.SongJumpto.CatText, [Button[0].Text[0].Text]));
-  end;
 
   //Set visSongs
   fVisSongs := Count;
