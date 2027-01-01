@@ -206,8 +206,6 @@ type
 
     procedure MedleyTitleFadeOut();
 
-    function GetLyricColor(Color: integer): TRGB;
-
     procedure DrawInfoLyricBar();
   end;
 var
@@ -1065,114 +1063,6 @@ begin
   end;
 end;
 
-function TScreenSingView.GetLyricColor(Color: integer): TRGB;
-begin
-  case (Color) of
-    1://blue
-    begin
-      Result.R := 5/255;
-      Result.G := 153/255;
-      Result.B := 204/255;
-    end;
-    2: //red
-    begin
-      Result.R := 230/255;
-      Result.G := 0;
-      Result.B := 0;
-    end;
-    3: //green
-    begin
-      Result.R := 0;
-      Result.G := 170/255;
-      Result.B := 0;
-    end;
-    4: //yellow
-    begin
-      Result.R := 255/255;
-      Result.G := 225/255;
-      Result.B := 0;
-    end;
-    5: //orange
-    begin
-      Result.R := 227/255;
-      Result.G := 127/255;
-      Result.B := 0;
-    end;
-    6: //pink
-    begin
-      Result.R := 255/255;
-      Result.G := 0/255;
-      Result.B := 130/255;
-    end;
-    7: //purple
-    begin
-      Result.R := 180/255;
-      Result.G := 0;
-      Result.B := 220/255;
-    end;
-    8: //gold
-    begin
-      Result.R := 255/255;
-      Result.G := 190/255;
-      Result.B := 35/255;
-    end;
-    9: //gray
-    begin
-      Result.R := 80/255;
-      Result.G := 80/255;
-      Result.B := 80/255;
-    end;
-    10: //dark blue
-    begin
-      Result.R := 90/255;
-      Result.G := 90/255;
-      Result.B := 240/255;
-    end;
-    11: //sky
-    begin
-      Result.R := 0;
-      Result.G := 110/255;
-      Result.B := 210/255;
-    end;
-    12: //cyan
-    begin
-      Result.R := 0/255;
-      Result.G := 215/255;
-      Result.B := 215/255;
-    end;
-    13: //flame
-    begin
-      Result.R := 210/255;
-      Result.G := 70/255;
-      Result.B := 0/255;
-    end;
-    14: //orchid
-    begin
-      Result.R := 210/255;
-      Result.G := 0;
-      Result.B := 210/255;
-    end;
-    15: //harlequin
-    begin
-      Result.R := 110/255;
-      Result.G := 210/255;
-      Result.B := 0;
-    end;
-    16: //lime
-    begin
-      Result.R := 160/255;
-      Result.G := 210/255;
-      Result.B := 0;
-    end;
-    else//blue
-    begin
-      Result.R := 5/255;
-      Result.G := 153/255;
-      Result.B := 204/255;
-    end;
-  end;
-end;
-
 procedure TScreenSingView.DrawInfoLyricBar();
 var
   SongStart:       real;
@@ -1223,11 +1113,7 @@ begin
   for CurrentTrack := 0 to High(CurrentSong.Tracks) do //for P1 of duet or solo lyrics, P2 of duet,..
   begin
     numLines := Length(CurrentSong.Tracks[CurrentTrack].Lines); //Lyric lines
-    //set color to player.color
-    if (CurrentTrack = 0) then
-      Col := GetLyricColor(Ini.SingColor[0])
-    else
-      Col := GetLyricColor(Ini.SingColor[CurrentTrack]);
+    Col := GetPlayerColor(Ini.SingColor[CurrentTrack]);
 
     for LineIndex := 0 to numLines - 1 do
     begin
