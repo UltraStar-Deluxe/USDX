@@ -108,6 +108,8 @@ type
     UserList: array of TUserInfo;
   end;
 
+  TPlayerNameList = array of UTF8String;
+
   TDataBaseSystem = class
     private
       ScoreDB:      TSQLiteDatabase;
@@ -131,6 +133,7 @@ type
       procedure ReadScore(Song: TSong; Count: integer = 5);
       procedure AddScore(Song: TSong; Level, TrackCount, TrackMask: integer; const Name: UTF8String; Score: integer);
       procedure WriteScore(Song: TSong);
+      function GetPlayerNames: TPlayerNameList;
 
       procedure ReadUsers;
       procedure UpdateUsers;
@@ -666,6 +669,34 @@ end;
 (**
  * Adds one new score to DB
  *)
+(**
+ * Names that have scores, the most frequent singers first.
+ *)
+function TDataBaseSystem.GetPlayerNames: TPlayerNameList;
+var
+  TableData: TSQLiteUniTable;
+begin
+  SetLength(Result, 0);
+  if not Assigned(ScoreDB) then
+    Exit;
+
+  TableData := nil;
+  try
+    TableData := ScoreDB.GetUniTable(
+      'SELECT [Player] FROM [' + cUS_Scores + '] ' +
+      'GROUP BY [Player] ORDER BY COUNT(*) DESC, [Player];');
+    while not TableData.EOF do
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := TableData.FieldByName['Player'];
+      TableData.Next;
+    end;
+  except on E: Exception do
+    Log.LogError(E.Message, 'TDataBaseSystem.GetPlayerNames');
+  end;
+  TableData.Free;
+end;
+
 procedure TDataBaseSystem.AddScore(Song: TSong; Level, TrackCount, TrackMask: integer; const Name: UTF8String; Score: integer);
 var
   ID:        integer;
