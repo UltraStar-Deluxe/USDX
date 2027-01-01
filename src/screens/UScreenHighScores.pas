@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UDataBase,
   UDisplay,
   UMenu,
   UMusic,
@@ -59,6 +60,18 @@ type
       procedure SetEntryVisible(EntryIndex: integer; Visible: boolean);
       procedure UpdateEntryLayout;
       procedure UpdateHeaderText;
+
+    private // modern interface, see UScreenHighScores_Modern.inc
+      ShowTick: cardinal;
+      Burst:    boolean;
+      Stats:    TSongStats;
+      function IsNew(Index: integer): boolean;
+      function EntryName(Index: integer): UTF8String;
+      procedure NewTag(CX, Y, A: single);
+      procedure DrawPodium(CX, Base, K: single; Count: integer);
+      procedure DrawRows(X, Y, W, RowH: single; Columns, Count: integer);
+      function DrawModern: boolean;
+
     public
       TextTitle:            integer;
       TextWhereAmI:         integer;
@@ -95,7 +108,11 @@ const
 implementation
 
 uses
-  UDataBase,
+  ULanguage,
+  UMaterial,
+  UPaint,
+  URenderer,
+  UStage,
   UGraphic,
   UHelp,
   ULog,
@@ -420,6 +437,7 @@ begin
     Log.LogWarn('No Entry for Help-ID ' + HighScoresHelpID, 'ScreenHighScores');
 
   IsFadingOut := false;
+  Burst := false;
   VisibleDifficulty := Player[0].Level;
 
   UpdateEntryLayout;
@@ -460,10 +478,20 @@ begin
   end;
 
   Text[TextDifficulty].Text := IDifficultyTranslated[difficulty];
+
+  if MaterialsActive then
+  begin
+    Stats := DataBase.ReadSongStats(CurrentSong, difficulty, 1);
+    ShowTick := SDL_GetTicks;
+  end;
 end;
+
+{$I UScreenHighScores_Modern.inc}
 
 function TScreenHighScores.Draw: boolean;
 begin
+  if MaterialsActive then
+    Exit(DrawModern);
   Result := inherited Draw;
 end;
 

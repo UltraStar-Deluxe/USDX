@@ -703,6 +703,10 @@ type
   end;
 
 
+var
+  // compensates the stretched 800x600 raster on wide screens
+  FontAspect: single = 1;
+
 implementation
 
 uses
@@ -1083,7 +1087,7 @@ end;
 
 procedure TScalableFont.Print(const Text: TUCS4StringArray; PosX, PosY, PosZ: single; ScaleX: single; ScaleY: single);
 begin
-  ScaleX := ScaleX * fScale * fStretch;
+  ScaleX := ScaleX * fScale * fStretch * FontAspect;
   ScaleY := ScaleY * fScale;
 
   // print text
@@ -1102,8 +1106,8 @@ end;
 function TScalableFont.BBox(const Text: TUCS4StringArray; Advance: boolean): TBoundsDbl;
 begin
   Result := fBaseFont.BBox(Text, Advance);
-  Result.Left   := Result.Left * fScale * fStretch;
-  Result.Right  := Result.Right * fScale * fStretch;
+  Result.Left   := Result.Left * fScale * fStretch * FontAspect;
+  Result.Right  := Result.Right * fScale * fStretch * FontAspect;
   Result.Top    := Result.Top * fScale;
   Result.Bottom := Result.Bottom * fScale;
 end;

@@ -174,6 +174,8 @@ uses
   UImage,
   ULog,
   UMain,
+  UMaterial,
+  UStage,
   UTime,
   ULanguage,
   UPathUtils
@@ -307,6 +309,18 @@ begin
     FadeTex[i] := Renderer.CreateTexture(nil, PATH_NONE, TexW, TexH, TEXTURE_TYPE_PLAIN);
 end;
 
+function PopupVisible: boolean;
+
+begin
+  Result := ((ScreenPopupError <> nil) and ScreenPopupError.Visible) or
+    ((ScreenPopupInfo <> nil) and ScreenPopupInfo.Visible) or
+    ((ScreenPopupCheck <> nil) and ScreenPopupCheck.Visible) or
+    ((ScreenPopupInsertUser <> nil) and ScreenPopupInsertUser.Visible) or
+    ((ScreenPopupSendScore <> nil) and ScreenPopupSendScore.Visible) or
+    ((ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible) or
+    ((ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible);
+end;
+
 function TDisplay.Draw: boolean;
 var
   S:               integer;
@@ -342,6 +356,10 @@ begin
     begin
       ePreDraw.CallHookChain(false);
       CurrentScreen.Draw;
+
+      Stage.DrawSparks;
+      if MaterialsActive and PopupVisible then
+        Renderer.CaptureBackdrop;
 
       // popup
       if (ScreenPopupError <> nil) and ScreenPopupError.Visible then
@@ -481,6 +499,7 @@ begin
         CurrentScreen.ShowFinish := false;
         CurrentScreen := NextScreen;
         NextScreen := nil;
+        Stage.Clear;
         if not BlackScreen then
         begin
           CurrentScreen.OnShowFinish;
@@ -664,8 +683,23 @@ begin
     Result := True;
 end;
 
+{ Screens where the arrow keys follow the layout on the screen }
+function Steered(Screen: TMenu): boolean;
+const
+  NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenStatDetail TScreenEdit TScreenPartyOptions ' +
+          'TScreenPartyRounds TScreenPartyTournamentOptions TScreenJukeboxPlaylist ' +
+          'TScreenOptionsGame TScreenOptionsGraphics TScreenOptionsSound TScreenOptionsLyrics ' +
+          'TScreenOptionsThemes TScreenOptionsAdvanced TScreenOptionsJukebox TScreenOptionsInput ' +
+          'TScreenOptionsWebcam ';
+begin
+  Result := MaterialsActive and (Pos(' ' + Screen.ClassName + ' ', NAMES) > 0);
+end;
+
 function TDisplay.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown : boolean): boolean;
 begin
+  if PressedDown and (not assigned(NextScreen)) and assigned(CurrentScreen) and
+     Steered(CurrentScreen^) and CurrentScreen^.Steer(PressedKey) then
+    Exit(true);
   if (assigned(NextScreen)) then
     Result := NextScreen^.ParseInput(PressedKey, CharCode, PressedDown)
   else if (assigned(CurrentScreen)) then

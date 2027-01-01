@@ -171,6 +171,13 @@ type
       StaticNavigate:       integer;
       TextNavigate:         integer;
 
+      CeremonyTick:  cardinal;
+      CeremonyBurst: boolean;
+      CeremonyX, CeremonyY: array[0..UIni.IMaxPlayerCount-1] of single;
+
+      function  Place(Index: integer): integer;
+      function  DrawModern: boolean;
+
       procedure RefreshTexts;
       procedure ResetScores;
 
@@ -231,7 +238,12 @@ uses
   USkins,
   USong,
   UTime,
+  UMaterial,
+  UPaint,
+  UStage,
   UUnicodeUtils;
+
+{$I UScreenScore_Modern.inc}
 
 {
  *****************************
@@ -1143,6 +1155,8 @@ begin
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenScore');
 
   FinishScreenDraw := false;
+  CeremonyBurst := false;
+  CeremonyTick := SDL_GetTicks;
   PreviewEnd := 0;
 
   {**
@@ -1400,6 +1414,9 @@ begin
 
   if (ScreenSong.Mode = smMedley) then
     BarTime := 0;
+
+  if MaterialsActive then
+    Exit(DrawModern);
 
   // swap static textures to current screen ones
   SwapToScreen(ScreenAct);

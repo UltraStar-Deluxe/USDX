@@ -58,6 +58,7 @@ type
       constructor Create; override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
       procedure OnShow; override;
+      function Draw: boolean; override;
       procedure UpdateRounds;
   end;
 
@@ -72,6 +73,9 @@ uses
   ULanguage,
   ULog,
   UMain,
+  UMaterial,
+  UStage,
+  UTime,
   UNote,
   UPartyTournament,
   UScreenPartyTournamentRounds,
@@ -209,6 +213,13 @@ begin
       PartyTournament.ResultPlayer[PartyTournament.Phase, PartyTournament.Next.Player2].Text := IntToStr(StrToInt(PartyTournament.ResultPlayer[PartyTournament.Phase, PartyTournament.Next.Player2].Text) + 1);
   end;
 
+end;
+
+function TScreenPartyTournamentWin.Draw: boolean;
+begin
+  Result := inherited Draw;
+  if MaterialsActive then
+    Stage.Celebrate(TimeSkip);
 end;
 
 end.

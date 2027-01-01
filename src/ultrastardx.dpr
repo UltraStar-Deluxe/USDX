@@ -169,6 +169,7 @@ uses
   UMenuBackgroundColor   in 'menu\UMenuBackgroundColor.pas',
   UMenuBackgroundTexture in 'menu\UMenuBackgroundTexture.pas',
   UMenuBackgroundVideo   in 'menu\UMenuBackgroundVideo.pas',
+  UMenuBackgroundStage   in 'menu\UMenuBackgroundStage.pas',
   UMenuBackgroundFade    in 'menu\UMenuBackgroundFade.pas',
 
   //------------------------------
@@ -177,7 +178,12 @@ uses
   UConfig           in 'base\UConfig.pas',
   
   UCommon           in 'base\UCommon.pas',
+  UMaterial         in 'base\UMaterial.pas',
   URenderer         in 'base\URenderer.pas',
+  UStage            in 'base\UStage.pas',
+  UPaint            in 'base\UPaint.pas',
+  UStatPaint        in 'screens\UStatPaint.pas',
+  UPhoto            in 'base\UPhoto.pas',
   URenderer_OpenGL  in 'base\URenderer_OpenGL.pas',
   UGraphic          in 'base\UGraphic.pas',
   ULanguage         in 'base\ULanguage.pas',

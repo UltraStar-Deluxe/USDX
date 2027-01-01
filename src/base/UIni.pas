@@ -155,6 +155,12 @@ type
       // Templates for Names Mod
       NameTeam:       array[0..2] of UTF8String;
       NameTemplate:   array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // avatar (MD5) that belongs to a name template
+      NameTemplateAvatar: array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // more players of the player list from place 13 on (without F key), section [PlayerList]
+      MorePlayers: array of record
+        Name, Avatar: UTF8String;
+      end;
 
       // Filename of the opened iniFile
       Filename:       IPath;
@@ -194,6 +200,7 @@ type
       VideoPreview:   integer;
       VideoEnabled:   integer;
       HardwareVideoDecoding: integer;
+      VideoFit:       integer;
       PreferredCodecNames: string;
 
       // Sound
@@ -331,6 +338,7 @@ type
       procedure SaveLevel;
       procedure SavePlayerColors;
       procedure SavePlayerAvatars;
+      procedure SaveNameTemplates;
       procedure SavePlayerLevels;
       procedure SaveTeamColors;
       procedure SaveShowWebScore;
@@ -414,6 +422,7 @@ const
   IVideoPreview:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabled:     array[0..1] of UTF8String  = ('Off', 'On');
   IHardwareVideoDecoding: array[0..1] of UTF8String = ('Off', 'Auto');
+  IVideoFit:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssist:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClick:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -540,6 +549,7 @@ var
   IMovieSizeTranslated:        array[0..2] of UTF8String  = ('Half', 'Full [Vid]', 'Full [BG+Vid]');
   IVideoPreviewTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabledTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
+  IVideoFitTranslated:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssistTranslated:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClickTranslated:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -774,6 +784,10 @@ begin
 
   IVideoPreviewTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoPreviewTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
+  IVideoFitTranslated[0]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_AUTO');
+  IVideoFitTranslated[1]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_WHOLE');
+  IVideoFitTranslated[2]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_HALF');
 
   IVideoEnabledTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoEnabledTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
@@ -1789,7 +1803,19 @@ begin
   for I := 0 to 2 do
     NameTeam[I] := IniFile.ReadString('NameTeam', 'T'+IntToStr(I+1), 'Team'+IntToStr(I+1));
   for I := 0 to 11 do
+  begin
     NameTemplate[I] := IniFile.ReadString('NameTemplate', 'Name'+IntToStr(I+1), 'Template'+IntToStr(I+1));
+    NameTemplateAvatar[I] := IniFile.ReadString('NameTemplateAvatar', 'Name'+IntToStr(I+1), '');
+  end;
+  SetLength(MorePlayers, 0);
+  I := 13;
+  while IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '') <> '' do
+  begin
+    SetLength(MorePlayers, Length(MorePlayers) + 1);
+    MorePlayers[High(MorePlayers)].Name := IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '');
+    MorePlayers[High(MorePlayers)].Avatar := IniFile.ReadString('PlayerList', 'Avatar'+IntToStr(I), '');
+    Inc(I);
+  end;
 
   // Players
   Players := ReadArrayIndex(IPlayers, IniFile, 'Game', 'Players', 0);
@@ -1871,6 +1897,9 @@ begin
 
   // HardwareVideoDecoding: Auto uses the GPU video decoder if FFmpeg has one for the video
   HardwareVideoDecoding := ReadArrayIndex(IHardwareVideoDecoding, IniFile, 'Graphics', 'HardwareVideoDecoding', 1);
+
+  // VideoFit
+  VideoFit := ReadArrayIndex(IVideoFit, IniFile, 'Graphics', 'VideoFit', 0);
 
   PreferredCodecNames := IniFile.ReadString('Graphics', 'PreferredCodecs', '');
 
@@ -2204,6 +2233,9 @@ begin
     // HardwareVideoDecoding
     IniFile.WriteString('Graphics', 'HardwareVideoDecoding', IHardwareVideoDecoding[HardwareVideoDecoding]);
 
+    // VideoFit
+    IniFile.WriteString('Graphics', 'VideoFit', IVideoFit[VideoFit]);
+
     // ClickAssist
     IniFile.WriteString('Sound', 'ClickAssist', IClickAssist[ClickAssist]);
 
@@ -2517,6 +2549,39 @@ begin
   finally
     IniFile.Free;
   end;
+end;
+
+// Saves names and avatars of the templates F1..F12. The file time is remembered,
+// otherwise ReloadNames would take this for an external change and reset the player screen.
+procedure TIni.SaveNameTemplates;
+var
+  IniFile: TIniFile;
+  I: integer;
+begin
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveNameTemplates');
+  try
+    for I := 0 to 11 do
+    begin
+      IniFile.WriteString('NameTemplate', 'Name' + IntToStr(I+1), NameTemplate[I]);
+      IniFile.WriteString('NameTemplateAvatar', 'Name' + IntToStr(I+1), NameTemplateAvatar[I]);
+    end;
+    for I := 0 to High(MorePlayers) do
+    begin
+      IniFile.WriteString('PlayerList', 'Name' + IntToStr(I+13), MorePlayers[I].Name);
+      IniFile.WriteString('PlayerList', 'Avatar' + IntToStr(I+13), MorePlayers[I].Avatar);
+    end;
+    // remains of deleted players
+    I := Length(MorePlayers) + 13;
+    while IniFile.ValueExists('PlayerList', 'Name' + IntToStr(I)) do
+    begin
+      IniFile.DeleteKey('PlayerList', 'Name' + IntToStr(I));
+      IniFile.DeleteKey('PlayerList', 'Avatar' + IntToStr(I));
+      Inc(I);
+    end;
+  finally
+    IniFile.Free;
+  end;
+  LastReadNames := FileAge(Filename.ToNative);
 end;
 
 procedure TIni.SavePlayerLevels;

@@ -107,6 +107,9 @@ const
   Mode_Borderless = 1;
   Mode_Fullscreen = 2;
 
+  // option "Video format": automatic, whole picture, in between
+  VIDEO_FIT: array[0..2] of TAspectCorrection = (acoCrop, acoLetterBox, acoHalfway);
+
 type
   FullscreenModes = integer;
 
@@ -311,6 +314,7 @@ function HasWindowState(Flag: integer): boolean;
 procedure OnWindowMoved(x,y: integer);
 procedure OnWindowResized(w,h: integer);
 procedure CalculateScreenMetrics();
+procedure UpdateFontAspect();
 
 
 implementation
@@ -320,6 +324,8 @@ uses
   Classes,
   Math,
   UDisplay,
+  UFont,
+  UMaterial,
   UCommandLine,
   UMenu,
   UPathUtils,
@@ -969,6 +975,16 @@ begin
   PixelH := RenderH / ScreenH;
   VertexW := ScreenWPerScreen / RenderW;
   VertexH := ScreenH / RenderH;
+  UpdateFontAspect;
+end;
+
+{ Font in its natural width as soon as the theme uses the modern interface }
+procedure UpdateFontAspect();
+begin
+  if MaterialsActive and (VertexW > 0) then
+    FontAspect := VertexH / VertexW
+  else
+    FontAspect := 1;
 end;
 
 procedure LoadLoadingScreen;

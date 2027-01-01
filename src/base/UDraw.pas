@@ -41,11 +41,13 @@ uses
   UIni;
 
 procedure SingDraw;
+procedure SingDrawLanes;
 procedure SingDrawBackground;
 procedure SingDrawOscilloscopes;
 procedure SingDrawOscilloscope(Position: TThemePosition; NrSound: integer);
 procedure SingDrawNoteLines(Left, Top, Right: real; LineSpacing: integer = 15; LineThickness: single = 1);
 procedure SingDrawNoteLinesForPlayer(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
+function LyricsFade(CP: integer): real;
 procedure SingDrawLyricHelper(CP: integer; Left, LyricsMid: real);
 procedure SingDrawLine(Left, Top, Right: real; PlayerIndex: integer; LineSpacing: integer = 15);
 procedure SingDrawPlayerLine(Left, Top, W: real; PlayerIndex: integer; LineSpacing: integer = 15);
@@ -108,8 +110,17 @@ uses
   UScreenSingController,
   UScreenJukebox,
   USong,
-  UWebcam;
+  UWebcam,
+  UMaterial,
+  UPaint,
+  UStage;
 
+function UseMaterials: boolean; inline;
+begin
+  Result := MaterialsActive and Renderer.SupportsMaterials;
+end;
+
+{$I UDraw_Modern.inc}
 
 procedure SingDrawWebCamFrame;
 begin
@@ -543,6 +554,8 @@ end;
 
 procedure SingDrawNoteLinesForPlayer(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 begin
+  if UseMaterials then
+    Exit; // see SingDrawLanes
   if (ScreenSing.Settings.InputVisible) and (Ini.NoteLines = 1) and (ScreenSing.settings.NotesVisible[PlayerIndex]) then
     SingDrawNoteLines(Left, Top, Right, LineSpacing);
 end;
@@ -558,6 +571,11 @@ var
   ColorR, ColorG, ColorB, A: single;
   GoldenStarPos: real;
 begin
+  if UseMaterials then
+  begin
+    ModernNotes(Left, Top, Right, PlayerIndex, LineSpacing);
+    Exit;
+  end;
   Track := GetPlayerTrackIndex(PlayerIndex);
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
@@ -718,6 +736,11 @@ var
   NotesH2:    real;
   Track: integer;
 begin
+  if UseMaterials then
+  begin
+    ModernSung(Left, Top, W, PlayerIndex, LineSpacing);
+    Exit;
+  end;
   if (ScreenSing.Settings.InputVisible) then
   begin
     //Log.LogStatus('Player notes', 'SingDraw');
@@ -868,6 +891,8 @@ var
   Texture:        TTexture;
   Track:          integer;
 begin
+  if UseMaterials then
+    Exit; // there the glow belongs to the note
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
     A := sqrt((1 + sin(AudioPlayback.Position * 3)))/2 + 0.05;
@@ -962,6 +987,65 @@ end;
  * Left: position the bar starts at
  * LyricsMid: the middle of the lyrics relative to the position Left 
  *)
+{ Opacity of the lyrics area: it appears LYRICS_LEAD seconds before the next line
+  starts and disappears in long breaks. Calculated from the song time only. }
+function LyricsFade(CP: integer): real;
+const
+  LYRICS_LEAD = 10;   // visible this long before the line starts
+  LYRICS_HOLD = 2;    // visible this long after the last note
+  LYRICS_RAMP = 0.7;  // duration of fading in and out
+  LYRICS_GAP  = 16;   // shorter breaks stay visible without interruption
+var
+  I: integer;
+  Now, First, Last, NextStart, LastEnd: real;
+begin
+  Result := 1;
+  if (CP > High(CurrentSong.Tracks)) or (CurrentSong.BPM <= 0) then
+    Exit;
+  Now := LyricsState.GetCurrentTime();
+  NextStart := 1e9;
+  LastEnd := -1e9;
+  for I := 0 to High(CurrentSong.Tracks[CP].Lines) do
+    with CurrentSong.Tracks[CP].Lines[I] do
+      if Length(Notes) > 0 then
+      begin
+        First := GetTimeFromBeat(Notes[0].StartBeat);
+        Last := GetTimeFromBeat(Notes[High(Notes)].StartBeat + Notes[High(Notes)].Duration);
+        if First > Now then
+          NextStart := Min(NextStart, First)
+        else if Last > Now then
+          Exit
+        else
+          LastEnd := Max(LastEnd, Last);
+      end;
+  if NextStart - LastEnd <= LYRICS_GAP then
+    Exit;
+  Result := Max(EnsureRange((LYRICS_LEAD - (NextStart - Now)) / LYRICS_RAMP, 0, 1),
+    EnsureRange(1 - (Now - LastEnd - LYRICS_HOLD) / LYRICS_RAMP, 0, 1));
+end;
+
+{ Lead-in of the modern interface: in the last seconds before a line starts, a light
+  trail runs from the left edge to the start of the text. There TLyricEngine takes
+  over and moves it through the line syllable by syllable. }
+procedure DrawLyricLead(Engine: TLyricEngine; Line: PLine);
+const
+  LEAD = 5;
+var
+  Rest, Start, T, TextX, FromX: real;
+begin
+  if (Engine.GetUpperLine() = nil) or (Length(Engine.GetUpperLine().Words) = 0) then
+    Exit;
+  Rest := GetTimeFromBeat(Line.Notes[0].StartBeat) - LyricsState.GetCurrentTime();
+  Start := Min(LEAD, GetTimeFromBeat(Line.Notes[0].StartBeat) - GetTimeFromBeat(Line.StartBeat));
+  if (Rest <= 0) or (Rest > Start) or (Start <= 0) then
+    Exit;
+  T := 1 - Rest / Start;
+  TextX := Engine.UpperLineX + (Engine.UpperLineW - Engine.GetUpperLine().Width) / 2;
+  FromX := Engine.UpperLineX - 6;
+  Engine.DrawSweep(FromX + (TextX - FromX) * T, Engine.UpperLineY + Engine.UpperLineH / 2,
+    0.75 * Engine.Fade * Min(1, T * Start / 0.3));
+end;
+
 procedure SingDrawLyricHelper(CP: integer; Left, LyricsMid: real);
 var
   Bounds: TRecR;           // bounds of the lyric help bar
@@ -1012,6 +1096,12 @@ begin
     if (FirstNoteDelta > 8) and  // if the wait-time is large enough
        (BarMoveDelta > 0) then   // and the first note of the line is not reached
     begin
+      if UseMaterials then
+      begin
+        DrawLyricLead(LyricEngine, CurLine);
+        Exit;
+      end;
+
       // let the bar blink to the beat
       BarAlpha := 0.75 + cos(BarMoveDelta/2) * 0.25;
 

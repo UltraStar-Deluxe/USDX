@@ -97,6 +97,7 @@ uses
   IniFiles,
   UCommon,
   UMain,
+  UMaterial,
   UPathUtils;
 
 const
@@ -328,8 +329,21 @@ begin
   Result := Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle].Font.Height;
 end;
 
+{ The modern interface replaces the default font with its own }
+function Family(FontFamily: integer): integer;
+var
+  I: integer;
+begin
+  Result := FontFamily;
+  if MaterialsActive and (FontFamily = 0) then
+    for I := 1 to High(FontFamilyNames) do
+      if FontFamilyNames[I] = 'Montserrat' then
+        Result := I;
+end;
+
 procedure SetFontFamily(FontFamily: integer);
 begin
+  FontFamily := Family(FontFamily);
   CurrentFont.FontFamily := FontFamily;
 end;
 

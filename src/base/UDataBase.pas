@@ -74,6 +74,9 @@ type
     public
       Player:       UTF8String;
       AverageScore: word;
+      Songs:        integer;  // different songs
+      Runs:         integer;  // all performances
+      Best:         integer;  // highest score
   end;
 
   TStatResultMostSungSong = class(TStatResult)
@@ -87,6 +90,17 @@ type
     public
       ArtistName:   UTF8String;
       TimesSungTot: word;
+  end;
+
+  { High scores and average of a song for the song selection }
+  TSongStats = record
+    Top: array of record
+      Name:  UTF8String;
+      Score: integer;
+    end;
+    Singers: integer;  // different singers
+    Runs:    integer;  // all results
+    Average: integer;  // average of all results
   end;
 
   PUserInfo = ^TUserInfo;
@@ -149,6 +163,7 @@ type
       function ReadMedia_Score(Artist, Title: UTF8String; WebID, Level: integer): integer;
       function ReadUser_Score(Artist, Title: UTF8String; WebID, Level: integer): string;
 
+      function ReadSongStats(Song: TSong; Level: integer; Count: integer = 5): TSongStats;
       function ReadMax_ScoreLocal(Song: TSong; Level: integer): integer;
       function ReadMedia_ScoreLocal(Song: TSong; Level: integer): integer;
       function ReadUser_ScoreLocal(Song: TSong; Level: integer): string;
@@ -1359,6 +1374,53 @@ begin
 end;
 
 (**
+ * Best singers (each only once), average and number of singers.
+ * Read only. Solo and duet results count together because older statistics do not
+ * distinguish between them.
+ *)
+function TDataBaseSystem.ReadSongStats(Song: TSong; Level: integer; Count: integer): TSongStats;
+var
+  Table: TSQLiteUniTable;
+  Sum:   int64;
+begin
+  SetLength(Result.Top, 0);
+  Result.Singers := 0;
+  Result.Runs := 0;
+  Result.Average := 0;
+  if (not Assigned(ScoreDB)) or (Song = nil) then
+    Exit;
+  Sum := 0;
+  Table := nil;
+  try
+    Table := ScoreDB.GetUniTable(
+      'SELECT [Player], MAX([Score]) AS [Best], COUNT(*) AS [Runs], SUM([Score]) AS [Total] ' +
+      'FROM [' + cUS_Scores + '] WHERE [Difficulty] = ? AND [SongID] IN (' +
+      'SELECT [ID] FROM [' + cUS_Songs + '] WHERE [Artist] = ? AND [Title] = ?) ' +
+      'GROUP BY [Player] ORDER BY [Best] DESC, [Player] ASC',
+      [Level, Song.Artist, Song.Title]);
+    while not Table.EOF do
+    begin
+      if Length(Result.Top) < Count then
+      begin
+        SetLength(Result.Top, Length(Result.Top) + 1);
+        Result.Top[High(Result.Top)].Name := Table.FieldByName['Player'];
+        Result.Top[High(Result.Top)].Score := Table.FieldAsInteger(Table.FieldIndex['Best']);
+      end;
+      Inc(Result.Singers);
+      Inc(Result.Runs, Table.FieldAsInteger(Table.FieldIndex['Runs']));
+      Inc(Sum, Table.FieldAsInteger(Table.FieldIndex['Total']));
+      Table.Next;
+    end;
+  except
+    on E: Exception do
+      Log.LogError(E.Message, 'TDataBaseSystem.ReadSongStats');
+  end;
+  Table.Free;
+  if Result.Runs > 0 then
+    Result.Average := Round(Sum / Result.Runs);
+end;
+
+(**
  * Delete Score (Maybe song not exist anymore (or update))
  *)
 function TDataBaseSystem.Delete_Score(Song: TSong; WebID: integer): integer;
@@ -1431,7 +1493,7 @@ begin
                'INNER JOIN [' + cUS_Songs + '] ON ([SongID] = [ID]) ORDER BY [Score]';
     end;
     stBestSingers: begin
-      Query := 'SELECT [Player], ROUND(AVG([Score])) FROM [' + cUS_Scores + '] ' +
+      Query := 'SELECT [Player], ROUND(AVG([Score])), COUNT(DISTINCT [SongID]), COUNT(*), MAX([Score]) FROM [' + cUS_Scores + '] ' +
                'GROUP BY [Player] ORDER BY AVG([Score])';
     end;
     stMostSungSong: begin
@@ -1486,6 +1548,9 @@ begin
         begin
           Player := TableData.Fields[0];
           AverageScore := TableData.FieldAsInteger(1);
+          Songs := TableData.FieldAsInteger(2);
+          Runs := TableData.FieldAsInteger(3);
+          Best := TableData.FieldAsInteger(4);
         end;
       end;
       stMostSungSong: begin

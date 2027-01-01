@@ -310,6 +310,32 @@ type
 
       procedure SongScore;
 
+    private // high scores of the modern interface, see UScreenSong_Modern.inc
+      Stats:       TSongStats;
+      StatsShown:  boolean;
+      StatsSong:   integer;
+      StatsTick:   cardinal;
+      LevelStats:  array[0..2] of TSongStats; // results per difficulty
+      LevelHits:   array of record            // clickable areas
+        X_, Y_, W, H: single;
+        Level:        integer;
+      end;
+      MouseX, MouseY: integer;
+      StaticPanel: integer;  // large area below the covers, -1 = none
+      procedure LoadStats;
+      function LevelSwitchable: boolean;
+      procedure SetLevel(Level: integer);
+      function LevelAt(X, Y: integer): integer;
+      function LevelButton(X, Y, W, H: single; Level: integer; const Caption, Info: UTF8String; Key: boolean; A: single): boolean;
+      procedure DrawLevel(X, Y: single);
+      procedure DrawOtherLevels(X, Y, W: single; A: single);
+      procedure DrawAverage(X, Y, W, H, A: single);
+      procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
+      procedure DrawStatsTall(X, Y, W, H: single);
+      procedure DrawStats;
+
+    public
+
       //Extensions
       procedure DrawExtensions;
 
@@ -351,6 +377,9 @@ uses
   UGraphic,
   UHelp,
   ULog,
+  UMaterial,
+  UStage,
+  UPaint,
   UMain,
   UMenuButton,
   UMenuStatic,
@@ -369,6 +398,8 @@ const
   PREVIEW_DEBOUNCE_MS = 150;
   // Only open video shortly before it will be played
   VIDEO_PREVIEW_DELAY_MS = 1000;
+
+{$I UScreenSong_Modern.inc}
 
 // ***** Public methods ****** //
 function TScreenSong.EnsureMedleyData(SongIndex: integer; MinSource: TMedleySource): boolean;
@@ -1118,6 +1149,12 @@ begin
           Exit;
         end;
 
+      SDLK_L: // switch the difficulty
+        begin
+          if LevelSwitchable then
+            SetLevel((Player[0].Level + 1) mod Length(LevelStats));
+        end;
+
       SDLK_P: //Show Playlist Menu
         begin
           if (Songs.SongList.Count > 0) and (FreeListMode) then
@@ -1670,6 +1707,13 @@ begin
   end
   else // no extension visible
   begin
+    MouseX := X;
+    MouseY := Y;
+    if BtnDown and (MouseButton = SDL_BUTTON_LEFT) and (LevelAt(X, Y) >= 0) then
+    begin
+      SetLevel(LevelAt(X, Y));
+      Exit(true);
+    end;
 
     case TSongMenuMode(Ini.SongMenu) of
       smChessboard: Result := ParseMouseChessboard(MouseButton, BtnDown, X, Y);
@@ -1963,6 +2007,13 @@ begin
   inherited Create;
 
   LoadFromTheme(Theme.Song);
+
+  StaticPanel := -1;
+  StatsSong := -1;
+  if MaterialsActive then
+    for I := 0 to High(Statics) do
+      if Statics[I].Texture.W > 700 then
+        StaticPanel := I;
 
   TextArtist := AddText(Theme.Song.TextArtist);
   TextTitle  := AddText(Theme.Song.TextTitle);
@@ -2654,6 +2705,12 @@ begin
 
         Button[B].H := Abs(Theme.Song.Cover.H * AutoWidthCorrection * cos(Angle*0.8));
         Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
+        if MaterialsActive then
+        begin
+          // because of the perspective, tilted covers reach lower than the center one
+          Button[B].H := Button[B].H * (1 - 0.09 * Min(1, Abs(Pos)));
+          Button[B].W := Button[B].W * (1 - 0.09 * Min(1, Abs(Pos)));
+        end;
 
         //Button[B].Reflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
         Button[B].DeSelectReflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
@@ -3454,11 +3511,20 @@ begin
   //This should cause no Problems because all Buttons on this screen
   //Has Z Position.
   //Draw BG
+  if MaterialsActive then
+  begin
+    // the stage light takes the colors of the selected cover
+    if (Interaction >= 0) and (Interaction <= High(Button)) and not Button[Interaction].Texture.IsEmpty then
+      Stage.TakeColors(Button[Interaction].Texture);
+    Statics[StaticActual].Texture.Mat := MAT_COVER;
+  end;
   DrawBG;
 
   // StaticsList
   for I := 0 to High(StaticsList) do
   begin
+    if MaterialsActive and (StaticsList[I].Texture.Mat.Kind = mkPlain) then
+      StaticsList[I].Texture.Mat := MAT_THUMB;
     StaticsList[I].Draw;
   end;
 
@@ -3538,6 +3604,15 @@ begin
         // todo: there's probably a better way to set the selected one
         //  but it's better than every not-yet-selected button being rendered as selected
         Button[I].SetSelect(I = Interaction);
+        if MaterialsActive then
+        begin
+          Button[I].Texture.Mat := MAT_COVER;
+          if (TSongMenuMode(Ini.SongMenu) = smRoulette) and (I <> Interaction) then
+            // the covers at the sides are rotated into the third dimension
+            Button[I].Texture.TiltX := -EnsureRange((Button[I].Texture.X + Button[I].Texture.W / 2 - 400) / 230, -1, 1) * 0.62
+          else
+            Button[I].Texture.TiltX := 0;
+        end;
         Button[I].Draw;
     end;
   end;
@@ -3587,6 +3662,13 @@ begin
   if (CatSongs.Song[Interaction].isDuet) then
     ColorDuetNameSingers();
 
+  // without statistics, for example for a folder, a flat bar is enough
+  if (StaticPanel >= 0) and (TSongMenuMode(Ini.SongMenu) = smRoulette) then
+    if StatsShown or MakeMedley or (Mode <> smNormal) then
+      Statics[StaticPanel].Texture.H := 218
+    else
+      Statics[StaticPanel].Texture.H := 72;
+
   // Statics
   for I := 0 to High(Statics) do
     Statics[I].Draw;
@@ -3594,6 +3676,9 @@ begin
   // and texts
   for I := 0 to High(Text) do
     Text[I].Draw;
+
+  if MaterialsActive then
+    DrawStats;
 
   Equalizer.Draw;
 
@@ -4753,6 +4838,11 @@ procedure TScreenSong.SongScore;
     setVisible(elements, true);
   end;
 begin
+  if MaterialsActive then
+  begin
+    LoadStats;
+    Exit;
+  end;
 
   if (CatSongs.Song[Interaction].isDuet) or (RapToFreestyle) or ((Mode <> smNormal) or (Ini.ShowScores = 0) or (CatSongs.Song[Interaction].Edition = '') or ((Ini.ShowScores = 1) and ((Text[TextMaxScore2].Text = '0') and (Text[TextMaxScoreLocal].Text = '0')))) then
   begin

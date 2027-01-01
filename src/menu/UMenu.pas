@@ -121,6 +121,7 @@ type
       // interaction
       procedure AddInteraction(Typ, Num: integer);
       procedure SetInteraction(Num: integer); virtual;
+      function Steer(PressedKey: cardinal): boolean;
       property Interaction: integer read SelInteraction write SetInteraction;
 
       // procedure load bg, texts, statics and button collections from themebasic
@@ -273,7 +274,9 @@ uses
   UMenuBackgroundColor,
   UMenuBackgroundTexture,
   UMenuBackgroundVideo,
-  UMenuBackgroundFade;
+  UMenuBackgroundStage,
+  UMenuBackgroundFade,
+  UMaterial;
 
 destructor TMenu.Destroy;
 var
@@ -440,6 +443,15 @@ procedure TMenu.AddBackground(ThemedSettings: TThemeBackground);
 
 begin
   FreeAndNil(Background);
+
+  // if the skin has no picture, the program draws the stage
+  if MaterialsActive and (Length(ThemedSettings.Tex) > 0) and
+     (ThemedSettings.BGType in [bgtAuto, bgtTexture, bgtFade]) and
+     (not Skin.GetTextureFileName(ThemedSettings.Tex).IsFile) then
+  begin
+    Background := TMenuBackgroundStage.Create(ThemedSettings);
+    Exit;
+  end;
 
   case ThemedSettings.BGType of
     bgtAuto: begin //Automaticly choose one out of BGT_Texture, BGT_Video or BGT_Color
@@ -991,6 +1003,12 @@ begin
     ThemeButton.Reflection, ThemeButton.Reflectionspacing, ThemeButton.DeSelectReflectionspacing);
 
   Button[Result].Z := ThemeButton.Z;
+  if (ThemeButton.Icon <> '') then
+  begin
+    Button[Result].Icon := Renderer.GetTexture(Skin.GetTextureFileName(ThemeButton.Icon), TEXTURE_TYPE_TRANSPARENT);
+    Button[Result].IconY := ThemeButton.IconY;
+    Button[Result].IconH := ThemeButton.IconH;
+  end;
 
   //Button Visibility
   Button[Result].Visible := ThemeButton.Visible;
@@ -1123,6 +1141,8 @@ end;
 function TMenu.DrawBG: boolean;
 begin
   Background.Draw;
+  if MaterialsActive then
+    Renderer.CaptureBackdrop;
   Result := true;
 end;
 
@@ -1286,6 +1306,124 @@ begin
   else
     Interaction := Int;        // select row above
 
+end;
+
+{ Arrow keys by position on the screen: selects the next element in the pressed
+  direction, at the edge it continues on the other side. A collapsed group (main menu:
+  tools) counts as one element.
+  Returns false if the key should be handled as before. }
+function TMenu.Steer(PressedKey: cardinal): boolean;
+var
+  I, Best, Far_, Group: integer;
+  Cur, R: TMouseOverRect;
+  Gap, Off, Score, BestScore, FarScore, Along, Limit: single;
+  Vertical: boolean;
+  Sign: integer;
+
+  function AreaOf(N: integer; out A: TMouseOverRect): boolean;
+  begin
+    Result := true;
+    case Interactions[N].Typ of
+      iButton:
+        begin
+          A := Button[Interactions[N].Num].GetMouseOverArea;
+          Result := IsSelectable(N);
+        end;
+      iBCollectionChild:
+        begin
+          Group := Button[Interactions[N].Num].Parent;
+          if (Interactions[SelInteraction].Typ = iBCollectionChild) and
+             (Button[Interactions[SelInteraction].Num].Parent = Group) then
+            A := Button[Interactions[N].Num].GetMouseOverArea
+          else
+          begin
+            A := ButtonCollection[Group - 1].GetMouseOverArea;
+            // coming from the right the last, otherwise the first element of the group
+            if PressedKey = SDLK_LEFT then
+              Result := (N = High(Interactions)) or (Interactions[N + 1].Typ <> iBCollectionChild) or
+                        (Button[Interactions[N + 1].Num].Parent <> Group)
+            else
+              Result := ButtonCollection[Group - 1].FirstChild - 1 = N;
+          end;
+        end;
+      iSelectS:
+        begin
+          A := SelectsS[Interactions[N].Num].GetMouseOverArea;
+          Result := IsSelectable(N);
+        end;
+    else
+      Result := false;
+    end;
+  end;
+
+begin
+  Result := false;
+  if (SelInteraction < 0) or (SelInteraction > High(Interactions)) then
+    Exit;
+  Vertical := (PressedKey = SDLK_UP) or (PressedKey = SDLK_DOWN);
+  if not Vertical and (PressedKey <> SDLK_LEFT) and (PressedKey <> SDLK_RIGHT) then
+    Exit;
+  // select slides change their value with left and right
+  if not Vertical and (Interactions[SelInteraction].Typ = iSelectS) then
+    Exit;
+  AreaOf(SelInteraction, Cur);
+  Sign := 1;
+  if (PressedKey = SDLK_UP) or (PressedKey = SDLK_LEFT) then
+    Sign := -1;
+
+  Best := -1;
+  Far_ := -1;
+  BestScore := 1e9;
+  FarScore := 0;
+  for I := 0 to High(Interactions) do
+  begin
+    if (I = SelInteraction) or not AreaOf(I, R) then
+      Continue;
+    if Vertical then
+    begin
+      Along := Sign * ((R.Y + R.H / 2) - (Cur.Y + Cur.H / 2));
+      Limit := Min(R.H, Cur.H) / 2;
+      Gap := Max(0, Max(R.X - (Cur.X + Cur.W), Cur.X - (R.X + R.W)));
+      Off := Abs((R.X + R.W / 2) - (Cur.X + Cur.W / 2));
+      // if it is below the left edge, it should not lose against wide tiles
+      Off := Min(Off, Abs(R.X - Cur.X));
+    end
+    else
+    begin
+      Along := Sign * ((R.X + R.W / 2) - (Cur.X + Cur.W / 2));
+      Limit := Min(R.W, Cur.W) / 2;
+      Gap := Max(0, Max(R.Y - (Cur.Y + Cur.H), Cur.Y - (R.Y + R.H)));
+      Off := Abs((R.Y + R.H / 2) - (Cur.Y + Cur.H / 2));
+      if Gap > 0 then
+        Continue; // left and right stay in the row
+    end;
+    if Along > Limit then
+    begin
+      Score := Along + 2 * Gap + 0.3 * Off;
+      if Score < BestScore then
+      begin
+        BestScore := Score;
+        Best := I;
+      end;
+    end
+    else if Along < -Limit then
+    begin
+      Score := -Along - 2 * Gap - 0.3 * Off;
+      if Score > FarScore then
+      begin
+        FarScore := Score;
+        Far_ := I;
+      end;
+    end;
+  end;
+  if Best < 0 then
+    Best := Far_;
+  Result := true;
+  if Best < 0 then
+    Exit;
+  Interaction := Best;
+  if Scrollable and InteractionIsScrollable then
+    UpdateScrollPosition;
 end;
 
 procedure TMenu.InteractNext;

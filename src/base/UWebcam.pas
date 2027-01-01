@@ -67,10 +67,14 @@ type
     public
       Capture: PCvCapture;
       TextureCam: TTexture;
+      KeepPixels: boolean;        // also keep the last picture for a photo
+      Pixels: array of byte;      // RGB
+      PixelsW, PixelsH, PixelsStride: integer;
 
       constructor Create;
       destructor Destroy; override;
       procedure Start;
+      function StartPhoto: boolean;
       procedure Release;
       procedure Restart;
       procedure GetWebcamFrame();
@@ -82,9 +86,13 @@ type
     public
       Capture: Pointer;
       TextureCam: TTexture;
+      KeepPixels: boolean;
+      Pixels: array of byte;
+      PixelsW, PixelsH, PixelsStride: integer;
 
       constructor Create;
       procedure Start;
+      function StartPhoto: boolean;
       procedure Release;
       procedure Restart;
       procedure GetWebcamFrame();
@@ -181,6 +189,33 @@ begin
 
 end;
 
+{ Starts the camera selected in the options, otherwise the first one }
+function TWebcam.StartPhoto: boolean;
+var
+  OldID, OldSize: integer;
+begin
+  Release;
+  OldID := Ini.WebCamID;
+  OldSize := Ini.WebcamResolution;
+  if Ini.WebCamID = 0 then
+    Ini.WebCamID := 1;
+  Ini.WebcamResolution := High(IWebcamResolution);
+  Capture := nil;
+  SetLength(Pixels, 0);
+  try
+    if @cvCreateCameraCapture <> nil then
+      Start;
+  except
+    Capture := nil;
+  end;
+  Ini.WebCamID := OldID;
+  Ini.WebcamResolution := OldSize;
+  Result := IsEnabled and (Capture <> nil);
+  if not Result then
+    IsEnabled := false;
+  KeepPixels := Result;
+end;
+
 procedure TWebcam.Release;
 begin
   if (IsEnabled = true) and (Capture <> nil) then
@@ -272,6 +307,15 @@ begin
     WebcamFrame := FrameEffect(Ini.WebCamEffect, WebcamFrame);
 
     TextureCam := Renderer.CreateTexture(WebcamFrame.imageData, nil, WebcamFrame.Width, WebcamFrame.Height, TEXTURE_TYPE_PLAIN, false);
+
+    if KeepPixels then
+    begin
+      PixelsW := WebcamFrame.Width;
+      PixelsH := WebcamFrame.Height;
+      PixelsStride := WebcamFrame.width * 3;
+      SetLength(Pixels, PixelsStride * PixelsH);
+      Move(WebcamFrame.imageData^, Pixels[0], Length(Pixels));
+    end;
 
     cvReleaseImage(@WebcamFrame);
   end;
@@ -468,6 +512,11 @@ end;
 procedure TWebcam.Start;
 begin
   Capture := nil;
+end;
+
+function TWebcam.StartPhoto: boolean;
+begin
+  Result := false;
 end;
 
 procedure TWebcam.Release;

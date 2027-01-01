@@ -50,6 +50,9 @@ uses
   USingScores,
   USongs,
   UThemes,
+  UMaterial,
+  UPaint,
+  UStage,
   UTime,
   USkins;
 
@@ -233,6 +236,23 @@ uses
   UScreenSingController,
   UWebcam,
   UWebSDK;
+
+{ Cover, title and artist above the note lanes if nothing else is there }
+procedure DrawSongTitle;
+var
+  Tex: TTexture;
+begin
+  if (ScreenSong.Mode = smMedley) or (CurrentSong = nil) or (PlayersPlay in [3, 6]) or
+     (CurrentSong.isDuet and (PlayersPlay > 1)) or ((PlayersPlay = 4) and (Screens = 1)) then
+    Exit;
+  PaintBegin;
+  Tex := Stage.SongCover;
+  if (Tex <> nil) and not Tex.IsEmpty then
+    Picture(Tex, 18, 14, Square(62), 62, INK_WHITE, 9);
+  Write(76, 20, 28, 0, CurrentSong.Title, INK_WHITE, 1, true, 560);
+  Write(76, 50, 19, 0, CurrentSong.Artist, INK_SAND, 1, false, 560);
+  PaintEnd;
+end;
 
 const
   MAX_MESSAGE = 3;
@@ -711,6 +731,15 @@ begin
   if (not ScreenSing.fShowVisualization) or (ScreenSing.fShowBackground) then
     SingDrawBackground;
 
+  if MaterialsActive then
+  begin
+    Stage.TakeColors(Stage.SongCover);
+    // without picture and video the whole background belongs to the stage
+    if ((ScreenSing.Tex_Background = nil) or ScreenSing.Tex_Background.IsEmpty) and (not Assigned(ScreenSing.fCurrentVideo)) and (not ScreenSing.fShowWebCam) and
+       (not ScreenSing.fShowVisualization) then
+      Stage.Draw(0);
+  end;
+
   if (ScreenSing.fShowWebCam) then
     SingDrawWebCamFrame;
 
@@ -884,6 +913,34 @@ begin
 
     ScreenSing.fCurrentVideo.SetScreen(ScreenAct);
     ScreenSing.fCurrentVideo.Draw;
+  end;
+
+  if MaterialsActive then
+  begin
+    if ((ScreenSing.Tex_Background <> nil) and not ScreenSing.Tex_Background.IsEmpty) or Assigned(ScreenSing.fCurrentVideo) or ScreenSing.fShowWebCam or
+       ScreenSing.fShowVisualization then
+    begin
+      Renderer.DepthTest := false;
+      Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0, 0, 0.16);
+      Renderer.DepthTest := true;
+      Stage.DrawLight;
+    end;
+    Renderer.CaptureBackdrop;
+    SingDrawLanes;
+    DrawSongTitle;
+  end;
+
+  if MaterialsActive then
+  begin
+    // show the lyrics area just before the singing starts, hide it in long breaks
+    ScreenSing.Lyrics.Fade := LyricsFade(0);
+    ScreenSing.LyricsDuetP1.Fade := ScreenSing.Lyrics.Fade;
+    ScreenSing.LyricsDuetP2.Fade := LyricsFade(1);
+    if CurrentSong.isDuet and (PlayersPlay <> 1) then
+      ScreenSing.Statics[StaticLyricsBar].Texture.Alpha := Theme.Sing.StaticLyricsBar.Alpha * ScreenSing.LyricsDuetP2.Fade
+    else
+      ScreenSing.Statics[StaticLyricsBar].Texture.Alpha := Theme.Sing.StaticLyricsBar.Alpha * ScreenSing.Lyrics.Fade;
+    ScreenSing.Statics[StaticLyricsBarDuet].Texture.Alpha := Theme.Sing.StaticLyricsBarDuet.Alpha * ScreenSing.LyricsDuetP1.Fade;
   end;
 
   // draw static menu (FG)
@@ -1237,6 +1294,8 @@ begin
       br := (CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].StartBeat +
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].Duration -
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[0].StartBeat) / SongDuration*w;  //br = last note of sentence position + its duration - first note of sentence position
+      if pos >= w then Continue; // notes after the end of the music
+      br := Min(br, w - pos);
       QuadList[I].X := x+pos;
       QuadList[I].Y := y;
       QuadList[I].Z := 0;
@@ -1263,6 +1322,7 @@ begin
   QuadList[I].ColG := Theme.Sing.StaticTimeProgress.ColG;
   QuadList[I].ColB := Theme.Sing.StaticTimeProgress.ColB;
   QuadList[I].Alpha := 1;
+  SetLength(QuadList, I + 1);
   Renderer.DrawQuads(QuadList);
 end;
 

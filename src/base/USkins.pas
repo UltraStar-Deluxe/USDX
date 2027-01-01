@@ -87,6 +87,7 @@ uses
   ULog,
   UMain,
   UPathUtils,
+  UMaterial,
   UFileSystem;
 
 constructor TSkin.Create;
@@ -158,6 +159,7 @@ var
   SL:      TStringList;
   T:       integer;
   S:       integer;
+  R, G, B: integer;
 begin
   S        := GetSkinNumber(Name, Theme);
   SkinPath := Skin[S].Path;
@@ -174,6 +176,18 @@ begin
     SkinTexture[T].FileName := Path(SkinIni.ReadString('Textures', SL.Strings[T], ''));
   end;
 
+  // light colors of the stage
+  for T := 0 to 3 do
+    for S := 0 to 2 do
+      LightColors[T, S] := HOUSE_LIGHT[T, S];
+  for T := 0 to 3 do
+    if SScanf(SkinIni.ReadString('Light', 'Color' + IntToStr(T + 1), ''), '%d %d %d', [@R, @G, @B]) = 3 then
+    begin
+      LightColors[T, 0] := EnsureRange(R, 0, 255) / 255;
+      LightColors[T, 1] := EnsureRange(G, 0, 255) / 255;
+      LightColors[T, 2] := EnsureRange(B, 0, 255) / 255;
+    end;
+
   SL.Free;
   SkinIni.Free;
 end;
@@ -181,6 +195,8 @@ end;
 function TSkin.GetTextureFileName(TextureName: string): IPath;
 var
   T: integer;
+  Mat: TMaterial;
+  Own: IPath;
 begin
   Result := PATH_NONE;
   
@@ -190,6 +206,21 @@ begin
        (SkinTexture[T].FileName.IsSet) then
     begin
       Result := SkinPath.Append(SkinTexture[T].FileName);
+    end;
+  end;
+
+  // no picture in the skin: draw it or use the bundled graphic
+  if MaterialsActive and Result.IsUnset and (TextureName <> '') then
+  begin
+    if FindMaterial(TextureName, Mat) then
+      Result := MaterialPath(TextureName)
+    else
+    begin
+      if Copy(TextureName, 1, 10) = 'NoAvatar_P' then
+        TextureName := 'NoAvatar_P'; // one picture for all, it is tinted later
+      Own := ResourcesPath.Append('ui').Append(TextureName + '.png');
+      if Own.IsFile then
+        Result := Own;
     end;
   end;
 

@@ -103,6 +103,7 @@ uses
   ULuaParty,
   ULuaScreenSing,
   UTime,
+  UPath,
   UWebcam;
   //UVideoAcinerella;
 
@@ -133,6 +134,7 @@ begin
 
   ScreenName.LoadPlayersFromIni;
   ScreenSing := TScreenSingController.Create;
+  ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
   Display.CurrentScreen^.FadeTo(@ScreenSing);
 end;
 
@@ -533,6 +535,16 @@ begin
           end;
         end;
       end;
+      SDL_DROPFILE: // picture dropped on the window: photo for the current player
+      begin
+        if (Event.drop._file <> nil) then
+        begin
+          if (Display.CurrentScreen = @ScreenName) and (Display.NextScreen = nil) then
+            ScreenName.TakeFile(Path(UTF8String(Event.drop._file)));
+          SDL_free(Event.drop._file);
+        end;
+      end;
+
       SDL_WINDOWEVENT://SDL_WINDOWEVENT_RESIZED:
       begin
         case Event.window.event of

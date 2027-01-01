@@ -39,6 +39,7 @@ uses
   UIni,
   UMenu,
   UMusic,
+  UStatPaint,
   UThemes,
   sdl2,
   SysUtils;
@@ -51,12 +52,21 @@ type
       Count: byte;
       Reversed: boolean;
 
+    private // modern interface
+      Entries:  TStatEntries;
+      ShowTick: cardinal;
+      TopValue: integer;
+      procedure ReadTopValue;
+      function DrawModern: boolean;
+
+    public
       TotEntrys: cardinal;
       TotPages:  cardinal;
 
       constructor Create; override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
       procedure OnShow; override;
+      function Draw: boolean; override;
 
       procedure SetTitle;
       Procedure SetPage(NewPage: cardinal);
@@ -70,6 +80,10 @@ implementation
 uses
   UGraphic,
   UHelp,
+  UMaterial,
+  UPaint,
+  URenderer,
+  UStage,
   ULanguage,
   ULog,
   UUnicodeUtils,
@@ -200,6 +214,8 @@ begin
   //Show correct Title
   SetTitle;
 
+  ReadTopValue;
+
   //Show First Page
   Reversed := false;
   SetPage(0);
@@ -225,6 +241,12 @@ begin
   if ((StatList <> nil) and (StatList.Count > 0)) then
   begin
     Page := NewPage;
+
+    if Reversed then
+      Entries := StatEntries(StatList, TotEntrys - Page * Count, -1, TopValue)
+    else
+      Entries := StatEntries(StatList, Page * Count + 1, 1, TopValue);
+    ShowTick := SDL_GetTicks;
 
     // reset texts
     for I := 0 to Count-1 do
@@ -254,7 +276,7 @@ begin
             begin
               //Set Texts
               if (AverageScore > 0) then
-                Text[I].Text := Format(FormatStr, [Player, AverageScore]);
+                Text[I].Text := Format(FormatStr, [Player, AverageScore, Songs, Runs, Best]);
             end;
           end;
 
@@ -300,6 +322,80 @@ begin
   end;
 
   Database.FreeStats(StatList);
+end;
+
+{ Highest value of the list, the bars are relative to it }
+procedure TScreenStatDetail.ReadTopValue;
+var
+  List: TList;
+begin
+  TopValue := 1;
+  if not (Typ in [stMostSungSong, stMostPopBand]) then
+    Exit;
+  List := Database.GetStats(Typ, 1, 0, false);
+  if (List <> nil) and (List.Count > 0) then
+    if Typ = stMostSungSong then
+      TopValue := TStatResultMostSungSong(List[0]).TimesSung
+    else
+      TopValue := TStatResultMostPopBand(List[0]).TimesSungTot;
+  Database.FreeStats(List);
+end;
+
+{ First page: three tiles and the places from 4 on below, otherwise only rows }
+function TScreenStatDetail.DrawModern: boolean;
+var
+  I, Cards: integer;
+  Y, RowH, A, T: single;
+  S: UTF8String;
+begin
+  Result := DrawBG;
+  StatFrame;
+  T := (SDL_GetTicks - ShowTick) / 1000;
+  PaintBegin;
+  S := '';
+  if TotEntrys > 0 then
+    S := Format(Language.Translate('STAT_PAGE_SHORT'), [Page + 1, TotPages, TotEntrys]);
+  StatHeader(Text[Count].Text, S, 1);
+
+  Cards := 0;
+  Y := 82;
+  RowH := 41;
+  if (Page = 0) and not Reversed then
+  begin
+    Cards := Min(3, Length(Entries));
+    for I := 0 to Cards - 1 do
+    begin
+      A := Ease((T - I * 0.12) / 0.4);
+      StatCard(Entries[I], 24 + I * 254, Y + (1 - A) * 20, 244, 126, A);
+    end;
+    Y := 218;
+    RowH := 39;
+  end;
+  for I := Cards to High(Entries) do
+  begin
+    A := Ease((T - 0.15 - (I - Cards) * 0.05) / 0.35);
+    if A > 0.01 then
+      StatRow(Entries[I], 24 + (1 - A) * 40, Y + (I - Cards) * RowH, 752, RowH - 5, A);
+  end;
+  if Length(Entries) = 0 then
+    Write(400, 280, 30, 1, Language.Translate('SONG_STAT_NONE'), INK_SOFT, 1, false, 600);
+  PaintEnd;
+
+  for I := 0 to High(Button) do
+    Button[I].Draw;
+  for I := 0 to High(Statics) do
+    if Statics[I].Texture.Y > 545 then
+      Statics[I].Draw;
+  for I := Count + 2 to High(Text) do
+    if Text[I].Y > 545 then
+      Text[I].Draw;
+end;
+
+function TScreenStatDetail.Draw: boolean;
+begin
+  if MaterialsActive then
+    Exit(DrawModern);
+  Result := inherited Draw;
 end;
 
 end.

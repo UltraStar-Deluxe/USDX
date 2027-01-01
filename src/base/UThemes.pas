@@ -186,6 +186,8 @@ type
     DInt:   real;
     Tex:    string;
     Typ:    TTextureType;
+    Icon:   string;   // symbol above the text, IconY from the top edge, IconH is its height
+    IconY, IconH: integer;
 
     Visible: boolean;
 
@@ -1274,6 +1276,7 @@ uses
   ULanguage,
   USkins,
   UPathUtils,
+  UMaterial,
   UFileSystem,
   UText,
   math,
@@ -1489,6 +1492,8 @@ begin
       Skin.SkinPath := 'Skins\' + Skin.SkinName + '\';
       Skin.SkinReg := false; }
       Skin.Color := sColor;
+      MaterialsActive := SameText(ThemeIni.ReadString('Theme', 'Renderer', ''), 'Material');
+      UpdateFontAspect;
 
       Skin.LoadSkin(ISkin[Ini.SkinNo], Themes[ThemeNum].Name);
 
@@ -2640,6 +2645,10 @@ begin
   ThemeButton.DColG := ReadFloat(SectionList, 'DColG', 1);
   ThemeButton.DColB := ReadFloat(SectionList, 'DColB', 1);
   ThemeButton.DInt :=  ReadFloat(SectionList, 'DInt', 1);
+
+  ThemeButton.Icon := ReadString(SectionList, 'Icon', '');
+  ThemeButton.IconY := ReadInteger(SectionList, 'IconY', 10);
+  ThemeButton.IconH := ReadInteger(SectionList, 'IconH', 60);
 
   ThemeButton.Color := ReadString(SectionList, 'Color', '');
   ThemeButton.DColor := ReadString(SectionList, 'DColor', '');
