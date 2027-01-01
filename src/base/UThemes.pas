@@ -1254,7 +1254,6 @@ function GetJukeboxLyricOtherOutlineColor(Line: integer): TRGB;
 function GetLyricColor(Color: integer): TRGB;
 function GetLyricGrayColor(Color: integer): TRGB;
 function GetLyricOutlineColor(Color: integer): TRGB;
-function GetLyricBarColor(Color: integer): TRGB;
 
 function GetPlayerColor(Color: integer): TRGB;
 function GetPlayerLightColor(Color: integer): TRGB;
@@ -3562,11 +3561,6 @@ begin
           Result.B := 1;
         end;
   end;
-end;
-
-function GetLyricBarColor(Color: integer): TRGB;
-begin
-  Result := GetPlayerColor(Color);
 end;
 
 procedure TTheme.ThemePartyLoad;
