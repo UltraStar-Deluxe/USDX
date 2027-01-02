@@ -469,6 +469,7 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UMaterial,
   UMenuInteract,
   UNote,
   USkins,
@@ -4821,6 +4822,14 @@ begin
     QuadList[I].ColG := 0;
     QuadList[I].ColB := 0;
     QuadList[I].Alpha := 0.5;
+    if MaterialsActive then
+    begin
+      // what was played is lighter, the bar itself is dark
+      QuadList[I].ColR := 1;
+      QuadList[I].ColG := 1;
+      QuadList[I].ColB := 1;
+      QuadList[I].Alpha := 0.45;
+    end;
     CurrentPos := 0;
     Width := (CurrentBeat - SongStart) / SongDuration * W;
     if (Width > W) then
@@ -4855,8 +4864,19 @@ var
 
   //PlayerNumber:  Integer;
   OrgFont:  TFont;
+  Modern:   boolean;
+
+  // dark on the notes, white beside them on the glass of the modern themes
+  procedure TextInk(OnNote: boolean);
+  begin
+    if Modern and not OnNote then
+      SetFontColor(1, 1, 1, 1)
+    else
+      SetFontColor(0, 0, 0, 1);
+  end;
 
 begin
+  Modern := MaterialsActive;
   if ((1 shl Track) <> 0) then
   begin
     Space := H / (NumLines - 1);
@@ -4873,7 +4893,7 @@ begin
       SetFontStyle(ftBold);
       SetFontItalic(False);
       SetFontSize(14);
-      SetFontColor(0, 0, 0, 1);
+      TextInk(true);
 
       for Count := 0 to HighNote do
       begin
@@ -4888,8 +4908,19 @@ begin
           // middle part
           Rec.Left := (StartBeat - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * TempR + X + 0.5 + NotesW[0];
           Rec.Right := (StartBeat + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * TempR + X - NotesW[0] - 0.5;
-          SetFontPos(Rec.Left, Rec.Top);
+          // text that is longer than its note stands above it, there it is readable on the glass
+          if Modern and ((NoteType = ntFreestyle) or (TextWidth(Text) > Rec.Right - Rec.Left + NotesW[0])) then
+          begin
+            TextInk(false);
+            if (NoteType = ntFreestyle) and (TextWidth(Text) <= Rec.Right - Rec.Left + NotesW[0]) then
+              SetFontPos(Rec.Left, Rec.Top)
+            else
+              SetFontPos(Rec.Left - NotesW[0], Rec.Top - Space);
+          end
+          else
+            SetFontPos(Rec.Left, Rec.Top);
           PrintText(Text);
+          TextInk(false);
           // add info if current note is medley start
           if (CurrentSong.Medley.Source <> msNone) and (MedleyNotes.isStart) and (CurrentSong.Tracks[Track].CurrentLine = MedleyNotes.start.line) and (Count = MedleyNotes.start.note) then
           begin
@@ -4898,7 +4929,7 @@ begin
             SetFontPos(Rec.Left - 0.5 - NotesW[0], Rec.Top + Space);
             SetFontColor(0.15, 0.75, 0.15, 1);
             PrintText(Str);
-            SetFontColor(0, 0, 0, 1);
+            TextInk(false);
           end;
           // add info if current note is medley end
           if (CurrentSong.Medley.Source <> msNone) and (MedleyNotes.isEnd) and (CurrentSong.Tracks[Track].CurrentLine = MedleyNotes.end_.line) and (Count = MedleyNotes.end_.note) then
@@ -4908,7 +4939,7 @@ begin
             SetFontPos(Rec.Right + 0.5 + NotesW[0] - TextWidth(Str), Rec.Top + Space);
             SetFontColor(0.15, 0.75, 0.15, 1);
             PrintText(Str);
-            SetfontColor(0, 0, 0, 1);
+            TextInk(false);
           end;
           if (CurrentSong.HasPreview) and (IsStartPreview) then
           begin
@@ -4919,6 +4950,7 @@ begin
             PrintText(Str);
             //glColor4f(0, 0, 0, 1);
           end;
+          TextInk(true);
         end; // with
       end; // for
     end; // with
@@ -5188,6 +5220,8 @@ begin
 end;
 
 constructor TScreenEditSub.Create;
+var
+  I: integer;
 begin
   inherited Create;
   LoadFromTheme(Theme.EditSub);
@@ -5365,6 +5399,9 @@ begin
   LyricSlideId := AddSelectSlide(Theme.EditSub.SlideLyric, LyricData, LyricVal);
   SelectsS[LyricSlideId].Text.Align := 0;
   SelectsS[LyricSlideId].Text.X := SelectsS[LyricSlideId].Texture.X + 3;
+
+  for I := 0 to High(SelectsS) do
+    SelectsS[I].Field := true;
 
   // control buttons
   UndoButtonId         := AddButton(Theme.EditSub.undo);

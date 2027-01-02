@@ -42,12 +42,25 @@ uses
   URenderer;
 
 type
+  { Appearance with the modern themes, see UMenuSelectSlide_Modern.inc }
+  TSelectSlideKind = (skClassic, skSwitch, skSegments, skList, skVolume, skField);
+
   PSelectSlide = ^TSelectSlide;
   TSelectSlide = class(IMenuWidget)
     private
       SelectBool:       boolean;
 
       function AdjustOptionTextToFit(OptText: UTF8String): UTF8String;
+
+      function ModernKind: TSelectSlideKind;
+      function ModernSize: single;
+      function SegmentWidth(I: integer): single;
+      procedure SegmentArea(I: integer; out FX, FW: single);
+      function SegmentAt(X: single): integer;
+      procedure DrawVolume;
+      procedure DrawField;
+      procedure DrawModern(Kind: TSelectSlideKind);
+      function ClickModern(Kind: TSelectSlideKind; X: single): TMouseClickAction;
     public
       // objects
       Text:             TText; // Main text describing option
@@ -81,6 +94,13 @@ type
       Visible: boolean;
 
       ClickSelectsPosition: boolean;
+
+      // the options are only the neighbors of the value, see CalculateSelectSlide
+      Window: boolean;
+
+      // small line of the editor that is changed by typing or by keys
+      Field: boolean;
+
       // Size and position
       PosX, PosY, W, H, SkipX: single;
 
@@ -168,6 +188,8 @@ type
 
       function GetMouseOverArea: TMouseOverRect;
       function OnClick(X, Y: single): TMouseClickAction;
+      // steps that are left to the field at X, 0 if the values are not shown side by side
+      function StepsTo(X: single): integer;
   end;
 
 const
@@ -182,8 +204,13 @@ uses
   math,
   SysUtils,
   UGraphic,
+  UIni,
   ULog,
-  UMenu;
+  UMaterial,
+  UMenu,
+  UPaint;
+
+{$I UMenuSelectSlide_Modern.inc}
 
 // ------------ Select
 constructor TSelectSlide.Create(PosX, PosY, W, H, SkipX, SBGW, ColR, ColG, ColB, Int, DColR, DColG, DColB, DInt,
@@ -621,9 +648,17 @@ end;
 procedure TSelectSlide.Draw;
 var
   SO: integer;
+  Kind: TSelectSlideKind;
 begin
   if Visible then
   begin
+    Kind := ModernKind;
+    if (Kind <> skClassic) then
+    begin
+      DrawModern(Kind);
+      Exit;
+    end;
+
     Texture.Lit := 0.9 * Ord(SelectBool);
     TextureSBG.Lit := 0.55 * Ord(SelectBool);
     if SelectBool or not Colorized then
@@ -758,7 +793,12 @@ function TSelectSlide.OnClick(X, Y: single): TMouseClickAction;
     AreaW: Real;
     Ratio: Real;
     NewIndex: integer;
+    Kind: TSelectSlideKind;
 begin
+  Kind := ModernKind;
+  if (Kind in [skSwitch, skSegments, skList]) then
+    Exit(ClickModern(Kind, X));
+
   // default: press return on click 
   Result := maReturn;
   // use left sides to inc or dec selection by click

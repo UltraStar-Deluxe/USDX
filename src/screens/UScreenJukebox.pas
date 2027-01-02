@@ -2354,6 +2354,10 @@ var
   I: integer;
   SongExist: boolean;
 begin
+  // playlist entries outside of the selected song folder have no valid ID
+  if (ID < 0) or (ID > High(CatSongs.Song)) then
+    Exit;
+
   if (not CatSongs.Song[ID].Main) then
   begin
     SongExist := false;
@@ -2706,7 +2710,7 @@ begin
           TimeString := '';
         end;
 
-        if (Max > -1) then
+        if (I <= Max) then
         begin
           if (JukeboxVisibleSongs[I + ListMin] = CurrentSongID) and (not Button[SongDescription[I]].Selected) then
           begin
@@ -2729,7 +2733,7 @@ begin
             Button[SongDescription[I]].Text[1].ColB := 1;
           end;
         end
-        else
+        else if (Max < 0) then
           Interaction := -1;
 
         Button[SongDescription[I]].Text[0].Text := SongDesc;

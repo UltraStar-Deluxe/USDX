@@ -876,6 +876,8 @@ begin
         Y := CY;
         W := CW;
         H := CH;
+        // nothing left to cut, the shadow may leave the area (otherwise it fills the round corners)
+        Renderer.ScissorTest := false;
       end;
     end;
   end
@@ -886,6 +888,7 @@ begin
   Renderer.DrawTexture(fFrameTex);
 
   //draw black borders
+  Renderer.ScissorTest := true;
   if not Backdrop then
     DrawBorders(ScreenRect);
   Renderer.ScissorTest := false;

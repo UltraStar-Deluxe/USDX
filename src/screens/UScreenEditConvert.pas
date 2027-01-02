@@ -187,6 +187,8 @@ uses
   ULanguage,
   ULog,
   UMain,
+  UMaterial,
+  UPaint,
   UPathUtils,
   URenderer,
   USkins,
@@ -211,6 +213,15 @@ const
   MIDI_META_LYRICS = $5;
 
   TRACK_SCROLL_ZOOM_AMOUNT = 2;
+
+var
+  // gray values for the light background of the old themes, Draw changes them for the glass of the modern ones
+  LineInk: real = 0;
+  LineAlpha: real = 1;
+  RowInk: real = 0.8;
+  TextInk: real = 0;
+  WeakInk: real = 0.7;
+  PlayInk: real = 0.3;
 
 
 function TScreenEditConvert.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
@@ -965,6 +976,35 @@ begin
   // abort if no tracks loaded
   if Length(MTracks) < 1 then Exit;
 
+  if MaterialsActive then
+  begin
+    LineInk := 1;
+    LineAlpha := 0.25;
+    RowInk := 0.28;
+    TextInk := 1;
+    WeakInk := 0.5;
+    PlayInk := 1;
+    PaintBegin;
+    if ShowChannels then
+    begin
+      Glass(4, 180, RenderW * 0.7 - 8, 350, INK_GLASS, 0, 10);
+      Glass(RenderW * 0.7 + 4, 92, RenderW * 0.3 - 8, 500, INK_GLASS, 0, 10);
+    end
+    else
+      Glass(4, 180, RenderW - 8, 350, INK_GLASS, 0, 10);
+    PaintEnd;
+  end
+  else
+  begin
+    LineInk := 0;
+    LineAlpha := 1;
+    RowInk := 0.8;
+    TextInk := 0;
+    WeakInk := 0.7;
+    PlayInk := 0.3;
+  end;
+  SetFontColor(TextInk, TextInk, TextInk, 1);
+
   if ShowChannels then
   begin
     DrawTracks(RenderW*0.7);
@@ -1037,8 +1077,8 @@ begin
 
 
   // Draw time bar
-  Renderer.DrawLine(XTrack, Y-YSkip, XTrack, Y, 0, 1, 0, 0, 0, 1); // start
-  Renderer.DrawLine(Right, Y-YSkip, Right, Y,0, 1, 0, 0, 0, 1); // end
+  Renderer.DrawLine(XTrack, Y-YSkip, XTrack, Y, 0, 1, LineInk, LineInk, LineInk, LineAlpha); // start
+  Renderer.DrawLine(Right, Y-YSkip, Right, Y, 0, 1, LineInk, LineInk, LineInk, LineAlpha); // end
   // draw time
   SetFontSize(FontSize);
   TimeWidth := TextWidth('00:00');
@@ -1052,14 +1092,14 @@ begin
 
 
   // highlight selected track
-  Renderer.DrawQuad(Padding, Y+ ifthen(SelMaxHeight, 0, SelTrack*YSkip), 0, Right-Padding, YSelected, 0.8, 0.8, 0.8, 1);
+  Renderer.DrawQuad(Padding, Y+ ifthen(SelMaxHeight, 0, SelTrack*YSkip), 0, Right-Padding, YSelected, RowInk, RowInk, RowInk, 1);
 
   // vertical grid
-  Renderer.DrawLine(Padding,   Y,  Padding,   Bottom, 0, 1, 0, 0, 0, 1);
-  Renderer.DrawLine(XTrack,    Y,  XTrack,    Bottom, 0, 1, 0, 0, 0, 1);
-  Renderer.DrawLine(Right,     Y,  Right,     Bottom, 0, 1, 0, 0, 0, 1);
+  Renderer.DrawLine(Padding,   Y,  Padding,   Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
+  Renderer.DrawLine(XTrack,    Y,  XTrack,    Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
+  Renderer.DrawLine(Right,     Y,  Right,     Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
 
-  Renderer.DrawLine(Padding, Y, Right, Y, 0, 1, 0, 0, 0, 1);
+  Renderer.DrawLine(Padding, Y, Right, Y, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
   for Count := 0 to High(MTracks) do
   begin
     YHeight := ifthen(Count = SelTrack, YSelected, YSkip);
@@ -1071,16 +1111,19 @@ begin
     // draw track-selection
     if MTracks[Count].Status <> [] then
     begin
-      Renderer.DrawQuad(Padding, Y, 0, XTrack-Padding, YHeight, 0.8, 0.3, 0.3, 1);
+      if MaterialsActive then
+        Renderer.DrawQuad(Padding, Y, 0, XTrack-Padding, YHeight, 0.72, 0.30, 0.08, 1)
+      else
+        Renderer.DrawQuad(Padding, Y, 0, XTrack-Padding, YHeight, 0.8, 0.3, 0.3, 1);
     end;
 
     // draw track info
     if MTracks[Count].NoteType = ntAvail then
     begin
       if tsNotes in MTracks[Count].Status then
-        SetFontColor(0, 0, 0, 1)
+        SetFontColor(TextInk, TextInk, TextInk, 1)
       else
-        SetFontColor(0.7, 0.7, 0.7, 1);
+        SetFontColor(WeakInk, WeakInk, WeakInk, 1);
       SetFontPos(Padding+FontSize, Y);
       SetFontSize(FontSize);
       PrintText('N');
@@ -1088,16 +1131,16 @@ begin
     if MTracks[Count].LyricType <> [] then
     begin
       if tsLyrics in MTracks[Count].Status then
-        SetFontColor(0, 0, 0, 1)
+        SetFontColor(TextInk, TextInk, TextInk, 1)
       else
-        SetFontColor(0.7, 0.7, 0.7, 1);
+        SetFontColor(WeakInk, WeakInk, WeakInk, 1);
       SetFontPos(Padding+30, Y);
       SetFontSize(FontSize);
       PrintText('L');
     end;
 
     // Draw track lines
-    Renderer.DrawLine(Padding, Y+YHeight, Right, Y+YHeight, 0, 1, 0, 0, 0, 1);
+    Renderer.DrawLine(Padding, Y+YHeight, Right, Y+YHeight, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
 
     // Draw track names
     SetFontPos(XTrack+5, Y);
@@ -1126,7 +1169,7 @@ begin
   end;
 
   // last horizontal track line
-  Renderer.DrawLine(Padding, Y+YHeight, Right, Y+YHeight, 0, 1, 0, 0, 0, 1);
+  Renderer.DrawLine(Padding, Y+YHeight, Right, Y+YHeight, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
 
 
   // update tracks area for mouse interaction (e.g. seeking bar)
@@ -1142,7 +1185,7 @@ begin
     TrackPos := XTrack + (MidiFile.GetCurrentTime/MidiFile.GetTrackLength) * TrackWidth;
     if MidiFile.GetCurrentTime > MidiFile.GetTrackLength then StopPlayback;
   {$ENDIF}
-  Renderer.DrawLine(TrackPos, Top, TrackPos, Bottom, 0, 1, 0.3, 0.3, 0.3, 1);
+  Renderer.DrawLine(TrackPos, Top, TrackPos, Bottom, 0, 1, PlayInk, PlayInk, PlayInk, 1);
 
   // TODO: time stamp (in seconds) seems to run slower than actual seconds. IIRC the calculation is correct. Could be related to the Mouse lag while playing
   SetFontSize(FontSize);
@@ -1190,7 +1233,7 @@ begin
   Right := Left + InWidth - Padding;
 
   // highlight selected channel
-  Renderer.DrawQuad(XPadding, Y+SelChannel*YHeight, 0, InWidth - 2*Padding, YHeight, 0.8, 0.8, 0.8, 1);
+  Renderer.DrawQuad(XPadding, Y+SelChannel*YHeight, 0, InWidth - 2*Padding, YHeight, RowInk, RowInk, RowInk, 1);
 
   SetFontSize(FontSize);
   X := TextWidth('XXX');
@@ -1198,7 +1241,7 @@ begin
 
   for Count := 0 to High(Channels) do
   begin
-    SetFontColor(0, 0, 0, 1);
+    SetFontColor(TextInk, TextInk, TextInk, 1);
 
     // draw channel-filter state
     if Channels[Count].Filter then
@@ -1216,7 +1259,7 @@ begin
     PrintText(Channels[Count].Name);
 
     // Draw track lines
-    Renderer.DrawLine(XPadding, Y, Right, Y, 0, 1, 0, 0, 0, 1);
+    Renderer.DrawLine(XPadding, Y, Right, Y, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
 
     Y := Y + YHeight;
   end;
@@ -1224,10 +1267,10 @@ begin
   XChannel := XPadding + X + XChannel + 10;
 
   // grid
-  Renderer.DrawLine(XPadding, Y, Right, Y, 0, 1, 0, 0, 0, 1); // horz
-  Renderer.DrawLine(XPadding, Top, XPadding, Bottom, 0, 1, 0, 0, 0, 1);
-  Renderer.DrawLine(XChannel, Top, XChannel, Bottom, 0, 1,  0, 0, 0, 1);
-  Renderer.DrawLine(Right,    Top, Right,    Bottom, 0, 1, 0, 0, 0, 1);
+  Renderer.DrawLine(XPadding, Y, Right, Y, 0, 1, LineInk, LineInk, LineInk, LineAlpha); // horz
+  Renderer.DrawLine(XPadding, Top, XPadding, Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
+  Renderer.DrawLine(XChannel, Top, XChannel, Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
+  Renderer.DrawLine(Right,    Top, Right,    Bottom, 0, 1, LineInk, LineInk, LineInk, LineAlpha);
 end;
 
 procedure TScreenEditConvert.OnHide;

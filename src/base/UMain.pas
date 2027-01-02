@@ -77,6 +77,9 @@ uses
   UDisplay,
   UGraphic,
   UGraphicClasses,
+  UHandyAnzeige,
+  UMicGuard,
+  UUsdxPhone,
   UHelp,
   UIni,
   UJoystick,
@@ -104,7 +107,8 @@ uses
   ULuaScreenSing,
   UTime,
   UPath,
-  UWebcam;
+  UWebcam,
+  UWindow;
   //UVideoAcinerella;
 
 // starts singing the song given with the -song parameter
@@ -180,6 +184,8 @@ begin
     // initialize SDL
     // without SDL_INIT_TIMER SDL_GetTicks() might return strange values
     SDL_SetHint(SDL_HINT_WINDOWS_DISABLE_THREAD_NAMING, '1');
+    // real pixels on every display, the manifest says the same. Otherwise Windows enlarges the picture by its scaling.
+    SDL_SetHint('SDL_WINDOWS_DPI_AWARENESS', 'permonitorv2');
     SDL_Init(SDL_INIT_VIDEO or SDL_INIT_TIMER);
     //SDL_EnableUnicode(1);  //not necessary in SDL2 any more
 
@@ -225,6 +231,7 @@ begin
     // Help
     Log.LogStatus('Load Help', 'Initialization');
     Help := THelp.Create;
+    Help.ChangeLanguage(ILanguage[Ini.Language]);
 
     // it is possible that this is the first run, create a .ini file if neccessary
     Log.LogStatus('Write Ini', 'Initialization');
@@ -308,6 +315,8 @@ begin
          DataBase.Destroy();
     end;
 
+    UsdxPhoneBeenden;
+
     Log.LogStatus('Finalize Media', 'Finalization');
     FinalizeMedia();
 
@@ -363,12 +372,23 @@ begin
 
       // keyboard/mouse/joystick events
       CheckEvents;
+      UpdateWindow;
+
+      // phones as microphones
+      UsdxPhone.Takt;
+      HandyAnzeige.Takt;
+      if UsdxPhone.ImLied and not ScreenSing.Paused then
+        MicGuard.Frame;
 
       // reopen the audio output if the system took it away
       AudioPlayback.CheckOutputDevice;
 
       // reload the songs if requested (F5)
       ReloadSongsIfRequested;
+
+      // recover microphones that got disconnected
+      if (AudioInput <> nil) then
+        AudioInput.CheckDevices;
 
       // display
       Done := not Display.Draw;
@@ -524,7 +544,12 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
-            else
+            else if HandyAnzeige.Visible then
+            begin
+              if (Event.type_ = SDL_MOUSEBUTTONDOWN) then
+                HandyAnzeige.ParseMouse(Event.button.x, Event.button.y);
+            end
+            else if not HandyAnzeige.CardMouse(Event.button.x, Event.button.y, (Event.type_ = SDL_MOUSEBUTTONDOWN) and (mouseBtn = SDL_BUTTON_LEFT)) then
             begin
               KeepGoing := Display.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y);
 
@@ -545,13 +570,6 @@ begin
         end;
       end;
 
-      SDL_WINDOWEVENT://SDL_WINDOWEVENT_RESIZED:
-      begin
-        case Event.window.event of
-          SDL_WINDOWEVENT_MOVED: OnWindowMoved(Event.window.data1, Event.window.data2);
-          SDL_WINDOWEVENT_RESIZED: OnWindowResized(Event.window.data1, Event.window.data2);
-        end
-      end;
       SDL_KEYDOWN, SDL_TEXTINPUT:
         begin
           // translate CTRL-A (ASCII 1) - CTRL-Z (ASCII 26) to correct charcodes.
@@ -564,17 +582,14 @@ begin
           //if (Event.key.keysym.unicode in [1 .. 26]) then
           //  Event.key.keysym.unicode := Ord('A') + Event.key.keysym.unicode - 1;
 
-          if Event.key.keysym.sym = SDLK_RETURN then
+          // Alt+Enter switches between window and fullscreen, everywhere and only once while it is held
+          if (Event.type_ = SDL_KEYDOWN) and
+             ((Event.key.keysym.sym = SDLK_RETURN) or (Event.key.keysym.sym = SDLK_KP_ENTER)) and
+             ((Event.key.keysym._mod and (KMOD_LSHIFT or KMOD_RSHIFT or KMOD_LCTRL or KMOD_RCTRL or KMOD_LALT or KMOD_RALT)) = KMOD_LALT) then
           begin
-            if (SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT) = KMOD_LALT) then
-            begin
-              if SwitchVideoMode(Mode_Fullscreen) = Mode_Fullscreen then Ini.FullScreen := 1
-              else Ini.FullScreen := 0;
-              Ini.Save();
-              Display.SetCursor;
-
-              Break;
-            end;
+            if (Event.key._repeat = 0) then
+              ToggleFullscreen;
+            Continue;
           end;
 
           // remap the "keypad enter" key to the "standard enter" key
@@ -621,6 +636,11 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseInput(SimKey, KeyCharUnicode, true)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseInput(SimKey, KeyCharUnicode, true)
+            else if HandyAnzeige.Visible then
+              HandyAnzeige.ParseInput(SimKey)
+            else if (Event.type_ = SDL_KEYDOWN) and (SimKey = SDLK_H) and not UsdxPhone.ImLied and
+                    ((Event.key.keysym._mod and (KMOD_LCTRL or KMOD_RCTRL)) <> 0) and UsdxPhone.Vorhanden() then
+              HandyAnzeige.Umschalten
             else if (Display.ShouldHandleInput(LongWord(SimKey), KeyCharUnicode, true, SuppressKey)) then
             begin
               // check if screen wants to exit
@@ -632,24 +652,8 @@ begin
 
             end;
 
-            if (not SuppressKey and (Event.key.keysym.sym = SDLK_F11)) then // toggle full screen
-            begin
-              if (CurrentWindowMode <> Mode_Fullscreen) then // only switch borderless fullscreen in windowed mode
-              begin
-                if SwitchVideoMode(Mode_Borderless) = Mode_Borderless then
-                begin
-                  Ini.FullScreen := 2;
-                end
-                else
-                begin
-                  Ini.FullScreen := 0;
-                end;
-                Ini.Save();
-                Display.SetCursor;
-              end;
-
-              //glViewPort(0, 0, ScreenW, ScreenH);
-            end;
+            if not SuppressKey and (Event.type_ = SDL_KEYDOWN) and (Event.key.keysym.sym = SDLK_F11) and (Event.key._repeat = 0) then
+              ToggleFullscreen;
           end;
         end;
       SDL_CONTROLLERDEVICEADDED, SDL_CONTROLLERDEVICEREMOVED,

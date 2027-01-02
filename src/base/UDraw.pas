@@ -102,6 +102,7 @@ uses
   UGraphic,
   ULog,
   ULyrics,
+  UMicGuard,
   UNote,
   UParty,
   UMusic,
@@ -514,6 +515,8 @@ procedure SingDrawOscilloscope(Position: TThemePosition; NrSound: integer);
 var
   SampleIndex: integer;
   Sound:       TCaptureBuffer;
+  Samples:     array[0..4095] of smallint;
+  Rate:        double;
   MaxX, MaxY:  real;
   Col: TRGB;
   PointList: TPointList;
@@ -527,17 +530,19 @@ begin;
 
   MaxX := Position.W-1;
   MaxY := (Position.H-1) / 2;
-  Sound.LockAnalysisBuffer();
-  SetLength(PointList, Length(Sound.AnalysisBuffer));
-
-  for SampleIndex := 0 to High(Sound.AnalysisBuffer) do
+  // fetched here and not taken from the last beat: the sound of a phone moves from the start of the song on
+  if not Sound.Newest(@Samples[0], Rate) then
+    FillChar(Samples, SizeOf(Samples), 0);
+  SetLength(PointList, Length(Samples));
+  for SampleIndex := 0 to High(Samples) do
   begin
     PointList[SampleIndex].X := SampleIndex;
-    PointList[SampleIndex].Y := Sound.AnalysisBuffer[SampleIndex];
+    PointList[SampleIndex].Y := Samples[SampleIndex];
   end;
 
-  Sound.UnlockAnalysisBuffer();
-  Renderer.DrawLineStrip(PointList, MaxX/High(Sound.AnalysisBuffer), MaxY/Low(Smallint), Position.X, Position.Y + MaxY, Col.R, Col.G, Col.B, 1);
+  // faint while the mic only hears the loudspeakers
+  Renderer.DrawLineStrip(PointList, MaxX/High(Samples), MaxY/Low(Smallint), Position.X, Position.Y + MaxY, Col.R, Col.G, Col.B,
+    1 - 0.65 * Ord(MicGuard.OnlyEcho(NrSound)));
 end;
 
 procedure SingDrawNoteLines(Left, Top, Right: real; LineSpacing: integer; LineThickness: single);
@@ -545,6 +550,14 @@ var
   Count: integer;
   Y: single;
 begin
+  if UseMaterials then
+  begin
+    // only the editor gets here, its panel has rounded edges
+    for Count := 1 to 8 do
+      Renderer.DrawQuad(Left, Top + Count * LineSpacing - 0.4, 0, Right - Left, 0.8, 1, 1, 1, 0.12);
+    Exit;
+  end;
+
   for Count := 0 to 9 do
   begin
     Y := Top + Count * LineSpacing;
@@ -795,8 +808,8 @@ begin
           Rec.Right := Left + (Start + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * TempR - NotesW[PlayerIndex] - 0.5;
 
           // new
-          if (Start + Duration - 1 = LyricsState.CurrentBeatD) then
-            Rec.Right := Rec.Right - (1-Frac(LyricsState.MidBeatD)) * TempR;
+          if (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]) then
+            Rec.Right := Rec.Right - (1-Frac(LyricsState.MidBeatP[PlayerIndex])) * TempR;
 
           // the left note is more right than the right note itself, sounds weird - so we fix that xD
           if Rec.Right <= Rec.Left then
@@ -850,7 +863,7 @@ begin
           if Perfect and (Ini.EffectSing=1) then
           begin
             //A := 1 - 2*(LyricsState.GetCurrentTime() - GetTimeFromBeat(Start + Duration));
-            if not (Start + Duration - 1 = LyricsState.CurrentBeatD) then
+            if not (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]) then
             begin
               //Star animation counter
               //inc(Starfr);
@@ -1622,6 +1635,12 @@ var
 begin
   Space := H / (NumLines - 1);
 
+  if UseMaterials then
+  begin
+    ModernEditNotes(X, YBaseNote, W, Space, Track);
+    Exit;
+  end;
+
   if not CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].HasLength(TempR) then TempR := 0
   else TempR := W / TempR;
 
@@ -1810,6 +1829,14 @@ end;
 
 procedure EditDrawBorderedBox(X, Y, W, H: integer; FillR, FillG, FillB, FillAlpha: real);
 begin
+  if UseMaterials then
+  begin
+    PaintBegin;
+    Glass(X, Y, W, H, INK_GLASS, 0, Min(10, H / 2), 0.92);
+    PaintEnd;
+    Exit;
+  end;
+
   Renderer.Blend := false;
   Renderer.DrawQuad(X, Y, 0, W, H, FillR, FillG, FillB, FillAlpha);
   Renderer.DrawBoundedBox(X-1, Y-1, X+W+1, Y+H+1, 0, 2, 0, 0, 0, 1);
@@ -1849,6 +1876,15 @@ begin
       LineList[I].Alpha := 1
     else
       LineList[I].Alpha := 0.3;
+    if UseMaterials then
+      with LineList[I] do
+      begin
+        ColR := 1;
+        ColG := 1;
+        ColB := 1;
+        Thickness := 1;
+        Alpha := Alpha * 0.45;
+      end;
     I := I + 1;
   end;
   Renderer.DrawLines(LineList);

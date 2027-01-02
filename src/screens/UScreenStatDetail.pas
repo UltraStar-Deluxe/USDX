@@ -358,15 +358,16 @@ begin
   StatHeader(Text[Count].Text, S, 1);
 
   Cards := 0;
-  Y := 82;
-  RowH := 41;
+  Y := 126; // below the card with the QR code
+  RowH := 37;
   if (Page = 0) and not Reversed then
   begin
+    Y := 82;  // the tiles end left of the card
     Cards := Min(3, Length(Entries));
     for I := 0 to Cards - 1 do
     begin
       A := Ease((T - I * 0.12) / 0.4);
-      StatCard(Entries[I], 24 + I * 254, Y + (1 - A) * 20, 244, 126, A);
+      StatCard(Entries[I], 24 + I * 231, Y + (1 - A) * 20, 221, 126, A);
     end;
     Y := 218;
     RowH := 39;

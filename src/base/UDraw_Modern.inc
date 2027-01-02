@@ -120,7 +120,7 @@ begin
     PaintBegin;
 
     // light line at the current position
-    Now_ := Left + (LyricsState.MidBeatD - Notes[0].StartBeat) * Step;
+    Now_ := Left + (LyricsState.MidBeatP[PlayerIndex] - Notes[0].StartBeat) * Step;
     if (Now_ > Left - 14) and (Now_ < Right + 14) then
     begin
       Shine(Now_ - 0.5, Top - 7 * LineSpacing, 1, 7 * LineSpacing + 12, Blend(InkOf(PlayerIndex), INK_WHITE, 0.4), 0.55, 9);
@@ -168,6 +168,61 @@ begin
   end;
 end;
 
+{ Notes of the editor, the chosen one has a white rim }
+procedure ModernEditNotes(Left, Top, W, LineSpacing: real; Track: integer);
+var
+  Count: integer;
+  Step, X1, X2, Y, H: single;
+  Len: real;
+  T: TTexture;
+  C: TInk;
+begin
+  with CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine] do
+  begin
+    if not HasLength(Len) then
+      Exit;
+    Step := W / Len;
+    H := 2 * NotesH[0];
+    PaintBegin;
+    for Count := 0 to HighNote do
+      with Notes[Count] do
+      begin
+        X1 := Left + (StartBeat - Notes[0].StartBeat) * Step + 0.5;
+        X2 := Max(Left + (StartBeat + Duration - Notes[0].StartBeat) * Step - 0.5, X1 + 2 * NotesW[0]);
+        Y := Top - (Tone - BaseNote) * LineSpacing / 2 - NotesH[0];
+        case NoteType of
+          ntFreestyle: C := Ink(0.20, 0.26, 0.32);
+          ntGolden, ntRapGolden: C := INK_GOLD;
+        else
+          C := InkOf(Track);
+        end;
+        if (NoteType = ntRap) or (NoteType = ntRapGolden) then
+          T := Tex_Mid_Rap[1]
+        else
+          T := Tex_Mid[1];
+        if (Color = P1_INVERTED) then
+        begin
+          Shine(X1, Y, X2 - X1, H, INK_WHITE, 0.75, 14);
+          Glass(X1 - 2, Y - 2.5, X2 - X1 + 4, H + 5, INK_WHITE, 1, -1);
+        end;
+        T.X := X1;
+        T.Y := Y;
+        T.W := X2 - X1;
+        T.H := H;
+        T.Alpha := 1;
+        T.Mat.Glow := 0;
+        T.Lit := 0;
+        if (NoteType = ntFreestyle) then
+          Glass(X1, Y, X2 - X1, H, C, 0.1, -1)
+        else
+          DrawInked(T, C);
+        if ((NoteType = ntGolden) or (NoteType = ntRapGolden)) and (Ini.EffectSing = 1) then
+          GoldenRec.SaveGoldenStarsRec(X1, Y, X2, Y + H);
+      end;
+    PaintEnd;
+  end;
+end;
+
 { What the players are singing right now, with glow and sparks }
 procedure ModernSung(Left, Top, W: real; PlayerIndex, LineSpacing: integer);
 var
@@ -200,7 +255,7 @@ begin
   for N := 0 to Player[PlayerIndex].HighNote do
     with Player[PlayerIndex].Note[N] do
     begin
-      Active := (Start + Duration - 1 = LyricsState.CurrentBeatD);
+      Active := (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]);
       Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
       if Hit then
         HalfH := NotesH[PlayerIndex] * 1.12 // hit: slightly larger than the open note
@@ -210,7 +265,7 @@ begin
       X1 := Left + (Start - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step + 0.5;
       X2 := Left + (Start + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step - 0.5;
       if Active then
-        X2 := X2 - (1 - Frac(LyricsState.MidBeatD)) * Step;
+        X2 := X2 - (1 - Frac(LyricsState.MidBeatP[PlayerIndex])) * Step;
       if X2 - X1 < NotesW[PlayerIndex] * 2 then
         X2 := X1 + NotesW[PlayerIndex] * 2;
       Y := Top - (Tone - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].BaseNote) * LineSpacing / 2 - HalfH;

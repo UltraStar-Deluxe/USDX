@@ -296,3 +296,76 @@ begin
   end;
   PaintEnd;
 end;
+
+function TScreenSong.PhonesAt(X, Y: integer): boolean;
+begin
+  Result := MaterialsActive and HandyAnzeige.CardAt(X, Y);
+end;
+
+{ Up leads to the QR code when there is nothing above the selected song }
+function TScreenSong.PhonesAbove: boolean;
+var
+  I: integer;
+begin
+  Result := false;
+  if not MaterialsActive or not HandyAnzeige.CardShown then
+    Exit;
+  Result := true;
+  if (CatSongs.VisibleSongs = 0) or not FreeListMode then
+    Exit;
+  case TSongMenuMode(Ini.SongMenu) of
+    smChessboard:
+      Result := CatSongs.VisibleIndex(Interaction) < Theme.Song.Cover.Cols;
+    smList:
+      Result := CatSongs.VisibleIndex(Interaction) = 0;
+  else
+    // up changes the category there, the code comes before the first one
+    if (Ini.TabsAtStartup = 1) and (CatSongs.CatNumShow > -2) then
+      for I := 1 to Interaction - Ord(CatSongs.Song[Interaction].Main) do
+        if CatSongs.Song[I].Main then
+          Exit(false);
+  end;
+end;
+
+{ Keys for the QR code, true = the key is done }
+function TScreenSong.PhonesKey(PressedKey: cardinal): boolean;
+begin
+  Result := false;
+  if not PhonesFocus then
+  begin
+    if (PressedKey = SDLK_UP) and (SDL_GetModState and (KMOD_LCTRL or KMOD_RCTRL or KMOD_LALT or KMOD_LSHIFT or KMOD_RSHIFT) = 0) and PhonesAbove then
+    begin
+      PhonesFocus := true;
+      AudioPlayback.PlaySound(SoundLib.Option);
+      Result := true;
+    end;
+    Exit;
+  end;
+  case PressedKey of
+    SDLK_RETURN:
+    begin
+      HandyAnzeige.Umschalten;
+      Exit(true); // still selected when the panel closes
+    end;
+    SDLK_UP:
+      // without rows or categories there is nothing further up
+      Result := (TSongMenuMode(Ini.SongMenu) = smRoulette) and ((Ini.TabsAtStartup = 0) or (CatSongs.CatNumShow <= -2));
+    SDLK_DOWN, SDLK_ESCAPE, SDLK_BACKSPACE:
+    begin
+      AudioPlayback.PlaySound(SoundLib.Option);
+      PhonesFocus := false;
+      Result := true;
+    end;
+  end;
+  if not Result then
+    PhonesFocus := false;
+end;
+
+{ QR code in the free top right corner, no cover may touch it (see SetRouletteScroll).
+  Tiles and list begin right below the title, there the caption stands beside the code. }
+procedure TScreenSong.DrawPhones;
+begin
+  if not HandyAnzeige.CardFree then
+    PhonesFocus := false;
+  HandyAnzeige.DrawCard(TSongMenuMode(Ini.SongMenu) <> smRoulette, PhonesFocus);
+end;

@@ -82,7 +82,7 @@ begin
     Y := Base - STEP_H[I] * K - 38 * K - D * 0.58;
     SingerFace(CurrentSong.Score[VisibleDifficulty, I].Name, I, X, Y, D * Pop, A);
     if I = 0 then
-      Symbol('SymbolKrone', X, Y - D * 0.60 - 10 * K - 60 * (1 - Pop), 42 * K, INK_GOLD, A);
+      Crown(X, Y, D, Pop, A);
     if IsNew(I) then
       NewTag(X - Square(D) * 0.50, Y - D * 0.46, A);
   end;
@@ -136,23 +136,23 @@ begin
   Count := Min(EntryCount, Length(CurrentSong.Score[VisibleDifficulty]));
   A := Ease((SDL_GetTicks - ShowTick) / 400);
 
-  // header: cover, title, difficulty and average on the right
+  // header: cover, title, difficulty and average beside the card with the QR code
   if (Stage.SongCover <> nil) and not Stage.SongCover.IsEmpty then
     Picture(Stage.SongCover, 24, 16, Square(76), 76, INK_WHITE, 12, 1);
-  Write(98, 14, 40, 0, Text[TextTitle].Text, INK_WHITE, 1, true, 420);
-  Write(98, 54, 25, 0, CurrentSong.Title, INK_WHITE, 1, false, 420);
-  Write(98, 78, 18, 0, CurrentSong.Artist, INK_SAND, 1, false, 420);
-  Glass(566, 18, 210, 40, INK_GLASS, 0, -1);
-  Symbol('Select_ArrowLeft', 586, 38, 20, INK_SAND);
-  Symbol('Select_ArrowRight', 756, 38, 20, INK_SAND);
-  Write(671, 26, 22, 1, IDifficultyTranslated[VisibleDifficulty], INK_WHITE, 1, true, 130);
+  Write(98, 14, 40, 0, Text[TextTitle].Text, INK_WHITE, 1, true, 380);
+  Write(98, 54, 25, 0, CurrentSong.Title, INK_WHITE, 1, false, 380);
+  Write(98, 78, 18, 0, CurrentSong.Artist, INK_SAND, 1, false, 380);
+  Glass(490, 18, 210, 40, INK_GLASS, 0, -1);
+  Symbol('Select_ArrowLeft', 510, 38, 20, INK_SAND);
+  Symbol('Select_ArrowRight', 680, 38, 20, INK_SAND);
+  Write(595, 26, 22, 1, IDifficultyTranslated[VisibleDifficulty], INK_WHITE, 1, true, 130);
   if (Stats.Runs > 0) and not CurrentSong.IsDuet then
   begin
     if Stats.Singers = 1 then
       S := Format(Language.Translate('SONG_STAT_SINGER'), [1])
     else
       S := Format(Language.Translate('SONG_STAT_SINGERS'), [Stats.Singers]);
-    Write(671, 66, 18, 1, Language.Translate('SONG_STAT_AVERAGE') + ' ' + IntToStr(Stats.Average) + ', ' + S, INK_SOFT, A, false, 240);
+    Write(595, 66, 18, 1, Language.Translate('SONG_STAT_AVERAGE') + ' ' + IntToStr(Stats.Average) + ', ' + S, INK_SOFT, A, false, 240);
   end;
 
   if Count = 0 then
@@ -171,9 +171,9 @@ begin
   else
   begin
     // many places: podium on the left, list on the right
-    RowH := Min(52, 440 / (Count - 3));
+    RowH := Min(52, 420 / (Count - 3));
     DrawPodium(222, 490, 0.74, Count);
-    DrawRows(434, 108, 342, RowH, 1, Count);
+    DrawRows(434, 128, 342, RowH, 1, Count);
   end;
   PaintEnd;
 
@@ -181,8 +181,7 @@ begin
   begin
     Burst := true;
     if IsNew(0) then // new record
-      for I := 0 to 1 do
-        Stage.Confetti(20 + 760 * I, 480, 1 - 2 * I, 80);
+      Stage.Fountains(2.6);
   end;
 
   // footer as in the other views

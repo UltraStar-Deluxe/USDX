@@ -265,6 +265,9 @@ begin
   if not Help.SetHelpID(ID) then
     Log.LogError('No Entry for Help-ID ' + ID + ' (ScreenJukeboxPlaylist)');
 
+  // the categories depend on the selected song folder
+  SetPlaylists;
+
 end;
 
 procedure TScreenJukeboxPlaylist.InitJukebox;
@@ -284,7 +287,7 @@ begin
 
   if PlayList = 0 then
   begin
-    for I := 0 to High(CatSongs.Song) do
+    for I := 0 to CatSongs.FolderHigh do
     begin
       if not (CatSongs.Song[I].Main) then
         ScreenJukebox.AddSongToJukeboxList(I);
@@ -321,6 +324,13 @@ begin
     for I := 0 to High(PlaylistMan.PlayLists[Playlist2].Items) do
     begin
       ScreenJukebox.AddSongToJukeboxList(PlaylistMan.PlayLists[Playlist2].Items[I].SongID);
+    end;
+
+    // none of the songs is in the selected song folder
+    if (Length(ScreenJukebox.JukeboxVisibleSongs) = 0) then
+    begin
+      ScreenPopupError.ShowPopup(Language.Translate('PARTY_MODE_JUKEBOX_NO_SONGS'));
+      Exit;
     end;
 
     ScreenJukebox.CurrentSongID := ScreenJukebox.JukeboxVisibleSongs[0];

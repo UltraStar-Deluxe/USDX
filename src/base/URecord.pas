@@ -72,6 +72,7 @@ type
       fAnalysisDecimation: integer;
       fDecimationSum:      integer;
       fDecimationCount:    integer;
+      fAnalysisRate:       double; // sample rate of the data in AnalysisBuffer
 
       function GetToneString: string; // converts a tone to its string representation;
 
@@ -84,6 +85,8 @@ type
       procedure SetFrequenciesAndDelays;
       // we call it to analyze sound by checking AMDF
       function AnalyzePitch(PDA: TPDAType): boolean;
+      // fills the analysis buffer from a phone if one sings for this player
+      function FetchPhone(): boolean;
       // use this to check one frequency by AMDF
       function AverageMagnitudeDifference(): TCorrelationArray;
       function CircularAverageMagnitudeDifference(): TCorrelationArray;
@@ -93,6 +96,8 @@ type
       AnalysisBufferSize: integer; // number of samples of BufferArray to analyze
 
       LogBuffer:   TMemoryStream;              // full buffer
+      PlayerIndex: integer;                    // -1: not bound to a player (preview)
+      Gain:        single;                     // of this mic, learned by UMicGuard or 1
 
       // pitch detection
       // TODO: remove ToneValid, set Tone/ToneAbs=-1 if invalid instead
@@ -106,12 +111,20 @@ type
 
       procedure Clear;
 
+      // gain including the boost that is set for all mics
+      function TotalGain: single;
+      // copies the newest samples of the mic or phone, Samples has the size of AnalysisBuffer
+      function Newest(Samples: PSmallInt; out Rate: double): boolean;
+      // silence for the pitch detection, keeps the recorded voice
+      procedure ClearAnalysisBuffer;
+
       // use to analyze sound from buffers to get new pitch
       procedure AnalyzeBuffer;
       procedure LockAnalysisBuffer();
       procedure UnlockAnalysisBuffer();
 
       function MaxSampleVolume: single;
+      property AnalysisRate: double READ fAnalysisRate;
       property ToneString: string READ GetToneString;
       property AudioFormat: TAudioFormatInfo READ fAudioFormat;
   end;
@@ -125,6 +138,7 @@ type
     public
       CfgIndex:      integer;   // index of this device in Ini.InputDeviceConfig
       Name:          UTF8String;    // soundcard name
+      Disconnected:  boolean;   // capturing was started, but the device does not deliver audio right now
 
       AudioFormat:     TAudioFormatInfo; // capture format info (e.g. 44.1kHz SInt16 stereo)
       CaptureChannel:  array of TCaptureBuffer; // sound-buffer references used for mono or stereo channel's capture data
@@ -183,6 +197,25 @@ type
       function CheckPlayersConfig(PlayerCount: cardinal): integer; overload;
 
       {**
+       * Returns true if a device that is assigned to one of the players
+       * 1 to PlayerCount was not found by the last device scan.
+       *}
+      function HasMissingDevices(PlayerCount: integer): boolean;
+
+      {**
+       * Returns the players (bit 0 for player 1) whose device stopped
+       * delivering audio while capturing.
+       *}
+      function DisconnectedPlayers(PlayerCount: integer): cardinal;
+
+      {**
+       * How much later than Ini.MicDelay the mic of a player is analyzed in ms,
+       * because its device is slower than the others. Both channels of an adapter
+       * with two mics (SingStar) share it.
+       *}
+      function DelayOffset(Player: integer): integer;
+
+      {**
        * Handle microphone input
        *}
       procedure HandleMicrophoneData(Buffer: PByteArray; Size: integer;
@@ -216,18 +249,27 @@ type
 
       procedure CaptureStart;
       procedure CaptureStop;
+      procedure CheckDevices; virtual;
   end;
+
+  // sees all samples of the local mics (used to measure the delay of the phones)
+  TCaptureListener = procedure(Player: integer; Samples: PSmallInt; Count: integer; SampleRate: double) of object;
 
   TSmallIntArray = array [0..(MaxInt div SizeOf(SmallInt))-1] of SmallInt;
   PSmallIntArray = ^TSmallIntArray;
 
   function AudioInputProcessor(): TAudioInputProcessor;
 
+var
+  CaptureListener: TCaptureListener = nil;
+
 implementation
 
 uses
   UGraphic,
   ULanguage,
+  UMicGuard,
+  UUsdxPhone,
   ULog,
   UNote;
 
@@ -296,6 +338,9 @@ begin
   fAnalysisBufferLock := SDL_CreateMutex();
   AnalysisBufferSize := Length(AnalysisBuffer);
   fAnalysisDecimation := 1;
+  fAnalysisRate := 44100;
+  PlayerIndex := -1;
+  Gain := 1;
 end;
 
 destructor TCaptureBuffer.Destroy;
@@ -323,6 +368,11 @@ procedure TCaptureBuffer.Clear;
 begin
   if assigned(LogBuffer) then
     LogBuffer.Clear;
+  ClearAnalysisBuffer;
+end;
+
+procedure TCaptureBuffer.ClearAnalysisBuffer;
+begin
   LockAnalysisBuffer();
   FillChar(AnalysisBuffer[0], Length(AnalysisBuffer) * SizeOf(SmallInt), 0);
   UnlockAnalysisBuffer();
@@ -351,6 +401,9 @@ begin
   // process BufferArray
   Samples := PSmallIntArray(Buffer);
   SampleCount := BufferSize div SizeOf(SmallInt);
+
+  if Assigned(CaptureListener) and (PlayerIndex >= 0) then
+    CaptureListener(PlayerIndex, PSmallInt(Buffer), SampleCount, AudioFormat.SampleRate);
 
   // average high capture rates down (see fAnalysisDecimation)
   if (fAnalysisDecimation > 1) then
@@ -411,6 +464,28 @@ begin
   end;
 end;
 
+function TCaptureBuffer.FetchPhone(): boolean;
+begin
+  Result := (PlayerIndex >= 0) and UsdxPhone.Fenster(PlayerIndex, @AnalysisBuffer[0], Length(AnalysisBuffer));
+end;
+
+function TCaptureBuffer.Newest(Samples: PSmallInt; out Rate: double): boolean;
+begin
+  LockAnalysisBuffer();
+  try
+    Result := true;
+    if FetchPhone() then
+      Rate := HANDY_RATE
+    else if Assigned(fAudioFormat) then
+      Rate := AudioFormat.SampleRate / fAnalysisDecimation
+    else
+      Exit(false); // neither a mic nor a phone
+    Move(AnalysisBuffer[0], Samples^, SizeOf(AnalysisBuffer));
+  finally
+    UnlockAnalysisBuffer();
+  end;
+end;
+
 procedure TCaptureBuffer.AnalyzeBuffer;
 var
   Volume:      single;
@@ -424,6 +499,12 @@ begin
 
   LockAnalysisBuffer();
   try
+    if FetchPhone() then
+      fAnalysisRate := HANDY_RATE
+    else if Assigned(fAudioFormat) then
+      fAnalysisRate := AudioFormat.SampleRate / fAnalysisDecimation
+    else
+      Exit; // neither a mic nor a phone
 
     // find maximum volume across the analysis buffer
     MaxVolume := 0;
@@ -437,7 +518,8 @@ begin
     Threshold := IThresholdVals[Ini.ThresholdIndex];
 
     // check if signal has an acceptable volume (ignore background-noise)
-    if MaxVolume >= Threshold then
+    // and if it is not just the song from the loudspeakers
+    if (MaxVolume >= Threshold) and MicGuard.IsVoice(PlayerIndex, @AnalysisBuffer[0], AnalysisBufferSize, fAnalysisRate) then
     begin
       // analyse the current voice pitch
       //ToneValid := AnalyzePitch(PDA_AMDF);
@@ -470,10 +552,7 @@ end;
 procedure TCaptureBuffer.SetFrequenciesAndDelays;
 var
   ToneIndex:    integer;
-  AnalysisRate: double;
 begin
-  // sample rate of the data in AnalysisBuffer
-  AnalysisRate := AudioFormat.SampleRate / fAnalysisDecimation;
   for ToneIndex := 0 to NumHalftones-1 do
   begin
     // Freq(ToneIndex) = 440 Hz * 2^((ToneIndex-33)/12) --> Freq(ToneIndex=0) = 65.4064 Hz = C2
@@ -609,43 +688,34 @@ begin
     Result := '-';
 end;
 
+function TCaptureBuffer.TotalGain: single;
+begin
+  Result := Gain * (1 shl EnsureRange(Ini.MicBoost, 0, 3));
+end;
+
 procedure TCaptureBuffer.BoostBuffer(Buffer: PByteArray; Size: integer);
+const
+  KNEE = 0.7 * High(Smallint);
+  REST = 0.3 * High(Smallint);
 var
   i:            integer;
-  Value:        longint;
-  SampleCount:  integer;
+  Value, Boost: single;
   SampleBuffer: PSmallIntArray; // buffer handled as array of samples
-  Boost:        byte;
 begin
-  // TODO: set boost per device
-  case Ini.MicBoost of
-    0:   Boost := 1;
-    1:   Boost := 2;
-    2:   Boost := 4;
-    3:   Boost := 8;
-    else Boost := 1;
-  end;
+  Boost := TotalGain;
 
   // at the moment we will boost SInt16 data only
-  if (AudioFormat.Format = asfS16) then
+  if (AudioFormat.Format <> asfS16) or (Abs(Boost - 1) < 0.001) then
+    Exit;
+
+  SampleBuffer := PSmallIntArray(Buffer);
+  for i := 0 to Size div AudioFormat.FrameSize - 1 do
   begin
-    // interpret buffer as buffer of bytes
-    SampleBuffer := PSmallIntArray(Buffer);
-    SampleCount := Size div AudioFormat.FrameSize;
-
-    // boost buffer
-    for i := 0 to SampleCount-1 do
-    begin
-      Value := SampleBuffer^[i] * Boost;
-
-      if Value > High(Smallint) then
-        Value := High(Smallint);
-
-      if Value < Low(Smallint) then
-        Value := Low(Smallint);
-
-      SampleBuffer^[i] := Value;
-    end;
+    Value := SampleBuffer^[i] * Boost;
+    // loud peaks are rounded and not cut off, the pitch stays clear
+    if (Abs(Value) > KNEE) then
+      Value := Sign(Value) * (KNEE + REST * Tanh(Min(10, (Abs(Value) - KNEE) / REST)));
+    SampleBuffer^[i] := Round(Value);
   end;
 end;
 
@@ -684,7 +754,10 @@ begin
   inherited;
   SetLength(Sound, UIni.IMaxPlayerCount);
   for i := 0 to High(Sound) do
+  begin
     Sound[i] := TCaptureBuffer.Create;
+    Sound[i].PlayerIndex := i;
+  end;
 end;
 
 destructor TAudioInputProcessor.Destroy;
@@ -911,6 +984,8 @@ begin
   Result := 0;
   for I := 0 to High(PlayerState) do
   begin
+    if UsdxPhone.Aktiv(I) then
+      PlayerState[I] := true;
     if (PlayerState[I] = false) then
     begin
       Result := I + 1;
@@ -924,6 +999,83 @@ var
   PlayerState: TBooleanDynArray;
 begin
   Result := CheckPlayersConfig(PlayerCount, PlayerState);
+end;
+
+function TAudioInputProcessor.HasMissingDevices(PlayerCount: integer): boolean;
+var
+  CfgIndex:     integer;
+  ChannelIndex: integer;
+  DeviceIndex:  integer;
+  Player:       integer;
+  Used, Found:  boolean;
+begin
+  Result := false;
+
+  for CfgIndex := 0 to High(Ini.InputDeviceConfig) do
+  begin
+    Used := false;
+    for ChannelIndex := 0 to High(Ini.InputDeviceConfig[CfgIndex].ChannelToPlayerMap) do
+    begin
+      Player := Ini.InputDeviceConfig[CfgIndex].ChannelToPlayerMap[ChannelIndex];
+      // somebody who sings with a phone does not miss his local mic
+      if (Player >= 1) and (Player <= PlayerCount) and not UsdxPhone.Aktiv(Player - 1) then
+        Used := true;
+    end;
+    if not Used then
+      continue;
+
+    Found := false;
+    for DeviceIndex := 0 to High(DeviceList) do
+    begin
+      if assigned(DeviceList[DeviceIndex]) and (DeviceList[DeviceIndex].CfgIndex = CfgIndex) then
+        Found := true;
+    end;
+
+    if not Found then
+    begin
+      Result := true;
+      Exit;
+    end;
+  end;
+end;
+
+function TAudioInputProcessor.DelayOffset(Player: integer): integer;
+var
+  D, C: integer;
+begin
+  Result := 0;
+  for D := 0 to High(DeviceList) do
+    if Assigned(DeviceList[D]) then
+      with Ini.InputDeviceConfig[DeviceList[D].CfgIndex] do
+        for C := 0 to High(ChannelToPlayerMap) do
+          if (ChannelToPlayerMap[C] = Player + 1) then
+            Exit(Offset);
+end;
+
+function TAudioInputProcessor.DisconnectedPlayers(PlayerCount: integer): cardinal;
+var
+  DeviceIndex:  integer;
+  ChannelIndex: integer;
+  Device:       TAudioInputDevice;
+  DeviceCfg:    PInputDeviceConfig;
+  Player:       integer;
+begin
+  Result := 0;
+
+  for DeviceIndex := 0 to High(DeviceList) do
+  begin
+    Device := DeviceList[DeviceIndex];
+    if (not assigned(Device)) or (not Device.Disconnected) then
+      continue;
+
+    DeviceCfg := @Ini.InputDeviceConfig[Device.CfgIndex];
+    for ChannelIndex := 0 to High(DeviceCfg.ChannelToPlayerMap) do
+    begin
+      Player := DeviceCfg.ChannelToPlayerMap[ChannelIndex];
+      if (Player >= 1) and (Player <= PlayerCount) and (Player <= 32) and not UsdxPhone.Aktiv(Player - 1) then
+        Result := Result or (cardinal(1) shl (Player - 1));
+    end;
+  end;
 end;
 
 {*
@@ -1132,6 +1284,9 @@ begin
       else
       begin
         Device.LinkCaptureBuffer(ChannelIndex, AudioInputProcessor.Sound[Player]);
+        AudioInputProcessor.Sound[Player].Gain := 1;
+        if (Ini.MicGainAuto = 1) and (ChannelIndex <= High(DeviceCfg.Gain)) then
+          AudioInputProcessor.Sound[Player].Gain := DeviceCfg.Gain[ChannelIndex];
         DeviceUsed := true;
       end;
     end;
@@ -1184,6 +1339,11 @@ begin
   end;
 
   Started := false;
+end;
+
+procedure TAudioInputBase.CheckDevices;
+begin
+  // backends that can detect and recover lost devices override this
 end;
 
 function TAudioInputBase.UnifyDeviceName(const name: UTF8String; deviceIndex: integer): UTF8String;

@@ -52,6 +52,7 @@ type
       fSelectType: TSongFilter;
       fVisSongs: integer;
 
+      procedure Search;
       procedure SetTextFound(Count: Cardinal);
 
       //Visible //Whether the Menu should be Drawn
@@ -83,6 +84,7 @@ uses
   UParty,
   URenderer,
   UScreenSong,
+  UScreenSongFolder,
   UUnicodeUtils;
 
 function TScreenSongJumpto.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
@@ -101,7 +103,7 @@ begin
         Button[0].Text[0].ColB := Theme.SongJumpto.ButtonSearchText.ColB;
 
         Button[0].Text[0].Text := Button[0].Text[0].Text + UCS4ToUTF8String(CharCode);
-        SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+        Search;
         ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
       end;
     end;
@@ -113,7 +115,7 @@ begin
           if (Interaction = 0) and (Length(Button[0].Text[0].Text) > 0) then
           begin
             Button[0].Text[0].DeleteLastLetter();
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            Search;
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
         end;
@@ -128,6 +130,8 @@ begin
         begin
           Visible := false;
           AudioPlayback.PlaySound(SoundLib.Back);
+          if (Display.CurrentScreen = @ScreenSongFolder) then
+            Exit;
           if (fVisSongs = 0) and (Length(Button[0].Text[0].Text) > 0) then
           begin
             //ScreenSong.UnLoadDetailedCover;
@@ -136,6 +140,9 @@ begin
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
             SetTextFound(0);
           end;
+          // nothing to show: back to where the search was opened
+          if (Trim(Button[0].Text[0].Text) = '') then
+            ScreenSong.EndSearchFromFolders;
         end;
 
       SDLK_DOWN:
@@ -156,7 +163,7 @@ begin
           InteractInc;
           if (Length(Button[0].Text[0].Text) > 0) then
           begin
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            Search;
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
           Interaction := 0;
@@ -167,7 +174,7 @@ begin
           InteractDec;
           if (Length(Button[0].Text[0].Text) > 0) then
           begin
-            SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+            Search;
             ScreenSong.NextRandomSearchIdx := CatSongs.VisibleSongs;
           end;
           Interaction := 0;
@@ -200,10 +207,32 @@ begin
   fLastPlayed  := 0;
 end;
 
+procedure TScreenSongJumpto.Search;
+begin
+  // opened on the folder screen: the songs appear with the first letter and go with the last one
+  if (Display.CurrentScreen = @ScreenSongFolder) then
+  begin
+    if (Trim(Button[0].Text[0].Text) = '') then
+      Exit;
+    ScreenSongFolder.ShowSongsForSearch;
+    fLastPlayed := ScreenSong.Interaction;
+  end
+  else if (Trim(Button[0].Text[0].Text) = '') and ScreenSong.EndSearchFromFolders(true) then
+  begin
+    Text[0].Text := Language.Translate('SONG_JUMPTO_TYPE');
+    fVisSongs := 0;
+    Exit;
+  end;
+
+  if (Trim(Button[0].Text[0].Text) <> '') then
+    ScreenSong.SearchAllFolders;
+  SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+end;
+
 procedure TScreenSongJumpto.ReapplyFilter;
 begin
   if (Length(Button[0].Text[0].Text) > 0) then
-    SetTextFound(CatSongs.SetFilter(Button[0].Text[0].Text, fSelectType));
+    Search;
 end;
 
 procedure TScreenSongJumpto.SetVisible(Value: boolean);
@@ -224,12 +253,12 @@ begin
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenSongJumpTo');
 
   //Reset Screen if no Old Search is Displayed
-  if (CatSongs.CatNumShow <> -2) then
+  if (CatSongs.CatNumShow <> -2) or (Display.CurrentScreen = @ScreenSongFolder) then
   begin
     SelectsS[0].SetSelectOpt(0);
 
     Button[0].Text[0].Text := '';
-    Text[0].Text := Theme.SongJumpto.NoSongsFound;
+    Text[0].Text := Language.Translate('SONG_JUMPTO_TYPE');
   end;
 
   //Select Input
@@ -251,7 +280,10 @@ begin
   begin
     Text[0].Text := Theme.SongJumpto.NoSongsFound;
     if (Length(Button[0].Text[0].Text) = 0) then
-      ScreenSong.HideCatTL
+    begin
+      Text[0].Text := Language.Translate('SONG_JUMPTO_TYPE');
+      ScreenSong.HideCatTL;
+    end
     else
       ScreenSong.ShowCatTLCustom(Format(Theme.SongJumpto.CatText, [Button[0].Text[0].Text]));
   end

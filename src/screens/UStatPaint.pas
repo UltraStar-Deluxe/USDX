@@ -238,8 +238,9 @@ end;
 procedure StatHeader(const Title, Page: UTF8String; A: single);
 begin
   Symbol('StatIcon', 48, 40, 40, INK_ACCENT);
-  Write(74, 12, 46, 0, Title, INK_WHITE, 1, true, 480);
-  Write(770, 30, 20, 2, Page, INK_SOFT, A, false, 260);
+  Write(74, 12, 46, 0, Title, INK_WHITE, 1, true, 430);
+  // left of the card with the QR code
+  Write(708, 30, 20, 2, Page, INK_SOFT, A, false, 190);
 end;
 
 { Place from 0 on gives edge and badge in gold, silver, bronze }

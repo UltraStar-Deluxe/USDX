@@ -70,3 +70,9 @@ ppaslink.sh
 /usdx-dlls-i686.zip
 /game/*.dll
 /game/*.debug
+__pycache__/
+
+# phone module: builds
+/usdx_phone/dist/
+/usdx_phone/android/.build/
+/usdx_phone/helfer/helfer

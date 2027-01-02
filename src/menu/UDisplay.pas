@@ -131,6 +131,7 @@ type
       procedure OnMouseButton(Pressed: boolean);
       { fades to specific screen (playing specified sound) }
       function FadeTo(Screen: PMenu; const aSound: TAudioPlaybackStream = nil): PMenu;
+      procedure SwitchTo(Screen: PMenu);
 
       { abort fading to the current screen, may be used in OnShow, or during fade process }
       procedure AbortScreenChange;
@@ -169,6 +170,7 @@ uses
   UText,
   StrUtils,
   UCommandLine,
+  UHandyAnzeige,
   UGraphic,
   UIni,
   UImage,
@@ -355,7 +357,14 @@ begin
     if (not assigned(NextScreen)) and (not BlackScreen) then
     begin
       ePreDraw.CallHookChain(false);
-      CurrentScreen.Draw;
+      // the phone panel fills the screen, only the stage stays behind it
+      if MaterialsActive and HandyAnzeige.Visible and not PopupVisible then
+        CurrentScreen.DrawBG
+      else
+      begin
+        CurrentScreen.Draw;
+        HandyAnzeige.DrawCardOn(CurrentScreen);
+      end;
 
       Stage.DrawSparks;
       if MaterialsActive and PopupVisible then
@@ -375,7 +384,9 @@ begin
       else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
         ScreenPopupScoreDownload.Draw
       else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
+        ScreenPopupHelp.Draw
+      else if HandyAnzeige.Visible then
+        HandyAnzeige.Draw;
 
       // fade
       FadeStartTime := 0;
@@ -402,6 +413,7 @@ begin
           // draw screen that will be faded
           ePreDraw.CallHookChain(false);
           CurrentScreen.Draw;
+          HandyAnzeige.DrawCardOn(CurrentScreen);
           eDraw.CallHookChain(false);
 
           // clear OpenGL errors, otherwise fading might be disabled due to some
@@ -445,6 +457,7 @@ begin
         begin
           ePreDraw.CallHookChain(false);
           NextScreen.Draw; // draw next screen
+          HandyAnzeige.DrawCardOn(NextScreen);
           eDraw.CallHookChain(false);
         end
         else if ScreenAct = 1 then
@@ -756,6 +769,19 @@ begin
     else
       Result.FadeTo(Screen);
   end;
+end;
+
+{ shows a screen at once. Input gets lost while screens are faded, this does not happen here }
+procedure TDisplay.SwitchTo(Screen: PMenu);
+begin
+  Screen.OnShow;
+  CurrentScreen.OnHide;
+  CurrentScreen.ShowFinish := false;
+  CurrentScreen := Screen;
+  Stage.Clear;
+  CurrentScreen.OnShowFinish;
+  CurrentScreen.ShowFinish := true;
+  Cursor_Update := true;
 end;
 
 procedure TDisplay.UpdateCursor;

@@ -46,8 +46,8 @@ type
     Size:         single;
     R, G, B:      single;
     Ring:         boolean;
-    Paper:        boolean;        // confetti: rotates and floats
-    Spin:         single;
+    Kind:         (skSpark, skPyro, skGold); // note spark, burning spark with a trail, falling gold
+    Spin:         single;         // rhythm of the twinkling
   end;
 
   TStage = class
@@ -67,7 +67,10 @@ type
       SparkTick:  cardinal;
       Soft:       TTexture;       // soft light dot
       RingTex:    TTexture;       // light ring
-      PaperTex:   TTexture;
+      StarTex:    TTexture;       // glint with four rays
+      FountainEnd: single;        // the spark fountains burn until then
+      FountainDue: single;
+      GoldDue:    single;
       CometTex:   TTexture;
       CoverTex:   TTexture;
       CoverName:  UTF8String;
@@ -93,8 +96,10 @@ type
 
       procedure Spark(X, Y, R, G, B: single; Count: integer; Force: single = 1);
       procedure Ring(X, Y, R, G, B, Size: single);
-      procedure Confetti(X, Y, Aim: single; Count: integer);
-      procedure ConfettiRain;
+      // two spark fountains at the sides of the stage
+      procedure Fountains(Seconds: single);
+      // falling gold, the amount does not depend on the frame rate
+      procedure GoldRain(Delta: single);
       procedure Firework(X, Y: single);
       procedure Glow(X, Y, W, H, R, G, B, A: single);
       { thin golden frame that sparkles like the golden notes, Radius < 0 = round }
@@ -105,7 +110,7 @@ type
         its texts; then it is skipped at the end of the frame. }
       procedure DrawSparks(Behind: boolean = false);
       procedure Clear;
-      // confetti and fireworks while a winner is shown
+      // falling gold and fireworks while a winner is shown
       procedure Celebrate(Delta: single);
 
       function Beat: single;
@@ -131,7 +136,9 @@ uses
   ULog;
 
 const
-  MAX_SPARKS = 900;
+  MAX_SPARKS = 2200;
+  TRAIL      = 6;      // light dots per burning spark
+  GOLD: array[0..3, 0..2] of single = ((1, 0.66, 0.22), (1, 0.78, 0.36), (1, 0.90, 0.64), (1, 0.97, 0.88));
 
 var
   TheStage: TStage = nil;
@@ -163,7 +170,7 @@ destructor TStage.Destroy;
 begin
   Soft.Free;
   RingTex.Free;
-  PaperTex.Free;
+  StarTex.Free;
   CometTex.Free;
   CoverTex.Free;
   inherited;
@@ -215,7 +222,16 @@ begin
   RingTex := Make(true);
   for I := 0 to N * N * 4 - 1 do
     Data[I] := 255;
-  PaperTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, 8, 8, TEXTURE_TYPE_TRANSPARENT, false);
+  // glint: bright core with four thin rays that fade out
+  for Y := 0 to N - 1 do
+    for X := 0 to N - 1 do
+    begin
+      A := Abs((X + 0.5) / N * 2 - 1);
+      D := Abs((Y + 0.5) / N * 2 - 1);
+      B := Exp(-D / 0.035) * Sqr(1 - A) + Exp(-A / 0.035) * Sqr(1 - D) + Exp(-(Sqr(A) + Sqr(D)) / 0.012);
+      Data[(Y * N + X) * 4 + 3] := Round(255 * EnsureRange(B, 0, 1));
+    end;
+  StarTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, N, N, TEXTURE_TYPE_TRANSPARENT, true);
   // trail: thinner and weaker to the left, round at the front
   for Y := 0 to N - 1 do
     for X := 0 to N - 1 do
@@ -228,55 +244,76 @@ begin
   CometTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, N, N, TEXTURE_TYPE_TRANSPARENT, true);
 end;
 
-procedure TStage.Confetti(X, Y, Aim: single; Count: integer);
-const
-  COLORS: array[0..5, 0..2] of single = ((1, 0.74, 0.22), (1, 0.32, 0.20), (0.20, 0.72, 0.95), (0.98, 0.95, 0.88), (0.30, 0.85, 0.55), (0.96, 0.42, 0.66));
-var
-  I, C: integer;
+procedure TStage.Fountains(Seconds: single);
 begin
-  for I := 1 to Count do
+  FountainEnd := State.Time + Seconds;
+  FountainDue := 0;
+end;
+
+procedure TStage.GoldRain(Delta: single);
+var
+  C: integer;
+  Depth: single;
+begin
+  GoldDue := Min(8, GoldDue + Delta * 44);
+  while (GoldDue >= 1) and (SparkCount < MAX_SPARKS) do
   begin
-    if SparkCount >= MAX_SPARKS then
-      Exit;
-    C := Random(6);
+    GoldDue := GoldDue - 1;
+    // Depth 0 = far away and small, 1 = close, large and out of focus
+    Depth := Sqr(Random);
+    C := Random(4);
     FillChar(Sparks[SparkCount], SizeOf(TSpark), 0);
-    Sparks[SparkCount].X := X + (Random - 0.5) * 20;
-    Sparks[SparkCount].Y := Y;
-    Sparks[SparkCount].VX := Aim * (90 + Random * 420);
-    Sparks[SparkCount].VY := -(190 + Random * 420) * Abs(Aim);
-    Sparks[SparkCount].Born := State.Time;
-    Sparks[SparkCount].Life := 4 + Random * 3;
-    Sparks[SparkCount].Size := 3.5 + Random * 4;
-    Sparks[SparkCount].R := COLORS[C, 0];
-    Sparks[SparkCount].G := COLORS[C, 1];
-    Sparks[SparkCount].B := COLORS[C, 2];
-    Sparks[SparkCount].Paper := true;
-    Sparks[SparkCount].Spin := 3 + Random * 9;
+    with Sparks[SparkCount] do
+    begin
+      Kind := skGold;
+      X := Random * 820 - 10;
+      Y := -12 - Random * 20;
+      VX := (Random - 0.5) * 16;
+      VY := 52 + 78 * Depth + Random * 20;
+      Born := State.Time;
+      Life := 640 / VY;
+      Size := 1.3 + 1.5 * Random;
+      if Depth > 0.72 then
+        Size := 9 + 9 * Random;
+      Spin := 1.6 + Random * 3.4;
+      R := GOLD[C, 0];
+      G := GOLD[C, 1];
+      B := GOLD[C, 2];
+    end;
     Inc(SparkCount);
   end;
 end;
 
-procedure TStage.ConfettiRain;
-var
-  N: integer;
-begin
-  N := SparkCount;
-  Confetti(Random * 800, -10, 0.0001, 1);
-  if SparkCount > N then
-  begin
-    Sparks[N].VX := (Random - 0.5) * 40;
-    Sparks[N].VY := 40 + Random * 40;
-    Sparks[N].Life := 8;
-  end;
-end;
-
+{ Chrysanthemum: an even ball of burning sparks, hot white inside, colored outside }
 procedure TStage.Firework(X, Y: single);
 var
-  C: integer;
+  C, I: integer;
+  W, V, Mix: single;
 begin
   C := Random(4);
-  Ring(X, Y, LightColors[C, 0], LightColors[C, 1], LightColors[C, 2], 70);
-  Spark(X, Y, LightColors[C, 0], LightColors[C, 1], LightColors[C, 2], 46, 2.4);
+  Ring(X, Y, LightColors[C, 0], LightColors[C, 1], LightColors[C, 2], 46);
+  for I := 0 to 89 do
+  begin
+    if SparkCount >= MAX_SPARKS then
+      Exit;
+    W := I * 2.39996; // golden angle, spreads the sparks evenly
+    V := 190 * Sqrt((I + 0.5) / 90) * (0.92 + 0.16 * Random);
+    Mix := 0.35 * Random;
+    FillChar(Sparks[SparkCount], SizeOf(TSpark), 0);
+    Sparks[SparkCount].Kind := skPyro;
+    Sparks[SparkCount].X := X;
+    Sparks[SparkCount].Y := Y;
+    Sparks[SparkCount].VX := Cos(W) * V * VertexH / VertexW * 1.33;
+    Sparks[SparkCount].VY := Sin(W) * V - 24;
+    Sparks[SparkCount].Born := State.Time;
+    Sparks[SparkCount].Life := 1.0 + Random * 0.9;
+    Sparks[SparkCount].Size := 1.5 + Random * 1.1;
+    Sparks[SparkCount].Spin := 9 + Random * 14;
+    Sparks[SparkCount].R := LightColors[C, 0] + (1 - LightColors[C, 0]) * Mix;
+    Sparks[SparkCount].G := LightColors[C, 1] + (1 - LightColors[C, 1]) * Mix;
+    Sparks[SparkCount].B := LightColors[C, 2] + (1 - LightColors[C, 2]) * Mix;
+    Inc(SparkCount);
+  end;
 end;
 
 { Spectrum and bass of the current music }
@@ -430,7 +467,7 @@ begin
     Sparks[SparkCount].G := G + (1 - G) * 0.35;
     Sparks[SparkCount].B := B + (1 - B) * 0.35;
     Sparks[SparkCount].Ring := false;
-    Sparks[SparkCount].Paper := false;
+    Sparks[SparkCount].Kind := skSpark;
     Inc(SparkCount);
   end;
 end;
@@ -613,8 +650,7 @@ end;
 
 procedure TStage.Celebrate(Delta: single);
 begin
-  if Random < Delta * 14 then
-    ConfettiRain;
+  GoldRain(Delta);
   if Random < Delta * 1.1 then
     Firework(90 + Random * 620, 70 + Random * 200);
 end;
@@ -622,6 +658,7 @@ end;
 procedure TStage.Clear;
 begin
   SparkCount := 0;
+  FountainEnd := 0;
 end;
 
 procedure TStage.DrawSparks(Behind: boolean);
@@ -629,9 +666,20 @@ var
   I, N: integer;
   Now: cardinal;
   Delta, Age, S: single;
-  List, Rings, Papers: TParticleList;
-  NumRings, NumPapers, M: integer;
+  List, Rings, Stars: TParticleList;
+  Kept, NumRings, NumStars, K, Steps: integer;
   P: TParticleInfo;
+  Ratio, Twinkle, Px, Py, Ax, Ay: single;
+
+  procedure Put(CX, CY, Size, Alpha: single);
+  begin
+    P.W := Size * 2;
+    P.H := Size * 2 * Ratio;
+    P.X := CX - P.W / 2;
+    P.Y := CY - P.H / 2;
+    P.Alpha := EnsureRange(Alpha, 0, 1);
+  end;
+
 begin
   if SparksDone and not Behind then
   begin
@@ -639,7 +687,7 @@ begin
     Exit;
   end;
   SparksDone := Behind;
-  if (SparkCount = 0) or not Renderer.SupportsMaterials then
+  if ((SparkCount = 0) and (State.Time > FountainEnd)) or not Renderer.SupportsMaterials then
   begin
     SparkCount := 0;
     SparkTick := SDL_GetTicks;
@@ -648,36 +696,76 @@ begin
   if Soft = nil then
     MakeTextures;
   Now := SDL_GetTicks;
-  Delta := Min(0.05, (Now - SparkTick) / 1000);
+  Delta := Min(0.25, (Now - SparkTick) / 1000);
+  Steps := Max(1, Ceil(Delta / 0.02));
   SparkTick := Now;
 
-  SetLength(List, SparkCount);
+  // the fountains burn strongly at first and then go out
+  if State.Time < FountainEnd then
+  begin
+    FountainDue := FountainDue + Delta * 340 * Min(1, (FountainEnd - State.Time) / 0.9);
+    while (FountainDue >= 1) and (SparkCount < MAX_SPARKS) do
+    begin
+      FountainDue := FountainDue - 1;
+      K := 1 - 2 * Random(2); // 1 = left, -1 = right
+      FillChar(Sparks[SparkCount], SizeOf(TSpark), 0);
+      Sparks[SparkCount].Kind := skPyro;
+      Sparks[SparkCount].X := 400 - K * 345;
+      Sparks[SparkCount].Y := 560;
+      Sparks[SparkCount].VX := K * 26 + (Random + Random - 1) * 85;
+      Sparks[SparkCount].VY := -(350 + 300 * Sqrt(Random));
+      Sparks[SparkCount].Born := State.Time;
+      Sparks[SparkCount].Life := 1.1 + Random * 0.9;
+      Sparks[SparkCount].Size := 1.9 + Random * 1.7;
+      Sparks[SparkCount].Spin := 9 + Random * 14;
+      N := Random(4);
+      Sparks[SparkCount].R := GOLD[N, 0];
+      Sparks[SparkCount].G := GOLD[N, 1];
+      Sparks[SparkCount].B := GOLD[N, 2];
+      // sparks of one frame leave the nozzle one after the other
+      S := (Random - 1) * Delta;
+      Sparks[SparkCount].X := Sparks[SparkCount].X + Sparks[SparkCount].VX * S;
+      Sparks[SparkCount].Y := Sparks[SparkCount].Y + Sparks[SparkCount].VY * S;
+      Sparks[SparkCount].VY := Sparks[SparkCount].VY + 330 * S;
+      Inc(SparkCount);
+    end;
+  end;
+
+  SetLength(List, SparkCount * TRAIL);
   SetLength(Rings, SparkCount);
-  SetLength(Papers, SparkCount);
+  SetLength(Stars, SparkCount);
+  Ratio := VertexW / VertexH;
   N := 0;
+  Kept := 0;
   NumRings := 0;
-  NumPapers := 0;
+  NumStars := 0;
   for I := 0 to SparkCount - 1 do
   begin
     Age := (State.Time - Sparks[I].Born) / Sparks[I].Life;
     if (Age >= 1) or (Age < 0) then
       Continue;
-    M := N + NumRings + NumPapers;
-    if M <> I then
-      Sparks[M] := Sparks[I];
-    with Sparks[M] do
+    if Kept <> I then
+      Sparks[Kept] := Sparks[I];
+    with Sparks[Kept] do
     begin
-      X := X + VX * Delta;
-      Y := Y + VY * Delta;
-      if Paper then
+      // small steps, the flight path is the same at every frame rate
+      for K := 1 to Steps do
       begin
-        VY := VY + (62 - VY) * Min(1, Delta * 1.7);
-        VX := VX * (1 - 1.5 * Delta) + Sin(State.Time * Spin * 0.4 + Spin) * 60 * Delta;
-      end
-      else
-      begin
-        VY := VY + 70 * Delta;
-        VX := VX * (1 - 1.2 * Delta);
+        S := Delta / Steps;
+        X := X + VX * S;
+        Y := Y + VY * S;
+        if Ring or (Kind = skGold) then
+          Continue;
+        if Kind = skPyro then
+        begin
+          VX := VX * (1 - 1.1 * S);
+          VY := VY * (1 - 0.7 * S) + 330 * S;
+        end
+        else
+        begin
+          VY := VY + 70 * S;
+          VX := VX * (1 - 1.2 * S);
+        end;
       end;
       P.TexX1 := 0;
       P.TexY1 := 0;
@@ -686,61 +774,87 @@ begin
       P.ColR := R;
       P.ColG := G;
       P.ColB := B;
-      if Paper then
+      if Ring then
       begin
-        S := Size;
-        P.Alpha := Min(1, (1 - Age) * 5);
-        // the underside is darker, this shows how the paper tumbles
-        P.ColR := R * (0.72 + 0.28 * Sin(State.Time * Spin));
-        P.ColG := G * (0.72 + 0.28 * Sin(State.Time * Spin));
-        P.ColB := B * (0.72 + 0.28 * Sin(State.Time * Spin));
-      end
-      else if Ring then
-      begin
-        S := Size * (0.2 + 0.8 * Sqrt(Age));
-        P.Alpha := Sqr(1 - Age) * 0.9;
-      end
-      else
-      begin
-        S := Size * (1.2 - 0.7 * Age) * 1.6;
-        P.Alpha := (1 - Age) * 0.95;
-      end;
-      P.W := S * 2;
-      P.H := S * 2 * (VertexW / VertexH);
-      if Paper then
-      begin
-        P.W := P.W * (0.25 + 0.75 * Abs(Cos(State.Time * Spin * 0.7)));
-        P.H := P.H * (0.20 + 0.80 * Abs(Sin(State.Time * Spin)));
-      end;
-      P.X := X - P.W / 2;
-      P.Y := Y - P.H / 2;
-      if Paper then
-      begin
-        Papers[NumPapers] := P;
-        Inc(NumPapers);
-      end
-      else if Ring then
-      begin
+        Put(X, Y, Size * (0.2 + 0.8 * Sqrt(Age)), Sqr(1 - Age) * 0.9);
         Rings[NumRings] := P;
         Inc(NumRings);
       end
+      else if Kind = skPyro then
+      begin
+        // burns white, cools down to its color and crackles at the end
+        S := Max(0, 1 - Age * 3);
+        P.ColR := R + (1 - R) * S;
+        P.ColG := G + (1 - G) * S;
+        P.ColB := B + (1 - B) * S;
+        Twinkle := 1;
+        if Age > 0.55 then
+          Twinkle := 0.35 + 0.65 * Abs(Sin(State.Time * Spin + Spin * 7));
+        Px := X;
+        Py := Y;
+        Ax := VX;
+        Ay := VY;
+        for K := 0 to TRAIL - 1 do
+        begin
+          Put(Px, Py, Size * (1.7 - 0.2 * K), (1 - Age) * Twinkle * Sqr(1 - K / TRAIL));
+          List[N] := P;
+          Inc(N);
+          // the trail follows the flight path backwards
+          Px := Px - Ax * 0.011;
+          Py := Py - Ay * 0.011;
+          Ay := Ay - 330 * 0.011;
+        end;
+      end
+      else if Kind = skGold then
+      begin
+        S := Min(1, Min(Age * 8, (1 - Age) * 5));
+        Px := X + Sin(State.Time * Spin * 0.35 + Spin * 5) * 9;
+        if Size > 5 then // close to the eye: large soft disc
+        begin
+          Put(Px, Y, Size, 0.16 * S);
+          List[N] := P;
+          Inc(N);
+        end
+        else
+        begin
+          // a flake flashes when its surface points to the light
+          Twinkle := Power(Abs(Sin(State.Time * Spin + Spin * 11)), 14);
+          Put(Px, Y, Size * 1.5, (0.30 + 0.70 * Twinkle) * S);
+          List[N] := P;
+          Inc(N);
+          if Twinkle > 0.05 then
+          begin
+            Put(Px, Y, Size * (2.5 + 4.5 * Twinkle), Twinkle * S);
+            Stars[NumStars] := P;
+            Inc(NumStars);
+          end;
+        end;
+      end
       else
       begin
+        Put(X, Y, Size * (1.2 - 0.7 * Age) * 1.6, (1 - Age) * 0.95);
         List[N] := P;
         Inc(N);
       end;
     end;
+    Inc(Kept);
   end;
-  SparkCount := N + NumRings + NumPapers;
-  SetLength(Papers, NumPapers);
+  SparkCount := Kept;
   SetLength(List, N);
   SetLength(Rings, NumRings);
+  SetLength(Stars, NumStars);
   Renderer.DepthTest := false;
-  Renderer.DrawParticles(PaperTex, Papers);
   Renderer.SetAdditive(true);
   Renderer.DrawParticles(Soft, List);
+  Renderer.DrawParticles(StarTex, Stars);
   Renderer.DrawParticles(RingTex, Rings);
   Renderer.SetAdditive(false);
+  if State.Time < FountainEnd then
+  begin
+    S := Min(1, (FountainEnd - State.Time) / 0.9) * (0.8 + 0.2 * Sin(State.Time * 41));
+    for K := 0 to 1 do
+      Glow(55 + 690 * K, 556, 150, 190, 1, 0.72, 0.32, 0.55 * S);
+  end;
   Renderer.DepthTest := true;
 end;
 

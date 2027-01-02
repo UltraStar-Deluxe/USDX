@@ -31,5 +31,22 @@ If the frame rate drops below about 42 frames per second, the stage reduces its 
 | `src/screens/UStatPaint.pas` | tiles and rows of the statistics |
 | `src/media/UVideo.pas` (`SearchBars`, `FitVideo`) | detection of black bars and video format |
 | `TMenu.Steer` in `src/menu/UMenu.pas` | arrow keys by position |
+| `src/screens/UScreenSongFolder*` | song folders in front of the song selection |
+| `src/menu/UMenuSelectSlide_Modern.inc` | settings: switch, values side by side, list, volume |
+| `src/base/UWindow.pas` | window, fullscreen and Windows display scaling |
 
-Pitch detection, timing, scoring and saving of results are unchanged. The database code only has additional read queries for high scores and statistics.
+The color in Options → Themes sets the color of everything that is selected (`AccentColor` in `UThemes.pas`, `INK_ACCENT` in `UPaint.pas`).
+
+The algorithms for pitch and scoring are unchanged. What changed around them is described below.
+
+## Microphones (all themes)
+
+**Loudspeakers are not singing.** `UMicGuard.pas` compares the level of each mic (200 to 3000 Hz) with what the mixer plays. Where no note is due the mic hears only the loudspeakers, the ratio of both levels is learned there (20 % quantile of the last 400 values, valid from 25 on). Under a note the mic has to be 3 times louder than this ratio lets expect, 1.8 times while somebody is singing already. As it is a ratio, a higher gain does not help. Without music before the first note and without pauses nothing can be learned, then everything above the threshold counts as before. The filter rests while the mics are played back.
+
+**Gain.** `LearnGain` raises quiet singing above the threshold and keeps the loudspeakers below it.
+
+**Delay.** `Ini.MicDelay` applies to all mics, `InputDeviceConfig[].Offset` is the difference of each device. "Calibrate microphones" plays test tones and looks for them in every recording; channels of one device (SingStar adapters) share the result. Half the window of the pitch detection (43 ms) is added, what the playback position already takes into account is subtracted.
+
+**Picture and sound.** A mic cannot see the screen, so this needs a person: a ball crosses a line in time with a ticking. `TIni.SetAVDelay` moves the mic delay the other way, the singing stays in time.
+
+Phones as microphones: `usdx_phone/README.md`.

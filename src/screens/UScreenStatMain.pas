@@ -376,7 +376,7 @@ begin
   for I := 0 to 3 do
   begin
     A := Ease((T - I * 0.07) / 0.4);
-    StatNumber(ICONS[I], IntToStr(Round(Numbers[I] * A)), Language.Translate(CAPTIONS[I]), 24 + I * 190, 90 + (1 - A) * 16, 182, 84, A);
+    StatNumber(ICONS[I], IntToStr(Round(Numbers[I] * A)), Language.Translate(CAPTIONS[I]), 24 + I * 173, 90 + (1 - A) * 16, 165, 84, A);
   end;
   for I := 0 to 2 do
     if Length(Tops[I]) > 0 then

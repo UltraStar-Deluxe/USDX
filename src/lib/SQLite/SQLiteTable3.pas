@@ -352,7 +352,7 @@ begin
   if Msg <> nil then
     raise ESqliteException.CreateFmt('This game can not successfully read data ' +
     'from one of the database files. Most likely this application crashed last ' +
-    'time while it was changing this file.\n' + s +
+    'time while it was changing this file.'#13 + s +
     '.'#13'Error [%d]: %s.'#13'"%s": %s', [ret, SQLiteErrorStr(ret),SQL, Msg])
   else
     raise ESqliteException.CreateFmt(s, [SQL, 'No message']);

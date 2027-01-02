@@ -56,9 +56,12 @@ type
     private
       procedure DrawMeter;
       procedure DrawPitch;
+      procedure DrawModern;
 
     public
       Visible: boolean;
+      RowX: single; // left end of the bar with the modern themes
+      procedure SetHeight(H: single);
       constructor Create(PosX, PosY, Width, Height: single);
       procedure Draw; override;
   end;
@@ -91,6 +94,9 @@ type
       SelectChannelID: integer;
       SelectAssigneeID: integer;
       SelectThresholdID: integer;
+      SelectDelayID: integer;
+      DelayOptInt:   integer;
+      DelayTexts:    array of UTF8String;
 
       // interaction IDs
       ExitButtonIID: integer;
@@ -108,6 +114,7 @@ type
       procedure BuildAudioInputList;
       procedure ContinueAfterFailedSwitch(Direction: integer);
       procedure SelectActiveAudioInput;
+      procedure UpdateDelay(Init: boolean);
       function ValidateSettings: boolean;
       procedure LeaveScreen;
 
@@ -146,13 +153,17 @@ uses
   UDraw,
   UFiles,
   UGraphic,
+  UHandyAnzeige,
   UHelp,
   UIni,
   ULanguage,
   ULog,
+  UScreenOptionsGame,
   UMain,
   UMenuSelectSlide,
   UMenuText,
+  UMaterial,
+  UPaint,
   URenderer,
   UUnicodeUtils,
   Math,
@@ -169,20 +180,108 @@ type
     iCardSlide,
     iChannelSlide,
     iAssigneeSlide,
+    iDelaySlide,
     iThresholdSlide,
     iMicBoostSlide,
+    iGainAutoSlide,
+    iSpeakerFilterSlide,
+    iMeasureButton,
     iBackButton
   );
+
+function GetDelayText(var Param: integer; Offset: integer; Modify: boolean; OptText: PUTF8String): boolean;
+begin
+  if Param + Offset * 10 < 0 then
+    Result := false
+  else
+  begin
+    if OptText <> nil then
+      OptText^ := Format('%d ms', [Param + Offset * 10]);
+    if Modify then
+      Param := Param + Offset * 10;
+    Result := true;
+  end;
+end;
 
 constructor TVUMeter.Create(PosX, PosY, Width, Height: single);
 begin
   inherited;
 end;
 
+procedure TVUMeter.SetHeight(H: single);
+begin
+  Height := H;
+end;
+
+{ One bar like the settings above: name of the tone, level with the threshold, pitch as a scale }
+procedure TVUMeter.DrawModern;
+const
+  TONE_W = 62;
+var
+  Sound: TCaptureBuffer;
+  BX, BW, BY, Volume, Peak, Delta, Mark, Step, S: single;
+  I: integer;
+  C: TInk;
+begin
+  Sound := ScreenOptionsRecord.PreviewChannel;
+  Sound.AnalyzeBuffer();
+  Volume := EnsureRange(Sound.MaxSampleVolume(), 0, 1);
+  with ScreenOptionsRecord do
+  begin
+    Delta := (SDL_GetTicks() - ChannelPeak.Time) / 1000;
+    Peak := ChannelPeak.Volume - Delta * Delta * PeakDecay;
+    if (Volume > Peak) then
+    begin
+      Peak := Volume;
+      ChannelPeak.Volume := Volume;
+      ChannelPeak.Time := SDL_GetTicks();
+    end;
+    C := Ink(State.R, State.G, State.B);
+  end;
+
+  BX := PosX + TONE_W;
+  BW := Width - TONE_W - 18;
+  BY := PosY + Height * 0.28;
+  S := Min(Theme.OptionsSub.SelectS.TextSize, Height * 0.72); // like the settings
+  PaintBegin;
+  Glass(RowX, PosY, PosX + Width - RowX, Height, INK_GLASS, 0, 10);
+  Write(RowX + 16, PosY + (Height - S) / 2, S, 0, Language.Translate('SING_OPTIONS_RECORD_INPUT'), INK_SOFT, 1, false, PosX - RowX - 24);
+  if Sound.ToneValid then
+    Write(PosX + 30, PosY + (Height - S) / 2, S, 1, Sound.ToneString, INK_WHITE, 1, true, TONE_W - 8)
+  else
+    Write(PosX + 30, PosY + (Height - S) / 2, S, 1, '-', INK_SOFT, 0.6, false);
+
+  // level: below the threshold nothing counts, so the bar stays pale there
+  Mark := IThresholdVals[Ini.ThresholdIndex];
+  Renderer.DrawQuad(BX, BY, 0, BW, 5, 1, 1, 1, 0.14);
+  if (Volume < Mark) then
+    Renderer.DrawQuad(BX, BY, 0, BW * Volume, 5, C.R, C.G, C.B, 0.45)
+  else
+    Renderer.DrawQuad(BX, BY, 0, BW * Volume, 5, C.R, C.G, C.B, 1);
+  if (Peak > 0.005) then
+    Renderer.DrawQuad(BX + (BW - 2) * EnsureRange(Peak, 0, 1), BY, 0, 2, 5, 1, 1, 1, 0.9);
+  Renderer.DrawQuad(BX + BW * Mark, BY - 3, 0, 1.5, 11, 1, 1, 1, 0.75);
+
+  // pitch
+  BY := PosY + Height * 0.66;
+  Step := BW / NumHalftones;
+  for I := 0 to NumHalftones - 1 do
+    if Sound.ToneValid and (Sound.ToneAbs = I) then
+      Renderer.DrawQuad(BX + I * Step, BY - 2, 0, Step - 2, 8, INK_GOLD.R, INK_GOLD.G, INK_GOLD.B, 1)
+    else
+      Renderer.DrawQuad(BX + I * Step, BY, 0, Step - 2, 4, 1, 1, 1, 0.22);
+  PaintEnd;
+end;
+
 procedure TVUMeter.Draw;
 begin
   if not Visible then
     Exit;
+  if MaterialsActive then
+  begin
+    DrawModern;
+    Exit;
+  end;
   DrawMeter;
   DrawPitch;
 end;
@@ -410,7 +509,7 @@ begin
 
   // draw
   SetFontPos(PosX-ToneStringWidth-ToneStringCenterXOffset, PosY + BarHeight - ToneStringHeight/2);
-  SetFontColor(0, 0, 0, 1);
+  SetFontColor(1, 1, 1, 1);
   PrintText(ToneString);
 
 end;
@@ -452,7 +551,13 @@ begin
       SDLK_RETURN:
         begin
           if (SelInteraction = ExitButtonIID) then
-            LeaveScreen;
+            LeaveScreen
+          else if (SelInteraction = ord(iMeasureButton)) and (Length(AudioInputProcessor.DeviceList) > 0) and ValidateSettings() then
+          begin
+            // the panel measures all mics, it needs the devices for itself
+            StopPreview();
+            HandyAnzeige.Einmessen;
+          end;
         end;
       SDLK_DOWN:
         InteractNext;
@@ -588,9 +693,34 @@ begin
       UpdateSelectSlideOptions(SelectAssigneeID, IChannelPlayerTranslated, ChannelToPlayerMapDummy);
       SelectsS[SelectAssigneeID].Visible := false;
     end;
+    UpdateDelay(false);
   end;
 
   StartPreview();
+end;
+
+// Delay of the selected device. Both mics of an adapter with two channels share it.
+procedure TScreenOptionsRecord.UpdateDelay(Init: boolean);
+var
+  Delay: integer;
+begin
+  Delay := Ini.MicDelay;
+  if (CurrentDeviceIndex >= 0) and (CurrentDeviceIndex <= High(AudioInputProcessor.DeviceList)) then
+    with Ini.InputDeviceConfig[AudioInputProcessor.DeviceList[CurrentDeviceIndex].CfgIndex] do
+    begin
+      Delay := Max(0, Ini.MicDelay + Offset);
+      CalculateSelectSlide(Init or (SelInteraction <> ord(iDelaySlide)), @GetDelayText, Delay, DelayOptInt, UTF8StringArray(DelayTexts));
+      Offset := Delay - Ini.MicDelay;
+    end
+  else
+    CalculateSelectSlide(true, @GetDelayText, Delay, DelayOptInt, UTF8StringArray(DelayTexts));
+  if Init then
+  begin
+    SelectDelayID := AddSelectSlide('SING_OPTIONS_GAME_MICDELAY', DelayOptInt, DelayTexts);
+    SelectsS[SelectDelayID].Window := true;
+  end
+  else
+    UpdateSelectSlideOptions(SelectDelayID, DelayTexts, DelayOptInt);
 end;
 
 destructor TScreenOptionsRecord.Destroy;
@@ -784,6 +914,7 @@ begin
 
   SelectsS[SelectChannelID].Visible := HasDevices;
   SelectsS[SelectAssigneeID].Visible := HasDevices;
+  SelectsS[SelectDelayID].Visible := HasDevices;
   VUMeter.Visible := HasDevices;
 end;
 
@@ -807,6 +938,10 @@ begin
 
     // set preview channel as active capture channel
     PreviewChannel.Clear();
+    PreviewChannel.Gain := 1;
+    with Ini.InputDeviceConfig[Device.CfgIndex] do
+      if (Ini.MicGainAuto = 1) and (CurrentChannel[CurrentDeviceIndex] <= High(Gain)) then
+        PreviewChannel.Gain := Gain[CurrentChannel[CurrentDeviceIndex]];
     Device.LinkCaptureBuffer(CurrentChannel[CurrentDeviceIndex], PreviewChannel);
     FillChar(ChannelPeak, SizeOf(TPeakInfo), 0);
     Device.Start();
@@ -854,6 +989,13 @@ begin
     end
     else
       ApplyAudioInputSwitch; // back on the running backend: keep it as the choice
+  end;
+
+  // after the measurement
+  if (PreviewDeviceIndex < 0) and not HandyAnzeige.Visible and Assigned(PreviewChannel) and (Length(AudioInputProcessor.DeviceList) > 0) then
+  begin
+    StartPreview();
+    UpdateDelay(false);
   end;
 
   if ((PreviewDeviceIndex >= 0) and
@@ -917,12 +1059,26 @@ begin
   YNextWidget := Round(SelectsS[SelectAssigneeID].Y + SelectsS[SelectAssigneeID].H + BarUpperSpacing);
   VUMeter := TVUMeter.Create(SelectsS[SelectAssigneeID].TextureSBG.X, YNextWidget, SelectsS[SelectAssigneeID].TextureSBG.W, 2.0*BarHeight);
   YNextWidget := Round(VUMeter.Y + VUMeter.H + BarLowerSpacing);
+  if MaterialsActive then
+    with SelectsS[SelectAssigneeID] do
+    begin
+      VUMeter.Y := Round(TextureSBG.Y + TextureSBG.H) + Theme.OptionsSub.WidgetVSpacing;
+      VUMeter.YInit := VUMeter.Y;
+      VUMeter.SetHeight(TextureSBG.H);
+      VUMeter.RowX := Texture.X;
+      YNextWidget := Round(VUMeter.Y + VUMeter.H) + Theme.OptionsSub.WidgetVSpacing;
+    end;
   NumWidgets := Length(Widgets);
   SetLength(Widgets, NumWidgets + 1);
   Widgets[NumWidgets] := VUMeter;
 
+  UpdateDelay(true);
   SelectThresholdID := AddSelectSlide('SING_OPTIONS_SOUND_THRESHOLD', Ini.ThresholdIndex, IThreshold);
   AddSelectSlide('SING_OPTIONS_SOUND_MIC_BOOST', Ini.MicBoost, IMicBoostTranslated);
+
+  AddSelectSlide('SING_OPTIONS_RECORD_GAIN_AUTO', Ini.MicGainAuto, IVoicePassthroughTranslated);
+  AddSelectSlide('SING_OPTIONS_RECORD_SPEAKER_FILTER', Ini.SpeakerFilter, IVoicePassthroughTranslated);
+  AddButton('SING_OPTIONS_RECORD_MEASURE');
 
   UpdateDeviceWidgets;
 end;

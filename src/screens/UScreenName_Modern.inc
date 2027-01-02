@@ -29,6 +29,7 @@ const
   HIT_MORE  = 11;
   HIT_EASIER = 12;
   HIT_HARDER = 13;
+  HIT_PHONES = 14;
 
 function TScreenName.FaceTexture(Avatar: integer): TTexture;
 begin
@@ -456,6 +457,7 @@ begin
     Dec(I);
   end;
   Ini.SaveNameTemplates;
+  UsdxPhone.ListenAendern;
 
   if EditIndex < 0 then
   begin
@@ -500,6 +502,7 @@ begin
     SetLength(Ini.MorePlayers, Length(Ini.MorePlayers) - 1);
   end;
   Ini.SaveNameTemplates;
+  UsdxPhone.ListenAendern;
   Row := 2;
   Col := EnsureRange(Col, 0, BookCount);
   CloseEdit;
@@ -832,6 +835,7 @@ begin
               Focus;
               StepLevel(Hits[N].I, 1 - 2 * Ord(Hits[N].K = HIT_EASIER));
             end;
+          HIT_PHONES: HandyAnzeige.Umschalten;
           HIT_EDIT:
             begin
               Row := 2;
@@ -908,6 +912,8 @@ begin
       S := S + '|';
     Write(X + W / 2, Y + 168, 34, 1, S, INK_WHITE, 1, true, W - 20);
     Write(X + 12, Y + 8, 17, 0, 'P' + IntToStr(I + 1), Blend(Tint, INK_WHITE, 0.45), 1, true);
+    if UsdxPhone.Aktiv(I) then
+      Symbol('SymbolHandy', X + W - 18, Y + 19, 24, Blend(Tint, INK_WHITE, 0.45));
     Hit(0, I, X, Y, W, H);
 
     // difficulty directly below the card, arrows or a click change it
@@ -1286,6 +1292,13 @@ begin
   SetLength(Hits, 0);
   PaintBegin;
   Write(400, 22, 50, 1, Language.Translate('NAME_NEW_TITLE'), INK_WHITE, Ease(Age * 2.5), true);
+  if UsdxPhone.Vorhanden() and not HandyAnzeige.CardFree then // otherwise the card with the code is there
+  begin
+    Glass(640, 26, 134, 36, INK_GLASS, 0, -1, Ease(Age * 2.5));
+    Symbol('SymbolHandy', 658, 44, 22, INK_WHITE, Ease(Age * 2.5));
+    Write(672, 34, 18, 0, Language.Translate('HANDY_SHORT'), INK_WHITE, Ease(Age * 2.5), false, 96);
+    Hit(HIT_PHONES, 0, 640, 26, 134, 36);
+  end;
   DrawCards(Age);
   DrawActions(Age);
   DrawFavorites(Age);

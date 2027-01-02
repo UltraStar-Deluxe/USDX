@@ -238,6 +238,9 @@ type
 
       NextRandomSearchIdx: cardinal;
 
+      SearchFromFolders: boolean; // the search was opened on the folder screen and leads back there
+      EnteredFromMain: boolean; // set by the main menu, cleared once the song screen is shown
+
       constructor Create; override;
       procedure SetScroll;
       procedure SetScrollRefresh;
@@ -264,6 +267,9 @@ type
       procedure CloseMessage();
 
       procedure GenerateThumbnails();
+      procedure SearchAllFolders;
+      function  EndSearchFromFolders(KeepSearch: boolean = false): boolean;
+      procedure InitCover(B: integer);
       procedure SyncCoversToSongs();
       procedure OnShow; override;
       procedure OnShowFinish; override;
@@ -287,6 +293,7 @@ type
 
       //Party Mode
       procedure SelectRandomSong;
+      procedure SelectRandomStartSong;
       procedure SetJoker;
       procedure SetStatics;
       procedure FilterDuetsInPartyMode;
@@ -321,6 +328,7 @@ type
         Level:        integer;
       end;
       MouseX, MouseY: integer;
+      PhonesFocus: boolean;  // the QR code is selected by the keys
       StaticPanel: integer;  // large area below the covers, -1 = none
       procedure LoadStats;
       function LevelSwitchable: boolean;
@@ -333,6 +341,11 @@ type
       procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
       procedure DrawStatsTall(X, Y, W, H: single);
       procedure DrawStats;
+      // QR code for the phones, a click opens the panel (see UHandyAnzeige)
+      procedure DrawPhones;
+      function  PhonesAt(X, Y: integer): boolean;
+      function  PhonesAbove: boolean;
+      function  PhonesKey(PressedKey: cardinal): boolean;
 
     public
 
@@ -375,6 +388,8 @@ implementation
 uses
   UAudioPlaybackBase,
   UGraphic,
+  UHandyAnzeige,
+  UUsdxPhone,
   UHelp,
   ULog,
   UMaterial,
@@ -604,6 +619,9 @@ procedure TScreenSong.RestoreState(const State: TSongScreenState);
 var
   I, Target: integer;
 begin
+  if State.SearchActive then
+    SearchAllFolders;
+
   Target := -1;
   if (State.SelectionKey <> '') then
   begin
@@ -937,6 +955,9 @@ begin
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
     + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
+    if PhonesKey(PressedKey) then
+      Exit;
+
     //Jump to Artist/Title
     if ((SDL_ModState and KMOD_LALT <> 0) and (FreeListMode)) then
     begin
@@ -1237,7 +1258,7 @@ begin
             else if (SDL_ModState = LCTRL_MODIFIER) and (Ini.TabsAtStartup = 1) then // random in all categories
             begin
               repeat
-                I2 := Random(High(CatSongs.Song) + 1);
+                I2 := Random(CatSongs.FolderHigh + 1);
               until (not CatSongs.Song[I2].Main);
 
               SelectSong(I2);
@@ -1347,6 +1368,9 @@ begin
             Exit;
           end;
 
+          if FreeListMode and (CatSongs.CatNumShow = -2) and EndSearchFromFolders then
+            Exit;
+
           if (FreeListMode) then
           begin
             Fix := true;
@@ -1437,6 +1461,7 @@ begin
                   SkipTo(CatSongs.VisibleIndex(Interaction), Interaction, CatSongs.VisibleSongs)
                 else
                   FixSelected;
+                SelectRandomStartSong;
               end
               else
               begin
@@ -1450,7 +1475,12 @@ begin
                   smPartyFree: FadeTo(@ScreenPartyNewRound);
                   smJukebox: FadeTo(@ScreenJukeboxPlaylist);
                   smPartyTournament: FadeTo(@ScreenPartyTournamentRounds);
-                  else FadeTo(@ScreenMain);
+                  else
+                    // back to the folder selection if there is one
+                    if ScreenSongFolder.IsAvailable then
+                      FadeTo(ScreenSongFolder.Prepare(@ScreenSong))
+                    else
+                      FadeTo(@ScreenMain);
                 end;
 
               end;
@@ -1713,6 +1743,14 @@ begin
     begin
       SetLevel(LevelAt(X, Y));
       Exit(true);
+    end;
+
+    if PhonesAt(X, Y) then
+    begin
+      if BtnDown and (MouseButton = SDL_BUTTON_LEFT) then
+        HandyAnzeige.Umschalten;
+      if MouseButton in [0, SDL_BUTTON_LEFT] then
+        Exit(true);
     end;
 
     case TSongMenuMode(Ini.SongMenu) of
@@ -2090,6 +2128,7 @@ begin
   // Song List
   //Songs.LoadSongList; // moved to the UltraStar unit
 
+  CatSongs.OthersAdded := false;
   CatSongs.Refresh;
   GenerateThumbnails();
 
@@ -2375,10 +2414,77 @@ begin
     Interaction := 0;
 end;
 
+{ The search finds songs of all folders, even if only one is shown. They are appended with their covers
+  on the first search. Parties stay in the folder that was chosen for them. }
+procedure TScreenSong.SearchAllFolders;
+var
+  I: integer;
+begin
+  if (CatSongs.ActiveFolder = '') or CatSongs.OthersAdded or not (Mode in [smNormal, smJukebox]) then
+    Exit;
+
+  CatSongs.AddOtherFolders;
+  I := Length(Button);
+  SetLength(Button, Length(CatSongs.Song)); // AddButton goes on behind the last one, see SetButtonLength
+  for I := I to High(Button) do
+  begin
+    AddButton(300 + I*250, 140, 200, 200, PATH_NONE, TEXTURE_TYPE_PLAIN, Theme.Song.Cover.Reflections);
+    Button[I].Visible := false;
+    Button[I].Selected := false;
+    InitCover(I);
+  end;
+end;
+
+// True if the search came from the folders, then they are shown again. KeepSearch: the search stays open there
+function TScreenSong.EndSearchFromFolders(KeepSearch: boolean): boolean;
+begin
+  Result := SearchFromFolders;
+  SearchFromFolders := false;
+  if not Result then
+    Exit;
+  CatSongs.SetFilter('', fltAll);
+  HideCatTL;
+  PlaylistMan.UnsetPlaylist;
+  Interaction := 0;
+  ChessboardMinLine := 0;
+  ListMinLine := 0;
+  StopMusicPreview();
+  if KeepSearch then
+  begin
+    ScreenSongFolder.Prepare(@ScreenSong);
+    Display.SwitchTo(@ScreenSongFolder);
+  end
+  else
+  begin
+    AudioPlayback.PlaySound(SoundLib.Back);
+    FadeTo(ScreenSongFolder.Prepare(@ScreenSong));
+  end;
+end;
+
+// gives the button the cover of its song, the file is loaded when it is shown
+procedure TScreenSong.InitCover(B: integer);
+var
+  CoverFile: IPath;
+begin
+  if not Assigned(CatSongs.Song[B].CoverTex) then
+  begin
+    CoverFile := CatSongs.Song[B].Path.Append(CatSongs.Song[B].Cover);
+    if not CoverFile.IsFile() then
+      CatSongs.Song[B].Cover := PATH_NONE;
+
+    if CatSongs.Song[B].Cover.IsUnset then
+      CoverFile := Skin.GetTextureFileName('SongCover');
+
+    CatSongs.Song[B].CoverTex := Renderer.CreateEmptyTexture(CoverFile);
+  end;
+
+  Button[B].Texture.Free();
+  Button[B].Texture := CatSongs.Song[B].CoverTex.Clone();
+end;
+
 procedure TScreenSong.SyncCoversToSongs();
 var
   B: integer;
-  CoverFile: IPath;
 begin
   if (Length(Button) = 0) or (Length(CatSongs.Song) = 0) then
     Exit;
@@ -2393,20 +2499,7 @@ begin
     UnloadCover(B);
 
     // Refresh creates new category songs without initialized cover textures.
-    if not Assigned(CatSongs.Song[B].CoverTex) then
-    begin
-      CoverFile := CatSongs.Song[B].Path.Append(CatSongs.Song[B].Cover);
-      if not CoverFile.IsFile() then
-        CatSongs.Song[B].Cover := PATH_NONE;
-
-      if CatSongs.Song[B].Cover.IsUnset then
-        CoverFile := Skin.GetTextureFileName('SongCover');
-
-      CatSongs.Song[B].CoverTex := Renderer.CreateEmptyTexture(CoverFile);
-    end;
-
-    Button[B].Texture.Free();
-    Button[B].Texture := CatSongs.Song[B].CoverTex.Clone();
+    InitCover(B);
     Button[B].Selected := False;
   end;
 end;
@@ -2645,7 +2738,7 @@ begin
       if not Interaction = 0 then Text[TextNumber].Text := Text[TextNumber].Text + '/' + IntToStr(CatSongs.Song[Interaction - CatSongs.Song[Interaction].CatNumber].CatNumber);
     end
     else
-      Text[TextNumber].Text := IntToStr(Interaction+1) + '/' + IntToStr(Length(CatSongs.Song));
+      Text[TextNumber].Text := IntToStr(Interaction+1) + '/' + IntToStr(CatSongs.FolderHigh + 1);
   end
   else
   begin
@@ -2671,6 +2764,7 @@ procedure TScreenSong.SetRouletteScroll;
 var
   B:      integer;
   Angle:    real;
+  PathAngle, Way: real;
   Pos:    real;
   VS:     integer;
   Padding:     real;
@@ -2702,6 +2796,16 @@ begin
       begin
         LoadCover(B);
         Angle := Pi * (Pos / Min(VS, 5)); // Range: (-1/4*Pi .. +1/4*Pi)
+        PathAngle := Angle;
+        if MaterialsActive and (Abs(Pos) > 1) and (Abs(Pos) < 2) then
+        begin
+          // On the way from the second to the third row a cover first gets smaller and then moves outwards,
+          // so that it never touches the QR code in the corner. The places at rest stay the same.
+          Way := Abs(Pos) - 1;
+          PathAngle := Pi * Sign(Pos) * (1 + Way * Way * Way) / Min(VS, 5);
+          Way := 1 - Way;
+          Angle := Pi * Sign(Pos) * (2 - Way * Way * Way) / Min(VS, 5);
+        end;
 
         Button[B].H := Abs(Theme.Song.Cover.H * AutoWidthCorrection * cos(Angle*0.8));
         Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
@@ -2716,7 +2820,7 @@ begin
         Button[B].DeSelectReflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
 
         Padding := (Button[B].W - Theme.Song.Cover.W)/2;
-        X := Sin(Angle*1.3) * 0.9 * 1.6;
+        X := Sin(PathAngle*1.3) * 0.9 * 1.6;
 
         Button[B].X := Theme.Song.Cover.X + Theme.Song.Cover.W * X - Padding;
         Button[B].Y := ((Theme.Song.Cover.Y) + ((Theme.Song.Cover.H) - Abs(Theme.Song.Cover.H * cos(Angle))) * 0.5) - (Button[B].H - (Button[B].H/AutoWidthCorrection));
@@ -3148,6 +3252,7 @@ var
 begin
   inherited;
 
+  PhonesFocus := false;
   CloseMessage();
 
   if (TSongMenuMode(Ini.SongMenu) in [smChessboard, smList]) then
@@ -3308,6 +3413,10 @@ begin
   if (ScreenSong.Mode = smJukebox) and (Ini.PartyPopup = 1) then
     ScreenSongMenu.MenuShow(SM_Jukebox);
 
+  if EnteredFromMain then
+    SelectRandomStartSong;
+  EnteredFromMain := false;
+
   isScrolling := false;
   SetJoker;
   SetStatics;
@@ -3354,7 +3463,6 @@ begin
   FixSelected;
   //if (Mode = smPartyTournament) then
   //  PartyTime := SDL_GetTicks();
-
 end;
 
 procedure TScreenSong.OnHide;
@@ -3594,6 +3702,9 @@ begin
     VideoAlpha := Button[interaction].Texture.Alpha * (CoverTime-1)
   else
     VideoAlpha := 1;
+
+  if MaterialsActive then
+    DrawPhones;
 
   //Instead of Draw FG Procedure:
   //We draw Buttons for our own
@@ -4164,6 +4275,16 @@ begin
   end;
 end;
 
+// selects a random visible song (or category) if enabled in the options
+procedure TScreenSong.SelectRandomStartSong;
+begin
+  if (Ini.RandomStartSong = 1) and (Mode = smNormal) and (CatSongs.VisibleSongs > 0) then
+  begin
+    SkipTo(Random(CatSongs.VisibleSongs));
+    FixSelected;
+  end;
+end;
+
 procedure TScreenSong.SelectRandomSong;
 var
   I, I2, Count, RealTarget: integer;
@@ -4178,7 +4299,7 @@ begin
           if (Ini.TabsAtStartup = 1) then
           begin
             repeat
-              I2 := Low(CatSongs.Song) + Random(High(CatSongs.Song) + 1 - Low(CatSongs.Song));
+              I2 := Low(CatSongs.Song) + Random(CatSongs.FolderHigh + 1 - Low(CatSongs.Song));
             until CatSongs.Song[I2].Main = false;
 
             // search cat
@@ -4615,7 +4736,7 @@ begin
   Result := nil;
   SetLength(Result, 0);
 
-  for I := 0 to High(CatSongs.Song) do
+  for I := 0 to CatSongs.FolderHigh do
   begin
     if Party.bPartyGame then
     begin
@@ -4800,7 +4921,7 @@ begin
   SetLength(Result, 0);
   if CatSongs.Song[Interaction].Main then
   begin
-    for I := 0 to High(CatSongs.Song) do
+    for I := 0 to CatSongs.FolderHigh do
     begin
       if not CatSongs.Song[I].Main and (CatSongs.Song[I].Medley.Source >= MinSource) then
       begin

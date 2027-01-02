@@ -92,7 +92,7 @@ begin
   // the hall lights go down before the winner is known
   A := 0.34 * Ease((T - T_WINNER + 1.0) / 0.8) * (1 - 0.45 * Win);
   Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0.01, 0.02, 0.18 + A);
-  // confetti and fireworks behind faces, names and scores
+  // falling gold and fireworks behind faces, names and scores
   Stage.DrawSparks(true);
   PaintBegin;
   Renderer.CaptureBackdrop;
@@ -170,7 +170,7 @@ begin
     if L > 0 then
     begin
       Pop := Overshoot((T - T_WINNER - 0.15) / 0.6);
-      Symbol('SymbolKrone', CeremonyX[P], Y - D * 0.62 - 90 * (1 - Pop), 46, INK_GOLD, Min(1, L * 2));
+      Crown(CeremonyX[P], Y, D, Pop, Min(1, L * 2));
     end
     else if (N > 1) and (Win > 0) then
     begin
@@ -198,7 +198,7 @@ begin
     S := Text[TextArtist].Text + UTF8Encode(WideString(' ' + WideChar($2013) + ' ')) + Text[TextTitle].Text
   else
     S := '';
-  Write(400, 8, 18, 1, S, INK_SOFT, 1, false, 700);
+  Write(400, 8, 18, 1, S, INK_SOFT, 1, false, 620);
   if Win > 0 then
   begin
     if N = 1 then
@@ -210,11 +210,11 @@ begin
     Pop := 0.55 + 0.45 * Overshoot((T - T_WINNER) / 0.55);
     D := 58 * Pop;
     Shine(400 - 150, 54, 300, 20, INK_GOLD, 0.30 * Win, 44);
-    Write(400, 64 - D / 2, D, 1, S, INK_SAND, Win, true, 640);
+    Write(400, 64 - D / 2, D, 1, S, INK_SAND, Win, true, 620);
   end;
   PaintEnd;
 
-  // sparks while counting, then confetti and fireworks
+  // sparks while counting, then fountains, falling gold and fireworks
   if (Rise > 0) and (Rise < 1) and (Random < TimeSkip * 40) then
     for I := 0 to N - 1 do
     begin
@@ -224,8 +224,7 @@ begin
   if (Win > 0) and (Best > 0) and not CeremonyBurst then
   begin
     CeremonyBurst := true;
-    for K := 0 to 1 do
-      Stage.Confetti(20 + 760 * K, 480, (1 - 2 * K) * 1.0, 85);
+    Stage.Fountains(3.2);
     for I := 0 to N - 1 do
       if Player[I].ScoreTotalInt = Best then
       begin
@@ -235,8 +234,7 @@ begin
   end;
   if (T > T_WINNER + 0.8) and (T < T_WINNER + 40) and (Best > 0) then
   begin
-    if Random < TimeSkip * 14 then
-      Stage.ConfettiRain;
+    Stage.GoldRain(TimeSkip);
     if Random < TimeSkip * 0.9 then
       Stage.Firework(90 + Random * 620, 70 + Random * 130);
   end;

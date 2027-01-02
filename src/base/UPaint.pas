@@ -48,10 +48,13 @@ const
   INK_SOFT:   TInk = (R: 0.70; G: 0.77; B: 0.82);
   INK_SAND:   TInk = (R: 1.00; G: 0.80; B: 0.55);
   INK_GLASS:  TInk = (R: 0.09; G: 0.15; B: 0.19);
-  INK_ACCENT: TInk = (R: 1.00; G: 0.40; B: 0.10);
   INK_GOLD:   TInk = (R: 1.00; G: 0.74; B: 0.22);
   INK_SILVER: TInk = (R: 0.78; G: 0.85; B: 0.92);
   INK_BRONZE: TInk = (R: 0.88; G: 0.52; B: 0.28);
+
+var
+  // chosen elements, set by the color of the options
+  INK_ACCENT: TInk = (R: 1.00; G: 0.40; B: 0.10);
 
 function Ink(R, G, B: single): TInk;
 function Blend(const A, B: TInk; T: single): TInk;
@@ -68,6 +71,8 @@ procedure Picture(Tex: TTexture; X, Y, W, H: single; const C: TInk; Radius: sing
 // face in a colored glass ring, D is the diameter in vertical units
 procedure Face(Tex: TTexture; CX, CY, D: single; const C: TInk; Lit: single = 0; Alpha: single = 1);
 procedure Symbol(const Name: string; CX, CY, H: single; const C: TInk; Alpha: single = 1);
+// golden crown on a face of diameter D around CX, CY. Drop 0..1: falls down from above
+procedure Crown(CX, CY, D, Drop, Alpha: single);
 
 { Face from the player list, otherwise the initial. Place from 0 on gives gold, silver
   and bronze including a badge with the place, -1 leaves both out. }
@@ -260,6 +265,15 @@ begin
   T.ColB := C.B;
   T.Alpha := Alpha;
   Renderer.DrawTexture(T);
+end;
+
+procedure Crown(CX, CY, D, Drop, Alpha: single);
+const
+  SIZE  = 0.56;  // of the face
+  LOWER = 0.40;  // lower edge of the crown in the picture, from its middle
+begin
+  // the circlet lies on the upper rim of the face
+  Symbol('SymbolKrone', CX, CY - D * (0.5 - 0.10) - D * SIZE * LOWER - D * 0.8 * (1 - Drop), D * SIZE, INK_WHITE, Alpha);
 end;
 
 procedure Prepare(Size: single; Bold: boolean);

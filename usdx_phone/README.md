@@ -13,7 +13,6 @@ Players scan a QR code and sing into their phone, in the browser or in the Andro
 
     cd usdx_phone/helfer
     GOOS=windows CGO_ENABLED=0 go build -ldflags "-s -w -H windowsgui" -o ../../game/plugins/usdx_phone/usdx_phone.exe .
-    cp ../plugin/abgleich.wav ../../game/plugins/usdx_phone/
 
 `usdx_phone/bauen.sh alles` also builds the app. It needs your own signing key (`HM_KEYSTORE`, `HM_KEYSTORE_PASS`), none is part of this repository. `go test ./...` in `helfer` runs the unit tests.
 

@@ -65,6 +65,7 @@ type
       Red, Green, Blue: integer;
 
       function CreateStatic(X, Y, W, H, Z, ColR, ColG, ColB: single; const TexName: IPath): TStatic;
+      procedure DrawModern;
 
     public
       constructor Create(PosX, PosY: single; SelectR, SelectG, SelectB: TSelectSlide; Red, Green, Blue: integer);
@@ -135,10 +136,13 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UMaterial,
   UMenuButton,
+  UPaint,
   USkins,
   URenderer,
   UUnicodeUtils,
+  Math,
   SysUtils;
 
 type
@@ -270,8 +274,48 @@ begin
   Result.Visible := true;
 end;
 
+{ Modern themes: a row for each color with name, track and value }
+procedure TLyricsColorPicker.DrawModern;
+const
+  INKS: array[0..2] of TInk = ((R: 0.95; G: 0.22; B: 0.20), (R: 0.20; G: 0.80; B: 0.36), (R: 0.20; G: 0.50; B: 1.00));
+var
+  I, Value: integer;
+  S: TSelectSlide;
+  X0, W0, TX, TW, MY: single;
+begin
+  PaintBegin;
+  Glass(Sample.Texture.X, Sample.Texture.Y, Sample.Texture.W - 6, Sample.Texture.H,
+    Ink(Sample.Texture.ColR, Sample.Texture.ColG, Sample.Texture.ColB), 0.5, 8);
+  for I := 0 to 2 do
+  begin
+    case I of
+      0: begin S := SelectR; Value := Red; end;
+      1: begin S := SelectG; Value := Green; end;
+      else begin S := SelectB; Value := Blue; end;
+    end;
+    X0 := S.X;
+    W0 := S.TextureSBG.X + S.TextureSBG.W - X0;
+    MY := S.Y + S.H / 2;
+    Glass(X0, S.Y, W0, S.H, Blend(INK_GLASS, INK_ACCENT, Ord(S.Selected)), 0.5 * Ord(S.Selected), 5);
+    Write(X0 + 10, MY - 7.5, 15, 0, S.Text.Text, INK_WHITE, 1, S.Selected);
+    TX := StaticR.Texture.X;
+    TW := StaticR.Texture.W;
+    Glass(TX, MY - 3, TW, 6, Ink(0.05, 0.07, 0.10), 0, -1);
+    Glass(TX, MY - 3, Max(TW * Value / 255, 6), 6, INKS[I], 0.6, -1);
+    Glass(TX + TW * Value / 255 - Square(12) / 2, MY - 6, Square(12), 12, INK_WHITE, 1, -1);
+    Write(TX + TW + 15, MY - 7.5, 15, 1, IntToStr(Value), INK_WHITE, 1, true);
+  end;
+  PaintEnd;
+end;
+
 procedure TLyricsColorPicker.Draw;
 begin
+  if MaterialsActive then
+  begin
+    DrawModern;
+    Exit;
+  end;
+
   StaticR.Draw;
   StaticG.Draw;
   StaticB.Draw;

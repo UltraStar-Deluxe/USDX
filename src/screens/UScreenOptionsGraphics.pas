@@ -51,8 +51,8 @@ type
       IResolutionEmpty:    array of UTF8String;
       ResolutionEmpty:     integer; // not used, only to prevent changing original by-ref passed variable
 
-      OldWindowMode:       integer;
 
+      procedure Leave;
       procedure UpdateWindowMode;
       procedure UpdateResolution;
 
@@ -78,6 +78,7 @@ uses
   ULanguage,
   ULog,
   UUnicodeUtils,
+  UWindow,
   SysUtils;
 
 type
@@ -111,9 +112,7 @@ begin
       SDLK_ESCAPE,
       SDLK_BACKSPACE :
         begin
-          Ini.Save;
-          AudioPlayback.PlaySound(SoundLib.Back);
-          FadeTo(@ScreenOptions);
+          Leave;
         end;
       SDLK_TAB:
       begin
@@ -122,15 +121,7 @@ begin
       SDLK_RETURN:
         begin
           if SelInteraction = ord(iBackButton) then
-          begin
-            Ini.Save;
-            AudioPlayback.PlaySound(SoundLib.Back);
-
-            if OldWindowMode <> Ini.FullScreen then UGraphic.UpdateVideoMode()
-            else UGraphic.UpdateResolution();
-
-            FadeTo(@ScreenOptions);
-          end;
+            Leave;
         end;
       SDLK_DOWN:
         InteractNext;
@@ -145,9 +136,7 @@ begin
           end;
 
           if (Interaction = SelectWindowMode) then
-          begin
             UpdateResolution;
-          end;
 
         end;
       SDLK_LEFT:
@@ -159,12 +148,19 @@ begin
           end;
 
           if (Interaction = SelectWindowMode) then
-          begin
             UpdateResolution;
-          end;
         end;
     end;
   end;
+end;
+
+// every way out applies the window mode and the resolution
+procedure TScreenOptionsGraphics.Leave;
+begin
+  ApplyWindowOptions;
+  Ini.Save;
+  AudioPlayback.PlaySound(SoundLib.Back);
+  FadeTo(@ScreenOptions);
 end;
 
 constructor TScreenOptionsGraphics.Create;
@@ -182,7 +178,7 @@ procedure TScreenOptionsGraphics.OnShow;
 begin
   inherited;
 
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
+  StoreWindow;
 
   UpdateWindowMode();
   UpdateResolution();
@@ -207,7 +203,7 @@ begin
 
   UpdateWindowMode;
 
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
+  StoreWindow;
   UpdateResolution;
 
 end;
@@ -216,7 +212,6 @@ procedure TScreenOptionsGraphics.UpdateWindowMode;
 begin
 
   UpdateSelectSlideOptions(SelectWindowMode, IFullScreenTranslated, Ini.FullScreen);
-  OldWindowMode := integer(Ini.FullScreen);
 end;
 
 procedure TScreenOptionsGraphics.UpdateResolution;

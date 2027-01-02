@@ -142,6 +142,7 @@ type
 
       procedure Init(const Filename: IPath);
       procedure ConvertFrom101To110();
+      function KeepFile(const Kind: string; Move: boolean): string;
       procedure ReadScore(Song: TSong; Count: integer = 5);
       procedure AddScore(Song: TSong; Level, TrackCount, TrackMask: integer; const Name: UTF8String; Score: integer);
       procedure WriteScore(Song: TSong);
@@ -215,6 +216,7 @@ procedure TDataBaseSystem.Init(const Filename: IPath);
 var
   Version:            integer;
   finalizeConversion: boolean;
+  Kept:               string;
 begin
   if Assigned(ScoreDB) then
     Exit;
@@ -228,6 +230,19 @@ begin
     fFilename := Filename;
 
     Version := GetVersion();
+
+    // never touch an older database without a copy
+    if (Version < cDBVersion) and ScoreDB.TableExists(cUS_Scores) then
+    begin
+      Kept := KeepFile('backup', false);
+      if (Kept <> '') then
+        Log.LogStatus('Older database, copy saved as "' + Kept + '"', 'TDataBaseSystem.Init')
+      else
+        Log.LogWarn('Older database, the copy could not be saved', 'TDataBaseSystem.Init');
+    end;
+
+    // all or nothing: if something fails the file stays as it was
+    ScoreDB.BeginTransaction;
 
     // add Table cUS_Statistics_Info
     // needed in the conversion from 1.01 to 1.1
@@ -246,7 +261,14 @@ begin
     // convert data from 1.01 to 1.1
     // part #1 - prearrangement
     finalizeConversion := false;
-    if (Version = 0) AND ScoreDB.TableExists('US_Scores') then
+    if (Version = 0) and ScoreDB.TableExists('us_scores_101') and ScoreDB.TableExists('us_songs_101') then
+    begin
+      // an earlier conversion was interrupted: the old tables are complete, the new ones are not
+      ScoreDB.ExecSQL('DROP TABLE IF EXISTS [' + cUS_Scores + '];');
+      ScoreDB.ExecSQL('DROP TABLE IF EXISTS [' + cUS_Songs + '];');
+      finalizeConversion := true;
+    end
+    else if (Version = 0) AND ScoreDB.TableExists('US_Scores') and ScoreDB.TableExists('US_Songs') then
     begin
       // rename old tables - to be able to insert new table structures
       ScoreDB.ExecSQL('ALTER TABLE US_Scores RENAME TO us_scores_101;');
@@ -386,13 +408,18 @@ begin
     if (Version < cDBVersion) then
       SetVersion(cDBVersion);
 
+    ScoreDB.Commit;
+
   except
     on E: Exception do
     begin
-      Log.LogError(E.Message, 'TDataBaseSystem.Init');;
-      FreeAndNil(ScoreDB);
-      DeleteFile(Filename.ToNative());
-      Log.LogCritical(E.Message, 'TDataBaseSystem.Init');
+      Log.LogError(E.Message, 'TDataBaseSystem.Init');
+      FreeAndNil(ScoreDB); // also takes back an open transaction
+      // Put the file aside so that the next start works with a new one. It is never deleted, it holds all scores.
+      Kept := KeepFile('unreadable', true);
+      if (Kept <> '') then
+        Kept := LineEnding + LineEnding + 'The database was kept as:' + LineEnding + Kept;
+      Log.LogCritical(E.Message + Kept, 'TDataBaseSystem.Init');
     end;
   end;
 
@@ -437,40 +464,117 @@ begin
 end;
 
 (**
+ * Saves the database file beside the original as Ultrastar_<Kind>_<time>.db, as a copy or (Move) by renaming it.
+ * Result: full name, empty if that failed
+ *)
+function TDataBaseSystem.KeepFile(const Kind: string; Move: boolean): string;
+var
+  Target: IPath;
+  Done:   boolean;
+  Source, Copy: TFileStream;
+begin
+  Target := fFilename.GetPath.Append(fFilename.GetName.SetExtension('').ToUTF8 + '_' + Kind + '_' +
+    FormatDateTime('yyyymmdd-hhnnss', Now) + '.db');
+  if Move then
+    Done := fFilename.Rename(Target)
+  else
+  begin
+    // the database is open here, IPath.CopyFile wants the file for itself
+    Done := false;
+    Source := nil;
+    Copy := nil;
+    try
+      try
+        Source := TFileStream.Create(fFilename.ToNative, fmOpenRead or fmShareDenyNone);
+        Copy := TFileStream.Create(Target.ToNative, fmCreate);
+        Copy.CopyFrom(Source, 0);
+        Done := Copy.Size = Source.Size;
+      except
+        on E: Exception do
+          Log.LogError(E.Message, 'TDataBaseSystem.KeepFile');
+      end;
+    finally
+      Copy.Free;
+      Source.Free;
+    end;
+  end;
+  if Done then
+    Result := Target.ToNative
+  else
+    Result := '';
+end;
+
+(**
  * Convert Database from 1.01 to 1.1
+ *
+ * Databases of other versions and forks also come without a version number. So every column that is
+ * known here and exists in the old table is taken over, all others get their default.
  *)
 procedure TDataBaseSystem.ConvertFrom101To110();
+
+  // text of the old database: already UTF-8 (newer versions) or CP1252 (1.01)
+  function ToUTF8(const Text: RawByteString): UTF8String;
+  begin
+    if IsUTF8String(Text) then
+      Result := Text
+    else
+      DecodeStringUTF8(Text, Result, encCP1252);
+  end;
+
+  // Required: columns with the value for missing or empty fields, Optional: only if they exist
+  procedure CopyTable(const Source, Target: string; const Required, Defaults, Optional: array of string);
+  var
+    I: integer;
+    Names, Values: string;
+
+    function Exists(const Column: string): boolean;
+    begin
+      Result := ScoreDB.GetTableValue('SELECT COUNT(*) FROM pragma_table_info(''' + Source + ''') ' +
+                                      'WHERE lower([name]) = ''' + LowerCase(Column) + '''') > 0;
+    end;
+
+    procedure Add(const Column, Value: string);
+    begin
+      if (Names <> '') then
+      begin
+        Names  := Names + ', ';
+        Values := Values + ', ';
+      end;
+      Names  := Names + '[' + Column + ']';
+      Values := Values + Value;
+    end;
+
+  begin
+    Names  := '';
+    Values := '';
+    for I := 0 to High(Required) do
+      if Exists(Required[I]) then
+        Add(Required[I], 'COALESCE([' + Required[I] + '], ' + Defaults[I] + ')')
+      else
+        Add(Required[I], Defaults[I]);
+    for I := 0 to High(Optional) do
+      if Exists(Optional[I]) then
+        // an older conversion wrote the word NULL
+        Add(Optional[I], 'NULLIF([' + Optional[I] + '], ''NULL'')');
+    ScoreDB.ExecSQL('INSERT INTO [' + Target + '] (' + Names + ') SELECT ' + Values + ' FROM [' + Source + '];');
+  end;
+
 var
   TableData:      TSQLiteUniTable;
   tempUTF8String: UTF8String;
 begin
-  if not ScoreDB.ContainsColumn('us_scores_101', 'Date') then
-  begin
-    Log.LogInfo(
-      'Outdated song database found - ' +
-      'begin conversion from V1.01 to V1.1', 'TDataBaseSystem.Convert101To110');
+  Log.LogInfo('Outdated song database found - begin conversion', 'TDataBaseSystem.Convert101To110');
 
-    // insert old values into new db-schemes (/tables)
-    ScoreDB.ExecSQL(
-      'INSERT INTO ' + cUS_Scores +
-      ' ([SongID], [Difficulty], [TrackCount], [TrackMask], [Player], [Score], [Date])' +
-      ' SELECT SongID, Difficulty, 1, 1, Player, Score, NULL FROM us_scores_101;');
-  end else
-  begin
-    Log.LogInfo(
-      'Outdated song database  found - ' +
-      'begin conversion from V1.01 Challenge Mod to V1.1', 'TDataBaseSystem.Convert101To110');
-
-    // insert old values into new db-schemes (/tables)
-    ScoreDB.ExecSQL(
-      'INSERT INTO ' + cUS_Scores +
-      ' ([SongID], [Difficulty], [TrackCount], [TrackMask], [Player], [Score], [Date])' +
-      ' SELECT SongID, Difficulty, 1, 1, Player, Score, Date FROM us_scores_101;');
-  end;
-
-    ScoreDB.ExecSQL(
-      'INSERT INTO ' + cUS_Songs +
-      ' SELECT  ID, Artist, Title, TimesPlayed, ''NULL'' FROM us_songs_101;');
+    CopyTable('us_scores_101', cUS_Scores,
+      ['SongID', 'Difficulty', 'TrackCount', 'TrackMask', 'Player', 'Score'],
+      ['0', '0', '1', '1', '''''', '0'],
+      ['Date']);
+    CopyTable('us_songs_101', cUS_Songs,
+      ['ID', 'Artist', 'Title', 'TimesPlayed'],
+      ['NULL', '''''', '''''', '0'],
+      ['Rating', 'VideoRatioAspect', 'VideoWidth', 'VideoHeight', 'LyricPosition', 'LyricAlpha',
+       'LyricSingFillColor', 'LyricActualFillColor', 'LyricNextFillColor',
+       'LyricSingOutlineColor', 'LyricActualOutlineColor', 'LyricNextOutlineColor']);
 
     // now we have to convert all the texts for unicode support:
 
@@ -485,7 +589,7 @@ begin
       while (not TableData.EOF) do
       begin
         // Convert name into UTF8 and alter all entrys
-        DecodeStringUTF8(TableData.FieldByName['Player'], tempUTF8String, encCP1252);
+        tempUTF8String := ToUTF8(TableData.FieldByName['Player']);
         ScoreDB.ExecSQL(
           'UPDATE [' + cUS_Scores + '] ' +
           'SET [Player] = ? ' +
@@ -498,7 +602,10 @@ begin
 
     except
       on E: Exception do
+      begin
         Log.LogError(E.Message, 'TDataBaseSystem.Convert101To110');
+        raise; // the old tables must not be dropped then
+      end;
     end;
 
     TableData.Free;
@@ -514,7 +621,7 @@ begin
       while (not TableData.EOF) do
       begin
         // Convert Artist into UTF8 and alter all entrys
-        DecodeStringUTF8(TableData.FieldByName['Artist'], tempUTF8String, encCP1252);
+        tempUTF8String := ToUTF8(TableData.FieldByName['Artist']);
         //Log.LogError(TableData.FieldByName['Artist']+' -> '+tempUTF8String+' (encCP1252)');
         ScoreDB.ExecSQL(
           'UPDATE [' + cUS_Songs + '] ' +
@@ -524,7 +631,7 @@ begin
           TableData.FieldAsInteger(TableData.FieldIndex['ID'])]);
 
         // Convert Title into UTF8 and alter all entrys
-        DecodeStringUTF8(TableData.FieldByName['Title'], tempUTF8String, encCP1252);
+        tempUTF8String := ToUTF8(TableData.FieldByName['Title']);
         ScoreDB.ExecSQL(
           'UPDATE [' + cUS_Songs + '] ' +
           'SET [Title] = ? ' +
@@ -537,7 +644,10 @@ begin
 
     except
       on E: Exception do
+      begin
         Log.LogError(E.Message, 'TDataBaseSystem.Convert101To110');
+        raise; // the old tables must not be dropped then
+      end;
     end;
 
     TableData.Free;

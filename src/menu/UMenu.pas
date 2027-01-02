@@ -121,7 +121,7 @@ type
       // interaction
       procedure AddInteraction(Typ, Num: integer);
       procedure SetInteraction(Num: integer); virtual;
-      function Steer(PressedKey: cardinal): boolean;
+      function Steer(PressedKey: cardinal): boolean; virtual;
       property Interaction: integer read SelInteraction write SetInteraction;
 
       // procedure load bg, texts, statics and button collections from themebasic
@@ -276,7 +276,8 @@ uses
   UMenuBackgroundVideo,
   UMenuBackgroundStage,
   UMenuBackgroundFade,
-  UMaterial;
+  UMaterial,
+  UPaint;
 
 destructor TMenu.Destroy;
 var
@@ -1363,6 +1364,9 @@ begin
   Vertical := (PressedKey = SDLK_UP) or (PressedKey = SDLK_DOWN);
   if not Vertical and (PressedKey <> SDLK_LEFT) and (PressedKey <> SDLK_RIGHT) then
     Exit;
+  // rows that are scrolled away lie behind the back button, their order is the one of the list
+  if Vertical and Scrollable then
+    Exit;
   // select slides change their value with left and right
   if not Vertical and (Interactions[SelInteraction].Typ = iSelectS) then
     Exit;
@@ -1917,6 +1921,7 @@ var
   Action: TMouseClickAction;
   ScrollY: real;
   InRegionScrollBar: boolean;
+  Step: integer;
 begin
   //default mouse parsing: clicking generates return keypress,
   //override ParseMouse to customize
@@ -1969,6 +1974,14 @@ begin
         maLeft:   Result := ParseInput(SDLK_LEFT, 0, true);
         maRight:  Result := ParseInput(SDLK_RIGHT, 0, true);
       end;
+
+      // a click on a field of the modern themes goes on until this value is reached
+      if (Action in [maLeft, maRight]) and (nBut <= High(Interactions)) and (Interactions[nBut].Typ = iSelectS) then
+        for Step := 1 to SelectsS[Interactions[nBut].Num].StepsTo(X) do
+          if (Action = maLeft) then
+            Result := ParseInput(SDLK_LEFT, 0, true)
+          else
+            Result := ParseInput(SDLK_RIGHT, 0, true);
     end
     else
     begin
@@ -2119,7 +2132,20 @@ begin
 end;
 
 procedure TMenuScrollBar.Draw;
+const
+  LIT: array[TMenuScrollBarState] of single = (0.25, 0.7, 1);
 begin
+  if MaterialsActive then
+  begin
+    PaintBegin;
+    if (State = sbsDefault) then
+      Glass(PosX, PosY, Width, Height, Ink(0.55, 0.62, 0.68), LIT[State], -1, 0.9)
+    else
+      Glass(PosX, PosY, Width, Height, INK_ACCENT, LIT[State], -1);
+    PaintEnd;
+    Exit;
+  end;
+
   case State of
     sbsClicked: Renderer.DrawQuad(PosX, PosY, 0, Width, Height, CColR, CColG, CColB, 1);
     sbsHovered: Renderer.DrawQuad(PosX, PosY, 0, Width, Height, HColR, HColG, HColB, 1);
