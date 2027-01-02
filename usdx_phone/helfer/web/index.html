@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070c11">
+<title>UltraStar Deluxe</title>
+<link rel="icon" href="zeichen.svg">
+<link rel="stylesheet" href="stil.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="zeichen.svg" alt="" width="30" height="30">
+  <div class="titel"><h1>UltraStar Deluxe</h1><button type="button" id="version" title="Versionen anzeigen"></button></div>
+  <button type="button" id="status" data-balken="0" aria-label="Nicht verbunden"><svg viewBox="0 0 26 20" aria-hidden="true"><rect x="1" y="14" width="4.6" height="5" rx="1.4"/><rect x="7.4" y="10" width="4.6" height="9" rx="1.4"/><rect x="13.8" y="5.5" width="4.6" height="13.5" rx="1.4"/><rect x="20.2" y="1" width="4.6" height="18" rx="1.4"/></svg></button>
+  <a id="appholen" class="haupt" href="app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m-4.5-4L12 14.5 16.5 10M5 19.5h14"/></svg>App</a>
+  <button type="button" id="zahnrad" class="rund" aria-label="Optionen"><svg viewBox="0 0 256 256" aria-hidden="true"><path class="voll" d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg></button>
+</header>
+<p id="meldung" role="status" hidden></p>
+
+<main id="seite-verbinden" hidden>
+  <h2>UltraStar suchen</h2>
+  <p class="hilfe" id="suchtext">Telefon und PC müssen im selben WLAN sein.</p>
+  <ul id="gefunden"></ul>
+  <form id="adressform">
+    <label for="adresse">Adresse vom Bildschirm</label>
+    <div class="zeile"><input id="adresse" inputmode="decimal" autocomplete="off" placeholder="192.168.178.20:8050"><button type="submit">Verbinden</button></div>
+  </form>
+</main>
+
+<main id="seite-pin" hidden>
+  <h2>PIN eingeben</h2>
+  <form id="pinform">
+    <label for="pin">Die PIN steht im Spiel neben dem QR-Code.</label>
+    <div class="zeile"><input id="pin" inputmode="numeric" autocomplete="off" maxlength="8"><button type="submit">Weiter</button></div>
+  </form>
+</main>
+
+<main id="seite-wahl" hidden>
+  <section class="platzteil">
+    <h2>Platz</h2>
+    <div id="plaetze" role="radiogroup" aria-label="Platz"></div>
+    <p class="hilfe" id="platzhinweis"></p>
+  </section>
+  <section class="werteil">
+    <h2>Wer singt?</h2>
+    <div id="vorlagen"></div>
+    <label for="name">Name</label>
+    <div class="zeile"><button type="button" id="gesicht" aria-label="Gesicht wählen"></button><input id="name" maxlength="24" autocomplete="off" enterkeyhint="done"></div>
+    <div id="gesichter" hidden></div>
+  </section>
+  <div class="fuss"><button type="button" id="los" class="gross" disabled>Mitsingen</button></div>
+</main>
+
+<main id="seite-singen" hidden>
+  <button type="button" class="kopf" id="ich" aria-label="Platz und Spieler ändern">
+    <span id="ich-gesicht" class="bild"></span>
+    <span class="wer"><strong id="ich-name"></strong><span id="lied"></span></span>
+    <span id="ich-platz"></span>
+  </button>
+  <div class="buehne">
+    <canvas id="noten" aria-hidden="true"></canvas>
+    <p id="warten">Wähle am Bildschirm ein Lied.</p>
+    <p id="wertung" aria-live="polite"></p>
+  </div>
+  <canvas id="text" aria-hidden="true" hidden></canvas>
+  <div class="unten">
+    <p id="punkte" aria-label="Punkte">0</p>
+    <div class="pegelzeile">
+      <button type="button" id="leiser" class="rund" aria-label="Unempfindlicher">−</button>
+      <div class="pegel" role="meter" aria-label="Lautstärke"><i id="pegel"></i><em id="ziel"></em><b id="schwelle"></b></div>
+      <button type="button" id="lauter" class="rund" aria-label="Empfindlicher">+</button>
+      <button type="button" id="auto" aria-pressed="true" title="Pegel automatisch an die Funkmikrofone angleichen">Auto</button>
+    </div>
+    <p class="hilfe" id="pegeltext"></p>
+    <button type="button" id="stumm" aria-pressed="false">Stumm</button>
+  </div>
+</main>
+
+<dialog id="optionen">
+  <div class="optkopf"><h2>Optionen</h2><button type="button" id="opt-zu" class="haupt">Fertig</button></div>
+  <div class="reiter" role="tablist"><button type="button" role="tab" data-teil="latenz">Latenz</button><button type="button" role="tab" data-teil="wlan">Verbindung</button></div>
+  <section id="teil-latenz">
+    <button type="button" id="messen" class="haupt breit">Automatisch messen</button>
+    <p class="hilfe" id="messtext"></p>
+    <h3>Eingestellte Latenz</h3>
+    <div class="regler"><button type="button" id="frueher" class="rund" aria-label="5 ms weniger">−</button><output id="lz-wert">0 ms</output><button type="button" id="spaeter" class="rund" aria-label="5 ms mehr">+</button></div>
+    <p class="hilfe" id="lz-herkunft"></p>
+    <p class="hilfe">Töne kommen im Spiel zu spät: +<br>Töne kommen zu früh: −</p>
+  </section>
+  <section id="teil-wlan">
+    <dl><dt>Status</dt><dd id="lz-status"></dd><dt>PC</dt><dd id="lz-pc"></dd><dt>WLAN</dt><dd id="lz-wlan"></dd><dt>Laufzeit im WLAN</dt><dd id="lz-laufzeit"></dd><dt>Verlorene Pakete</dt><dd id="lz-verlust"></dd><dt>Wartezeit fürs WLAN</dt><dd id="lz-ausgleich"></dd></dl>
+  </section>
+</dialog>
+
+<dialog id="versionen">
+  <h2>Versionen</h2>
+  <div id="versionstext"></div>
+  <form method="dialog"><button>Schließen</button></form>
+</dialog>
+</body>
+</html>

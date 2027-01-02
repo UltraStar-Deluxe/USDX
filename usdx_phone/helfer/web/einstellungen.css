@@ -1,0 +1,7 @@
+.verwaltung main { max-width:960px; display:grid; gap:28px; align-content:start; }
+.verbindung { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+#qr { width:180px; height:180px; image-rendering:pixelated; background:#fff; border-radius:18px; }
+#adresse { font-size:22px; font-weight:700; }
+.rollen { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; padding:8px 14px 8px 0; border-bottom:1px solid var(--linie); white-space:nowrap; } th { font-size:14px; color:var(--leise); font-weight:600; }
+.felder { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; } .felder > div, .rollen { padding:18px; border-radius:22px; border:1.5px solid var(--linie); border-top-color:var(--kante); background:linear-gradient(var(--glas1),var(--glas2) 30%,var(--glas2)), var(--kern); box-shadow:var(--schatten); display:flex; flex-direction:column; } .rollen { display:block; padding:8px 18px; } .felder .zeile { margin-top:auto; } .felder .zeile > button { flex:1 1 auto; padding:0 12px; white-space:nowrap; } .felder .hilfe { margin-bottom:10px; } .felder label { all:unset; } header .leise { font-size:14px; }
