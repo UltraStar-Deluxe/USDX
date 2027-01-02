@@ -1487,6 +1487,10 @@ var
   PathStrings: TStringList;
   I:           integer;
 begin
+  // -onlysongpath: the song folders of the config file are ignored
+  if Params.OnlySongPath.IsSet then
+    Exit;
+
   PathStrings := TStringList.Create;
   IniFile.ReadSection('Directories', PathStrings);
 
