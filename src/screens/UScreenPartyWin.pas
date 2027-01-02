@@ -64,6 +64,7 @@ type
       constructor Create; override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
       procedure OnShow; override;
+      function Draw: boolean; override;
   end;
 
 const
@@ -77,6 +78,9 @@ uses
   ULanguage,
   ULog,
   UMain,
+  UMaterial,
+  UStage,
+  UTime,
   UParty,
   UUnicodeUtils;
 
@@ -291,6 +295,13 @@ begin
     Statics[StaticTeam3BG].Visible := false;
     Statics[StaticTeam3Deco].Visible := false;
   end;
+end;
+
+function TScreenPartyWin.Draw: boolean;
+begin
+  Result := inherited Draw;
+  if MaterialsActive then
+    Stage.Celebrate(TimeSkip);
 end;
 
 end.

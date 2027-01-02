@@ -466,6 +466,10 @@ procedure TMidiOutput.PutShort(MidiMessage: byte; Data1: byte; Data2: byte);
 var
   thisMsg: dword;
 begin
+  // no MIDI device: silence instead of an exception for every key in the editor
+  if FState <> mosOpen then
+    Exit;
+
   thisMsg := dword(MidiMessage) or
     (dword(Data1) shl 8) or
     (dword(Data2) shl 16);

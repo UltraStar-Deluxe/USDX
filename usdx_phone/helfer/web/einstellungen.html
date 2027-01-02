@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UltraStar Deluxe – Handy-Einstellungen</title>
+<link rel="icon" href="/zeichen.svg">
+<link rel="stylesheet" href="/stil.css">
+<link rel="stylesheet" href="/einstellungen.css">
+<script src="/einstellungen.js" defer></script>
+</head>
+<body class="verwaltung">
+<header><img src="/zeichen.svg" alt="" width="28" height="28"><h1>UltraStar Deluxe</h1><span class="leise" id="version"></span></header>
+<p id="meldung" role="status" hidden></p>
+<main>
+  <section class="verbindung">
+    <canvas id="qr" width="10" height="10" role="img" aria-label="QR-Code zum Verbinden"></canvas>
+    <div><h2>Telefon verbinden</h2><p id="adresse"></p><p id="pintext" class="hilfe"></p></div>
+  </section>
+  <section>
+    <h2>Verbundene Telefone</h2>
+    <div class="rollen"><table><thead><tr><th>Platz</th><th>Name</th><th>Weg</th><th>Laufzeit</th><th>Ausgleich</th><th>Versatz</th><th>Justage</th><th>Verluste</th></tr></thead><tbody id="telefone"></tbody></table></div>
+    <p class="hilfe" id="keine">Noch kein Telefon verbunden.</p>
+  </section>
+  <section class="felder">
+    <div>
+      <h2>PIN</h2>
+      <p class="hilfe">Ohne PIN darf jedes Gerät im WLAN mitsingen. Im QR-Code ist die PIN enthalten.</p>
+      <div class="zeile"><button id="pinneu">Neue PIN</button><button id="pinweg">Ohne PIN</button></div>
+    </div>
+    <div>
+      <h2><label for="port">Anschluss (Port)</label></h2>
+      <p class="hilfe">Gilt ab dem nächsten Start. Belegt wird auch die Nummer darüber.</p>
+      <form id="portform" class="zeile"><input id="port" inputmode="numeric"><button>Speichern</button></form>
+    </div>
+    <div>
+      <h2>Sicherung</h2>
+      <p class="hilfe" id="gemerkt"></p>
+      <div class="zeile"><button id="export">Exportieren</button><button id="import">Importieren</button><input type="file" id="datei" accept="application/json,.json" hidden></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

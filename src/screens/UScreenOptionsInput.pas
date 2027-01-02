@@ -217,7 +217,7 @@ procedure TScreenOptionsInput.LoadWidgets;
 begin
   SelectMouse := AddSelectSlide('SING_OPTIONS_INPUT_MOUSE', ActualMouse, IMouseTranslated);
   Include(SoundInteractions, SelectMouse);
-  SelectJoyPad := AddSelectSlide('SING_OPTIONS_INPUT_JOYPAD_SUPPORT', Ini.Joypad, IJoypad);
+  SelectJoyPad := AddSelectSlide('SING_OPTIONS_INPUT_JOYPAD_SUPPORT', Ini.Joypad, IJoypadTranslated);
   Include(SoundInteractions, SelectJoyPad);
 end;
 

@@ -10,8 +10,10 @@ Commit hashes refer to this repository or, for the SourceForge SVN era (2007–2
 
 | Files | Source | License |
 |---|---|---|
+| `Barlow/` | [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby | SIL Open Font License 1.1 (see `Barlow/OFL.txt`) |
 | `DejaVu/` | [DejaVu fonts](https://dejavu-fonts.github.io/) | Bitstream Vera license; DejaVu changes are public domain (see `DejaVu/LICENSE`) |
 | `FreeSans/` | [GNU FreeFont](https://www.gnu.org/software/freefont/) | GPL-3.0-or-later with font exception (see `FreeSans/COPYING`, `FreeSans/README`) |
+| `Montserrat/` | [Montserrat](https://github.com/JulietaUla/Montserrat) by the Montserrat Project Authors | SIL Open Font License 1.1 (see `Montserrat/OFL.txt`) |
 | `NotoSans/` | [Go Noto Universal](https://github.com/satbyy/go-noto-universal), based on Google Noto fonts | SIL Open Font License 1.1 (see `NotoSans/LICENSE_OFL.txt`) |
 
 ## Sounds (`game/sounds/`)
@@ -29,6 +31,12 @@ Commit hashes refer to this repository or, for the SourceForge SVN era (2007–2
 |---|---|---|
 | `Modern/[score]rating_0.png` | [Face-monkey.svg](https://commons.wikimedia.org/wiki/File:Face-monkey.svg) by the Tango! Desktop Project, via Wikimedia Commons. Converted to PNG for USDX (2018). | Public domain |
 | `Modern/[score]rating_1.png` … `rating_7.png` | GNOME Project emote icons (GNOME icon theme version 3), via Wikimedia Commons: 1 = [Gnome3-wink](https://commons.wikimedia.org/wiki/File:Gnome3-wink.svg), 2 = [Gnome3-glasses](https://commons.wikimedia.org/wiki/File:Gnome3-glasses.svg), 3 = [Gnome3-smile](https://commons.wikimedia.org/wiki/File:Gnome3-smile.svg), 4 = [Gnome3-smile-big](https://commons.wikimedia.org/wiki/File:Gnome3-smile-big.svg), 5 = [Gnome3-laugh](https://commons.wikimedia.org/wiki/File:Gnome3-laugh.svg), 6 = [Gnome3-surprise](https://commons.wikimedia.org/wiki/File:Gnome3-surprise.svg), 7 = [Gnome3-devilish](https://commons.wikimedia.org/wiki/File:Gnome3-devilish.svg). Converted to PNG for USDX (2018). | Wikimedia Commons lists two licenses: [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/) and [LGPL-3.0-or-later](https://www.gnu.org/licenses/lgpl-3.0.html). The PNG versions are distributed under the same licenses. Attribution: "GNOME Project". |
+
+## Symbols of the modern interface (`game/resources/ui/`)
+
+| Files | Source | License |
+|---|---|---|
+| `*.png` | Rendered from [Phosphor Icons](https://phosphoricons.com/) 2.1.1 or drawn for USDX | Phosphor Icons: MIT (see `ui/LICENSE-Phosphor.txt`); other files: GPL-2.0-or-later |
 
 ## Avatars (`game/avatars/`)
 

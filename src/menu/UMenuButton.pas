@@ -54,6 +54,7 @@ type
 
       FadeProgress: single;
       FadeLastTick: cardinal;
+      LitTick:      cardinal; // soft highlight of surfaces drawn by the program
 
       DeSelectW,
       DeSelectH,
@@ -67,6 +68,8 @@ type
       Texture:                   TTexture; // Button Screen position and size
 
       Colorized:                 boolean;
+      Icon:                      TTexture; // symbol, IconY below the top edge, height IconH
+      IconY, IconH:              single;
       DeSelectTexture:           TTexture; // texture for colorized hack
 
       FadeTex:                   TTexture; //Texture for beautiful fading
@@ -132,7 +135,10 @@ type
 implementation
 
 uses
+  Math,
   SysUtils,
+  UMaterial,
+  UGraphic,
   UDisplay;
 
 function TButton.GetX(): single;
@@ -291,6 +297,7 @@ var
   T:       integer;
   Tick:    cardinal;
   Spacing: single;
+  LitStep: single;
 begin
   if Visible then
   begin
@@ -419,6 +426,20 @@ begin
       Text[T].MoveY := (SelectH - DeSelectH);
     end;
 
+    if MaterialsActive then
+    begin
+      Tick := SDL_GetTicks();
+      LitStep := Min(1, (Tick - LitTick) / 140);
+      LitTick := Tick;
+      if SelectBool then
+        Texture.Lit := Texture.Lit + (1 - Texture.Lit) * LitStep
+      else
+        Texture.Lit := Texture.Lit * (1 - LitStep);
+      DeSelectTexture.Lit := Texture.Lit;
+      DeSelectTexture.TiltX := Texture.TiltX;
+      DeSelectTexture.TiltY := Texture.TiltY;
+    end;
+
     if (Reflection) then // Draw Reflections
     begin
       if (FadeProgress <> 0) and (FadeProgress <> 1) then
@@ -444,6 +465,17 @@ begin
       DeSelectTexture.Reflection := Reflection;
       DeSelectTexture.ReflectionSpacing := Spacing;
       Renderer.DrawTexture(DeSelectTexture);
+    end;
+
+    if (Icon <> nil) then
+    begin
+      Icon.H := IconH;
+      Icon.W := IconH * VertexH / VertexW;
+      Icon.X := Texture.X + (Texture.W - Icon.W) / 2;
+      Icon.Y := Texture.Y + IconY - 4 * Texture.Lit;
+      Icon.Z := Texture.Z;
+      Icon.Alpha := Texture.Alpha;
+      Renderer.DrawTexture(Icon);
     end;
 
     //Draw FadeTex
@@ -509,6 +541,7 @@ begin
   Texture.Free;
   DeSelectTexture.Free;
   FadeTex.Free;
+  Icon.Free;
   inherited;
 end;
 

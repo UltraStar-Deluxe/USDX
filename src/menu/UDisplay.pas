@@ -131,6 +131,7 @@ type
       procedure OnMouseButton(Pressed: boolean);
       { fades to specific screen (playing specified sound) }
       function FadeTo(Screen: PMenu; const aSound: TAudioPlaybackStream = nil): PMenu;
+      procedure SwitchTo(Screen: PMenu);
 
       { abort fading to the current screen, may be used in OnShow, or during fade process }
       procedure AbortScreenChange;
@@ -169,11 +170,14 @@ uses
   UText,
   StrUtils,
   UCommandLine,
+  UHandyAnzeige,
   UGraphic,
   UIni,
   UImage,
   ULog,
   UMain,
+  UMaterial,
+  UStage,
   UTime,
   ULanguage,
   UPathUtils
@@ -307,6 +311,18 @@ begin
     FadeTex[i] := Renderer.CreateTexture(nil, PATH_NONE, TexW, TexH, TEXTURE_TYPE_PLAIN);
 end;
 
+function PopupVisible: boolean;
+
+begin
+  Result := ((ScreenPopupError <> nil) and ScreenPopupError.Visible) or
+    ((ScreenPopupInfo <> nil) and ScreenPopupInfo.Visible) or
+    ((ScreenPopupCheck <> nil) and ScreenPopupCheck.Visible) or
+    ((ScreenPopupInsertUser <> nil) and ScreenPopupInsertUser.Visible) or
+    ((ScreenPopupSendScore <> nil) and ScreenPopupSendScore.Visible) or
+    ((ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible) or
+    ((ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible);
+end;
+
 function TDisplay.Draw: boolean;
 var
   S:               integer;
@@ -341,7 +357,18 @@ begin
     if (not assigned(NextScreen)) and (not BlackScreen) then
     begin
       ePreDraw.CallHookChain(false);
-      CurrentScreen.Draw;
+      // the phone panel fills the screen, only the stage stays behind it
+      if MaterialsActive and HandyAnzeige.Visible and not PopupVisible then
+        CurrentScreen.DrawBG
+      else
+      begin
+        CurrentScreen.Draw;
+        HandyAnzeige.DrawCardOn(CurrentScreen);
+      end;
+
+      Stage.DrawSparks;
+      if MaterialsActive and PopupVisible then
+        Renderer.CaptureBackdrop;
 
       // popup
       if (ScreenPopupError <> nil) and ScreenPopupError.Visible then
@@ -357,7 +384,9 @@ begin
       else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
         ScreenPopupScoreDownload.Draw
       else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
+        ScreenPopupHelp.Draw
+      else if HandyAnzeige.Visible then
+        HandyAnzeige.Draw;
 
       // fade
       FadeStartTime := 0;
@@ -384,6 +413,7 @@ begin
           // draw screen that will be faded
           ePreDraw.CallHookChain(false);
           CurrentScreen.Draw;
+          HandyAnzeige.DrawCardOn(CurrentScreen);
           eDraw.CallHookChain(false);
 
           // clear OpenGL errors, otherwise fading might be disabled due to some
@@ -427,6 +457,7 @@ begin
         begin
           ePreDraw.CallHookChain(false);
           NextScreen.Draw; // draw next screen
+          HandyAnzeige.DrawCardOn(NextScreen);
           eDraw.CallHookChain(false);
         end
         else if ScreenAct = 1 then
@@ -481,6 +512,7 @@ begin
         CurrentScreen.ShowFinish := false;
         CurrentScreen := NextScreen;
         NextScreen := nil;
+        Stage.Clear;
         if not BlackScreen then
         begin
           CurrentScreen.OnShowFinish;
@@ -664,8 +696,23 @@ begin
     Result := True;
 end;
 
+{ Screens where the arrow keys follow the layout on the screen }
+function Steered(Screen: TMenu): boolean;
+const
+  NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenStatDetail TScreenEdit TScreenPartyOptions ' +
+          'TScreenPartyRounds TScreenPartyTournamentOptions TScreenJukeboxPlaylist ' +
+          'TScreenOptionsGame TScreenOptionsGraphics TScreenOptionsSound TScreenOptionsLyrics ' +
+          'TScreenOptionsThemes TScreenOptionsAdvanced TScreenOptionsJukebox TScreenOptionsInput ' +
+          'TScreenOptionsWebcam ';
+begin
+  Result := MaterialsActive and (Pos(' ' + Screen.ClassName + ' ', NAMES) > 0);
+end;
+
 function TDisplay.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown : boolean): boolean;
 begin
+  if PressedDown and (not assigned(NextScreen)) and assigned(CurrentScreen) and
+     Steered(CurrentScreen^) and CurrentScreen^.Steer(PressedKey) then
+    Exit(true);
   if (assigned(NextScreen)) then
     Result := NextScreen^.ParseInput(PressedKey, CharCode, PressedDown)
   else if (assigned(CurrentScreen)) then
@@ -722,6 +769,19 @@ begin
     else
       Result.FadeTo(Screen);
   end;
+end;
+
+{ shows a screen at once. Input gets lost while screens are faded, this does not happen here }
+procedure TDisplay.SwitchTo(Screen: PMenu);
+begin
+  Screen.OnShow;
+  CurrentScreen.OnHide;
+  CurrentScreen.ShowFinish := false;
+  CurrentScreen := Screen;
+  Stage.Clear;
+  CurrentScreen.OnShowFinish;
+  CurrentScreen.ShowFinish := true;
+  Cursor_Update := true;
 end;
 
 procedure TDisplay.UpdateCursor;

@@ -81,6 +81,7 @@ type
       function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
       procedure CaptureStart;
       procedure CaptureStop;
+      procedure CheckDevices;
       procedure GetFFTData(var data: TFFTData);
       function GetPCMData(var data: TPCMData): Cardinal;
       function GetFormatInfo(): TAudioFormatInfo;
@@ -301,6 +302,10 @@ begin
 end;
 
 procedure TAudio_Dummy.CaptureStop;
+begin
+end;
+
+procedure TAudio_Dummy.CheckDevices;
 begin
 end;
 

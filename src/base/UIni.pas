@@ -68,6 +68,9 @@ type
      * to any player (the channel is off).
      *}
     ChannelToPlayerMap: array of integer;
+
+    Gain:               array of single; //**< learned gain of each channel, may be shorter than the map
+    Offset:             integer;         //**< measured delay in ms compared to Ini.MicDelay
   end;
   TInputDeviceConfigArray = array of TInputDeviceConfig;
 
@@ -155,6 +158,12 @@ type
       // Templates for Names Mod
       NameTeam:       array[0..2] of UTF8String;
       NameTemplate:   array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // avatar (MD5) that belongs to a name template
+      NameTemplateAvatar: array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // more players of the player list from place 13 on (without F key), section [PlayerList]
+      MorePlayers: array of record
+        Name, Avatar: UTF8String;
+      end;
 
       // Filename of the opened iniFile
       Filename:       IPath;
@@ -167,6 +176,9 @@ type
       Tabs:           integer;
       TabsAtStartup:  integer; // Tabs at Startup fix
       Sorting:        integer;
+      PhoneCard:      integer; // QR code in the top right corner of the screens
+      SongFolderMenu: integer; // show the folder selection in front of the song selection
+      SongFolder:     UTF8String; // only show songs of this folder below the song dir (empty: all)
       ShowScores:     integer;
       ShowWebScore:   integer;
       Debug:          integer;
@@ -180,6 +192,7 @@ type
       Split:          integer;
       PositionX:      integer;
       PositionY:      integer;
+      Maximized:      boolean;
       Resolution:     integer;             // Resolution for windowed mode
       ResolutionFullscreen:     integer;   // Resolution for real fullscreen (changing Video mode)
       Depth:          integer;
@@ -194,6 +207,7 @@ type
       VideoPreview:   integer;
       VideoEnabled:   integer;
       HardwareVideoDecoding: integer;
+      VideoFit:       integer;
       PreferredCodecNames: string;
 
       // Sound
@@ -204,6 +218,8 @@ type
       ThresholdIndex: integer;
       AudioOutputBufferSizeIndex: integer;
       VoicePassthrough: integer;
+      MicGainAuto:    integer; // gain of the local mics follows the singing
+      SpeakerFilter:  integer; // the song from the loudspeakers does not count as singing
       ReplayGain:     integer;
 
       AudioVolume:    integer;
@@ -245,6 +261,7 @@ type
       SingScores:     integer;
       DuetScores:     integer;
       TopScores:      integer;
+      RandomStartSong: integer;
       SingTimebarMode:       integer;
       JukeboxTimebarMode:    integer;
 
@@ -331,6 +348,7 @@ type
       procedure SaveLevel;
       procedure SavePlayerColors;
       procedure SavePlayerAvatars;
+      procedure SaveNameTemplates;
       procedure SavePlayerLevels;
       procedure SaveTeamColors;
       procedure SaveShowWebScore;
@@ -338,6 +356,10 @@ type
       procedure SaveJukeboxSongMenu;
       procedure SaveWebcamSettings();
       procedure SaveNumberOfPlayers;
+      procedure SaveMicLevels;
+      procedure SetAVDelay(Ms: integer);
+      procedure SaveSongFolder;
+      procedure SaveWindow; // size and place of the game window
       procedure SaveSingTimebarMode;
       procedure SaveJukeboxTimebarMode;
 
@@ -380,6 +402,7 @@ var
 const
   IDifficulty:  array[0..2] of UTF8String = ('Easy', 'Medium', 'Hard');
   ITabs:        array[0..1] of UTF8String = ('Off', 'On');
+  ISongFolderMenu: array[0..1] of UTF8String = ('Off', 'On');
 
 const
   ISorting:      array[0..10] of UTF8String = ('Edition', 'Genre', 'Language', 'Folder', 'Title', 'Artist', 'Artist2', 'Year', 'Year Reversed', 'Decade', 'Playlist');
@@ -414,6 +437,7 @@ const
   IVideoPreview:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabled:     array[0..1] of UTF8String  = ('Off', 'On');
   IHardwareVideoDecoding: array[0..1] of UTF8String = ('Off', 'Auto');
+  IVideoFit:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssist:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClick:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -488,6 +512,7 @@ const
   sOpenMenu = 2;
 
   IPartyPopup:    array[0..1] of UTF8String = ('Off', 'On');
+  IRandomStartSong: array[0..1] of UTF8String = ('Off', 'On');
 
   IJoypad:        array[0..1] of UTF8String = ('Off', 'On');
   IMouse:         array[0..2] of UTF8String = ('Off', 'System', 'Game');
@@ -515,6 +540,7 @@ var
 
   IDifficultyTranslated:       array[0..2] of UTF8String  = ('Easy', 'Medium', 'Hard');
   ITabsTranslated:             array[0..1] of UTF8String  = ('Off', 'On');
+  ISongFolderMenuTranslated:   array[0..1] of UTF8String  = ('Off', 'On');
 
   ISongMenuTranslated:         array[0..2] of UTF8String  = ('Roulette', 'Chessboard', 'List');
 
@@ -540,6 +566,7 @@ var
   IMovieSizeTranslated:        array[0..2] of UTF8String  = ('Half', 'Full [Vid]', 'Full [BG+Vid]');
   IVideoPreviewTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabledTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
+  IVideoFitTranslated:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssistTranslated:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClickTranslated:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -587,6 +614,7 @@ var
   ISingScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   IDuetScoresTranslated:       array[0..1] of UTF8String = ('Off', 'On');
   ITopScoresTranslated:        array[0..1] of UTF8String = ('All', 'Player');
+  IRandomStartSongTranslated:  array[0..1] of UTF8String = ('Off', 'On');
 
   IJoypadTranslated:           array[0..1] of UTF8String = ('Off', 'On');
   IMouseTranslated:            array[0..2] of UTF8String = ('Off', 'On [System Cursor]', 'On [Game Cursor]');
@@ -625,6 +653,7 @@ var
 implementation
 
 uses
+  Math,
   StrUtils,
   sdl2,
   UCommandLine,
@@ -634,11 +663,14 @@ uses
   UPlatform,
   UMain,
   UMusic,
+  UNote,
   URecord,
+  UUsdxPhone,
   USkins,
   UThemes,
   UPathUtils,
-  UUnicodeUtils;
+  UUnicodeUtils,
+  UWindow;
 
 type
   TSafeIniFile = class(TIniFile)
@@ -724,6 +756,9 @@ begin
   ITabsTranslated[0]                  := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   ITabsTranslated[1]                  := ULanguage.Language.Translate('OPTION_VALUE_ON');
 
+  ISongFolderMenuTranslated[0]        := ULanguage.Language.Translate('OPTION_VALUE_OFF');
+  ISongFolderMenuTranslated[1]        := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
   ISongMenuTranslated[0]              := ULanguage.Language.Translate('OPTION_VALUE_ROULETTE');
   ISongMenuTranslated[1]              := ULanguage.Language.Translate('OPTION_VALUE_CHESSBOARD');
   ISongMenuTranslated[2]              := ULanguage.Language.Translate('OPTION_VALUE_LIST');
@@ -774,6 +809,10 @@ begin
 
   IVideoPreviewTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoPreviewTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
+  IVideoFitTranslated[0]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_AUTO');
+  IVideoFitTranslated[1]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_WHOLE');
+  IVideoFitTranslated[2]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_HALF');
 
   IVideoEnabledTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoEnabledTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
@@ -935,6 +974,9 @@ begin
 
   ITopScoresTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_ALL');
   ITopScoresTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_PLAYER');
+
+  IRandomStartSongTranslated[0]    := ULanguage.Language.Translate('OPTION_VALUE_OFF');
+  IRandomStartSongTranslated[1]    := ULanguage.Language.Translate('OPTION_VALUE_ON');
 
   IJoypadTranslated[0]                := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IJoypadTranslated[1]                := ULanguage.Language.Translate('OPTION_VALUE_ON');
@@ -1193,6 +1235,8 @@ begin
     Result[i].Name := Src[i].Name;
     Result[i].Latency := Src[i].Latency;
     Result[i].ChannelToPlayerMap := Copy(Src[i].ChannelToPlayerMap);
+    Result[i].Gain := Copy(Src[i].Gain);
+    Result[i].Offset := Src[i].Offset;
   end;
 end;
 
@@ -1249,6 +1293,10 @@ begin
             PlayerNumber := CHANNEL_OFF;
           DeviceCfg.ChannelToPlayerMap[ChannelIndex] := PlayerNumber;
         end;
+        SetLength(DeviceCfg.Gain, Length(DeviceCfg.ChannelToPlayerMap));
+        for ChannelIndex := 0 to High(DeviceCfg.Gain) do
+          DeviceCfg.Gain[ChannelIndex] := EnsureRange(IniFile.ReadInteger(Section, Format('Gain%d[%d]', [ChannelIndex+1, DeviceIndex]), 100), 25, 800) / 100;
+        DeviceCfg.Offset := EnsureRange(IniFile.ReadInteger(Section, Format('Offset[%d]', [DeviceIndex]), 0), -300, 300);
       end;
     end;
   finally
@@ -1274,6 +1322,9 @@ begin
       if (PlayerNumber >= 1) and (PlayerNumber <= IMaxPlayerCount) then
         IniFile.WriteInteger(Section, Format('Channel%d[%d]', [ChannelIndex+1, DeviceIndex+1]), PlayerNumber);
     end;
+    for ChannelIndex := 0 to High(Devices[DeviceIndex].Gain) do
+      IniFile.WriteInteger(Section, Format('Gain%d[%d]', [ChannelIndex+1, DeviceIndex+1]), Round(Devices[DeviceIndex].Gain[ChannelIndex] * 100));
+    IniFile.WriteInteger(Section, Format('Offset[%d]', [DeviceIndex+1]), Devices[DeviceIndex].Offset);
   end;
 end;
 
@@ -1450,6 +1501,8 @@ begin
   MicBoost := ReadArrayIndex(IMicBoost, IniFile, 'Record', 'MicBoost', IGNORE_INDEX, 'Off');
   // Threshold
   ThresholdIndex := ReadArrayIndex(IThreshold, IniFile, 'Record', 'Threshold', 1);
+  MicGainAuto := ReadArrayIndex(IVoicePassthrough, IniFile, 'Record', 'GainAuto', 1);
+  SpeakerFilter := ReadArrayIndex(IVoicePassthrough, IniFile, 'Record', 'SpeakerFilter', 1);
 end;
 
 procedure TIni.SaveInputDeviceCfg(IniFile: TIniFile);
@@ -1480,6 +1533,60 @@ begin
   IniFile.WriteString('Record', 'MicBoost', IMicBoost[MicBoost]);
   // Threshold
   IniFile.WriteString('Record', 'Threshold', IThreshold[ThresholdIndex]);
+  IniFile.WriteString('Record', 'GainAuto', IVoicePassthrough[MicGainAuto]);
+  IniFile.WriteString('Record', 'SpeakerFilter', IVoicePassthrough[SpeakerFilter]);
+end;
+
+// The notes are judged from the time of the picture on. If the picture is moved against the sound,
+// the mics have to move the other way, otherwise the players would suddenly sing off beat.
+procedure TIni.SetAVDelay(Ms: integer);
+var
+  Old: integer;
+begin
+  Ms := EnsureRange(Ms, -1000, 1000);
+  Old := MicDelay;
+  MicDelay := Max(0, MicDelay + AVDelay - Ms);
+  AVDelay := Ms;
+  // phones measured without a local mic count from the sum of both on, it only changes at the limit
+  if (MicDelay - Old <> 0) then
+    UsdxPhone.MicDelayMoved(MicDelay - Old);
+end;
+
+// Takes over the learned gains and saves only them (and the measured delays)
+procedure TIni.SaveMicLevels;
+var
+  IniFile: TIniFile;
+  D, C, P, Old: integer;
+begin
+  if (MicGainAuto = 1) then
+    for D := 0 to High(AudioInputProcessor.DeviceList) do
+      if Assigned(AudioInputProcessor.DeviceList[D]) then
+        with InputDeviceConfig[AudioInputProcessor.DeviceList[D].CfgIndex] do
+        begin
+          Old := Length(Gain);
+          SetLength(Gain, Max(Old, Length(ChannelToPlayerMap)));
+          for C := Old to High(Gain) do
+            Gain[C] := 1;
+          for C := 0 to High(ChannelToPlayerMap) do
+          begin
+            P := ChannelToPlayerMap[C] - 1;
+            if (P >= 0) and (P <= High(AudioInputProcessor.Sound)) and (P < PlayersPlay) then
+              Gain[C] := AudioInputProcessor.Sound[P].Gain;
+          end;
+        end;
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveMicLevels');
+  try
+    if (ActiveInputBackendConfig <> '') then
+    begin
+      StoreActiveInputBackendConfig;
+      IniFile.WriteInteger(INPUT_BACKEND_SECTION_PREFIX + ActiveInputBackendConfig, 'MicDelay', MicDelay);
+      SaveInputDeviceList(IniFile, INPUT_BACKEND_SECTION_PREFIX + ActiveInputBackendConfig, InputDeviceConfig);
+    end;
+    IniFile.WriteInteger('Game', 'MicDelay', MicDelay);
+    IniFile.WriteString('Game', 'PhoneCard', ISongFolderMenu[PhoneCard]);
+  finally
+    IniFile.Free;
+  end;
 end;
 
 procedure TIni.LoadPaths(IniFile: TCustomIniFile);
@@ -1527,6 +1634,9 @@ begin
 
   // Color
   Color := ReadArrayIndex(IColor, IniFile, 'Themes', 'Color', Skin.GetDefaultColor(SkinNo));
+  // older versions saved a color that this theme did not use, keep the look everybody knows
+  if (ITheme[Theme] = 'Rampenlicht') and (IniFile.ReadString('Themes', 'Accent', '') = '') then
+    Color := Skin.GetDefaultColor(SkinNo);
 end;
 
 procedure TIni.LoadScreenModes(IniFile: TCustomIniFile);
@@ -1558,10 +1668,11 @@ begin
   FullScreen := ReadArrayIndex(IFullScreen, IniFile, 'Graphics', 'FullScreen', IGNORE_INDEX, 'Borderless');
 
   // PositionX
-  PositionX := StrToInt(IniFile.ReadString('Graphics', 'PositionX', '0'));
+  PositionX := StrToIntDef(IniFile.ReadString('Graphics', 'PositionX', '0'), 0);
 
   // PositionY
-  PositionY := StrToInt(IniFile.ReadString('Graphics', 'PositionY', '0'));
+  PositionY := StrToIntDef(IniFile.ReadString('Graphics', 'PositionY', '0'), 0);
+  Maximized := IniFile.ReadString('Graphics', 'Maximized', 'Off') = 'On';
 
   // standard fallback resolutions
   SetLength(IResolution, 27);
@@ -1625,7 +1736,7 @@ begin
         SetLength(IResolutionFullScreen, Length(IResolutionFullScreen) + 1);
         IResolutionFullScreen[High(IResolutionFullScreen)] := ResString;
 
-        if (ModeIter.w > MaxMode.w) or (ModeIter.h > ModeIter.h) then
+        if (ModeIter.w > MaxMode.w) or (ModeIter.h > MaxMode.h) then
         begin
           MaxMode := ModeIter;
         end;
@@ -1646,6 +1757,9 @@ begin
   // read fullscreen resolution and verify if possible
   ResString := IniFile.ReadString('Graphics', 'ResolutionFullscreen', CurrentRes);
   ResolutionFullscreen := GetArrayIndex(IResolutionFullScreen, ResString);
+  // stored for another display: the one of the desktop always works
+  if (ResolutionFullscreen < 0) then
+    ResolutionFullscreen := GetArrayIndex(IResolutionFullScreen, CurrentRes);
 
   // Check if there is a resolution configured, try using it
   ResString := IniFile.ReadString('Graphics', 'Resolution', '');
@@ -1789,7 +1903,19 @@ begin
   for I := 0 to 2 do
     NameTeam[I] := IniFile.ReadString('NameTeam', 'T'+IntToStr(I+1), 'Team'+IntToStr(I+1));
   for I := 0 to 11 do
+  begin
     NameTemplate[I] := IniFile.ReadString('NameTemplate', 'Name'+IntToStr(I+1), 'Template'+IntToStr(I+1));
+    NameTemplateAvatar[I] := IniFile.ReadString('NameTemplateAvatar', 'Name'+IntToStr(I+1), '');
+  end;
+  SetLength(MorePlayers, 0);
+  I := 13;
+  while IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '') <> '' do
+  begin
+    SetLength(MorePlayers, Length(MorePlayers) + 1);
+    MorePlayers[High(MorePlayers)].Name := IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '');
+    MorePlayers[High(MorePlayers)].Avatar := IniFile.ReadString('PlayerList', 'Avatar'+IntToStr(I), '');
+    Inc(I);
+  end;
 
   // Players
   Players := ReadArrayIndex(IPlayers, IniFile, 'Game', 'Players', 0);
@@ -1811,6 +1937,12 @@ begin
 
   // Song Sorting
   Sorting := ReadArrayIndex(ISorting, IniFile, 'Game', 'Sorting', Ord(sArtist));
+
+  // Song Folder (preselection by the name of the first folder below the song dir)
+  SongFolderMenu := ReadArrayIndex(ISongFolderMenu, IniFile, 'Game', 'SongFolderMenu', 1);
+  SongFolder := Trim(IniFile.ReadString('Game', 'SongFolder', ''));
+
+  PhoneCard := ReadArrayIndex(ISongFolderMenu, IniFile, 'Game', 'PhoneCard', 1);
 
   // Show Score
   ShowScores := ReadArrayIndex(IShowScores, IniFile, 'Game', 'ShowScores', IGNORE_INDEX, 'On');
@@ -1871,6 +2003,9 @@ begin
 
   // HardwareVideoDecoding: Auto uses the GPU video decoder if FFmpeg has one for the video
   HardwareVideoDecoding := ReadArrayIndex(IHardwareVideoDecoding, IniFile, 'Graphics', 'HardwareVideoDecoding', 1);
+
+  // VideoFit
+  VideoFit := ReadArrayIndex(IVideoFit, IniFile, 'Graphics', 'VideoFit', 0);
 
   PreferredCodecNames := IniFile.ReadString('Graphics', 'PreferredCodecs', '');
 
@@ -1961,6 +2096,9 @@ begin
 
   // TopScores
   TopScores := ReadArrayIndex(ITopScores, IniFile, 'Advanced', 'TopScores', IGNORE_INDEX, 'Player');
+
+  // RandomStartSong
+  RandomStartSong := ReadArrayIndex(IRandomStartSong, IniFile, 'Advanced', 'RandomStartSong', IGNORE_INDEX, 'Off');
 
   // Last list length selected on the high-score screen
   HighScoreScreenEntries := IniFile.ReadInteger(
@@ -2145,6 +2283,10 @@ begin
     // Sorting
     IniFile.WriteString('Game', 'Sorting', ISorting[Sorting]);
 
+    // Song Folder
+    IniFile.WriteString('Game', 'SongFolderMenu', ISongFolderMenu[SongFolderMenu]);
+    IniFile.WriteString('Game', 'SongFolder', SongFolder);
+
     // Show Scores
     IniFile.WriteString('Game', 'ShowScores', IShowScores[ShowScores]);
 
@@ -2153,6 +2295,7 @@ begin
 
     IniFile.WriteInteger('Game', 'AVDelay', AVDelay);
     IniFile.WriteInteger('Game', 'MicDelay', MicDelay);
+    IniFile.WriteString('Game', 'PhoneCard', ISongFolderMenu[PhoneCard]);
 
     // MaxFramerate
     IniFile.WriteString('Graphics', 'MaxFramerate', IMaxFramerate[MaxFramerate]);
@@ -2176,6 +2319,7 @@ begin
     // Position
     IniFile.WriteString('Graphics', 'PositionX', IntToStr(PositionX));
     IniFile.WriteString('Graphics', 'PositionY', IntToStr(PositionY));
+    IniFile.WriteString('Graphics', 'Maximized', IFullScreen[Ord(Maximized)]);
 
     // Depth
     IniFile.WriteString('Graphics', 'Depth', IDepth[Depth]);
@@ -2203,6 +2347,9 @@ begin
 
     // HardwareVideoDecoding
     IniFile.WriteString('Graphics', 'HardwareVideoDecoding', IHardwareVideoDecoding[HardwareVideoDecoding]);
+
+    // VideoFit
+    IniFile.WriteString('Graphics', 'VideoFit', IVideoFit[VideoFit]);
 
     // ClickAssist
     IniFile.WriteString('Sound', 'ClickAssist', IClickAssist[ClickAssist]);
@@ -2258,6 +2405,8 @@ begin
 
     // Color
     IniFile.WriteString('Themes', 'Color', IColor[Color]);
+    if (ITheme[Theme] = 'Rampenlicht') then
+      IniFile.WriteString('Themes', 'Accent', 'On');
 
     SaveInputDeviceCfg(IniFile);
 
@@ -2287,6 +2436,9 @@ begin
 
     //TopScores
     IniFile.WriteString('Advanced', 'TopScores', ITopScores[TopScores]);
+
+    //RandomStartSong
+    IniFile.WriteString('Advanced', 'RandomStartSong', IRandomStartSong[RandomStartSong]);
 
     // Last list length selected on the high-score screen
     IniFile.WriteInteger('Advanced', 'HighScoreScreenEntries', HighScoreScreenEntries);
@@ -2519,6 +2671,39 @@ begin
   end;
 end;
 
+// Saves names and avatars of the templates F1..F12. The file time is remembered,
+// otherwise ReloadNames would take this for an external change and reset the player screen.
+procedure TIni.SaveNameTemplates;
+var
+  IniFile: TIniFile;
+  I: integer;
+begin
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveNameTemplates');
+  try
+    for I := 0 to 11 do
+    begin
+      IniFile.WriteString('NameTemplate', 'Name' + IntToStr(I+1), NameTemplate[I]);
+      IniFile.WriteString('NameTemplateAvatar', 'Name' + IntToStr(I+1), NameTemplateAvatar[I]);
+    end;
+    for I := 0 to High(MorePlayers) do
+    begin
+      IniFile.WriteString('PlayerList', 'Name' + IntToStr(I+13), MorePlayers[I].Name);
+      IniFile.WriteString('PlayerList', 'Avatar' + IntToStr(I+13), MorePlayers[I].Avatar);
+    end;
+    // remains of deleted players
+    I := Length(MorePlayers) + 13;
+    while IniFile.ValueExists('PlayerList', 'Name' + IntToStr(I)) do
+    begin
+      IniFile.DeleteKey('PlayerList', 'Name' + IntToStr(I));
+      IniFile.DeleteKey('PlayerList', 'Avatar' + IntToStr(I));
+      Inc(I);
+    end;
+  finally
+    IniFile.Free;
+  end;
+  LastReadNames := FileAge(Filename.ToNative);
+end;
+
 procedure TIni.SavePlayerLevels;
 var
   IniFile: TIniFile;
@@ -2578,6 +2763,34 @@ begin
   try
     // Players
     IniFile.WriteString('Game', 'Players', IPlayers[Players]);
+  finally
+    IniFile.Free;
+  end;
+end;
+
+procedure TIni.SaveWindow;
+var
+  IniFile: TIniFile;
+begin
+  StoreWindow;
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveWindow');
+  try
+    IniFile.WriteString('Graphics', 'Resolution', GetResolution);
+    IniFile.WriteString('Graphics', 'PositionX', IntToStr(PositionX));
+    IniFile.WriteString('Graphics', 'PositionY', IntToStr(PositionY));
+    IniFile.WriteString('Graphics', 'Maximized', IFullScreen[Ord(Maximized)]);
+  finally
+    IniFile.Free;
+  end;
+end;
+
+procedure TIni.SaveSongFolder;
+var
+  IniFile: TIniFile;
+begin
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveSongFolder');
+  try
+    IniFile.WriteString('Game', 'SongFolder', SongFolder);
   finally
     IniFile.Free;
   end;

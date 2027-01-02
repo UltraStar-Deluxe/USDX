@@ -32,6 +32,7 @@ interface
 
 uses
   sdl2,
+  UMaterial,
   UPath;
 
 const
@@ -169,6 +170,12 @@ type
       ReflectionTexY1: single;
       ReflectionTexY2: single;
 
+      // drawn by the program itself, see UMaterial
+      Mat: TMaterial;
+      BaseR, BaseG, BaseB: single; // color of tinted elements
+      Lit: single;                 // 0..1, selected or highlighted
+      TiltX, TiltY: single;        // rotation into the third dimension, in radians
+
       // Update the pixel data
       procedure UpdateData(Data: PByte; Width, Height: word; PixelsPerRow: integer; Typ: TTextureType); virtual; abstract;
 
@@ -210,6 +217,17 @@ type
     Texture:      TTexture; // Full-size texture
   end;
 
+  // state of the light show, see UStage
+  TStageState = record
+    Time:  single;
+    Beat:  single;
+    Level: single;
+    Calm:  single;
+    Scale: single;                 // resolution of the stage, 0.33..1
+    Bands: array[0..15] of single;
+  end;
+  TMoodColors = array[0..3, 0..2] of single;
+
   TTextureDatabase = class
     private
       Texture: array of TTextureEntry;
@@ -224,6 +242,7 @@ type
       TextureDatabase: TTextureDatabase;
       SWRendering: boolean;
       fSupportsProjectM: boolean;
+      fSupportsMaterials: boolean;
       Limit: integer;
       fMaxTextureSize: integer;
 
@@ -240,6 +259,13 @@ type
       procedure DrawLines(LineList: TLineList); virtual; abstract;
       procedure DrawLine(X1, Y1, X2, Y2, Z, LineThickness, ColR, ColG, ColB, Alpha: single);
       procedure DrawParticles(Texture: TTexture; ParticleList: TParticleList); virtual; abstract;
+
+      // Surfaces and stage drawn by the program. SupportsMaterials stays false without a suitable graphics card.
+      procedure DrawStage(const State: TStageState); virtual;
+      procedure DrawStageLight(const State: TStageState); virtual;
+      procedure CaptureBackdrop(); virtual;
+      procedure UpdateMood(Cover: TTexture; const House: TMoodColors; Mixing: single); virtual;
+      procedure SetAdditive(Enabled: boolean); virtual;
       procedure DrawBoundedBox(X1, Y1, X2, Y2, Z, LineThickness, ColR, ColG, ColB, Alpha: single); virtual;
       procedure DrawLineStrip(PointList: TPointList; ScaleX, ScaleY, TranslateX, TranslateY, ColR, ColG, ColB, Alpha: single); virtual; abstract;
 
@@ -299,6 +325,7 @@ type
       property SoftwareRendering: boolean read SWRendering;
       property VSync: boolean read GetVSync write SetVSync;
       property SupportsProjectM: boolean read fSupportsProjectM;
+      property SupportsMaterials: boolean read fSupportsMaterials;
       property MaxTextureSize: integer read fMaxTextureSize;
       property Error: boolean read GetError;
       property ErrorCode: integer read GetErrorCode;
@@ -352,6 +379,10 @@ begin
   ReflectionTexY1 := TexY2;
   ReflectionTexY2 := TexY1 + ReflectionHeight;
   fIsEmpty := true;
+  Mat := NO_MATERIAL;
+  BaseR := 1;
+  BaseG := 1;
+  BaseB := 1;
 end;
 
 procedure TTexture.Clone(T: TTexture);
@@ -380,6 +411,13 @@ begin
   T.ReflectionAlphaDiff := ReflectionAlphaDiff;
   T.ReflectionTexY1 := ReflectionTexY1;
   T.ReflectionTexY2 := ReflectionTexY2;
+  T.Mat := Mat;
+  T.BaseR := BaseR;
+  T.BaseG := BaseG;
+  T.BaseB := BaseB;
+  T.Lit := Lit;
+  T.TiltX := TiltX;
+  T.TiltY := TiltY;
 end;
 
 destructor TTexture.Destroy();
@@ -411,7 +449,23 @@ var
   TexSurface: PSDL_Surface;
   newWidth, newHeight: integer;
   ScaleBy: real;
+  Mat: TMaterial;
+  White: cardinal;
 begin
+  if MaterialOfPath(Identifier, Mat) then
+  begin
+    White := $FFFFFFFF;
+    Result := LoadTexture(@White, 1, 1, Identifier, TEXTURE_TYPE_TRANSPARENT, false);
+    Result.Mat := Mat;
+    if (Typ = TEXTURE_TYPE_COLORIZED) then
+    begin
+      Result.BaseR := ((Col shr 16) and $FF) / 255;
+      Result.BaseG := ((Col shr 8) and $FF) / 255;
+      Result.BaseB := (Col and $FF) / 255;
+    end;
+    Exit;
+  end;
+
   // load texture data into memory
   if (Identifier = nil) or (Identifier.IsUnset) then
   begin
@@ -646,6 +700,27 @@ begin
   QuadList[3].Alpha := Alpha;
 
   Renderer.DrawQuads(QuadList);
+end;
+
+procedure TRenderer.DrawStage(const State: TStageState);
+begin
+  DrawQuad(0, 0, 0, RenderW, RenderH, 0.02, 0.04, 0.06, 1);
+end;
+
+procedure TRenderer.DrawStageLight(const State: TStageState);
+begin
+end;
+
+procedure TRenderer.CaptureBackdrop();
+begin
+end;
+
+procedure TRenderer.UpdateMood(Cover: TTexture; const House: TMoodColors; Mixing: single);
+begin
+end;
+
+procedure TRenderer.SetAdditive(Enabled: boolean);
+begin
 end;
 
 procedure TRenderer.ResetState();

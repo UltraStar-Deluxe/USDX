@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UltraStar Deluxe</string>
+    <color name="grund">#070c11</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:colorPrimaryDark">@color/grund</item>
+        <item name="android:navigationBarColor">@color/grund</item>
+        <item name="android:statusBarColor">@color/grund</item>
+    </style>
+</resources>

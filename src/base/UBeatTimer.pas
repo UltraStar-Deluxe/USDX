@@ -52,6 +52,8 @@ type
       // Timer.Pause() is used for synching.
       fPaused:       boolean;
 
+      fSeek:         boolean;    // time was set, beats may go backwards once
+
       function Synchronize(LyricTime: real): real;
     public
       OldBeat:      integer;    // previous discovered beat
@@ -64,6 +66,11 @@ type
       OldBeatD:     integer;    // previous discovered beat
       CurrentBeatD: integer;    // current discovered beat (rounded)
       MidBeatD:     real;       // current discovered beat (float)
+
+      // same per player: phones are analyzed later than local mics (see UUsdxPhone)
+      OldBeatP:     array[0..IMaxPlayerCount-1] of integer;
+      CurrentBeatP: array[0..IMaxPlayerCount-1] of integer;
+      MidBeatP:     array[0..IMaxPlayerCount-1] of real;
 
       // we use this for audible clicks
       // TODO: Change ...C to ...Click
@@ -121,6 +128,7 @@ type
 implementation
 
 uses
+  UUsdxPhone,
   UNote,
   ULog,
   SysUtils,
@@ -160,6 +168,7 @@ end;
 procedure TLyricsState.SetCurrentTime(Time: real);
 begin
   fTimer.SetTime(Time);
+  fSeek := true;
   fLastClock := -1;
   fAvgSyncDiff := -1;
 end;
@@ -251,6 +260,8 @@ end;
  * to start the lyrics timer. 
  *)
 procedure TLyricsState.Reset();
+var
+  I: integer;
 begin
   Stop();
   fPaused := false;
@@ -271,6 +282,14 @@ begin
   OldBeatD     := -1;
   MidBeatD     := -1;
   CurrentBeatD := -1;
+
+  for I := 0 to High(CurrentBeatP) do
+  begin
+    OldBeatP[I]     := -1;
+    MidBeatP[I]     := -1;
+    CurrentBeatP[I] := -1;
+  end;
+  fSeek := true;
 end;
 
 (**
@@ -280,6 +299,7 @@ end;
 procedure TLyricsState.UpdateBeats();
 var
   CurLyricsTime: real;
+  I: integer;
 begin
   CurLyricsTime := GetCurrentTime();
 
@@ -295,6 +315,18 @@ begin
   // MidBeatD = MidBeat with additional GAP
   MidBeatD := -0.5 + GetMidBeat(CurLyricsTime - (StartTime + Ini.MicDelay) / 1000);
   CurrentBeatD := Floor(MidBeatD);
+
+  for I := 0 to High(CurrentBeatP) do
+  begin
+    OldBeatP[I] := CurrentBeatP[I];
+    MidBeatP[I] := -0.5 + GetMidBeat(CurLyricsTime - (StartTime + Ini.MicDelay + UsdxPhone.Versatz(I)) / 1000);
+    // A growing delay must not lead to beats being scored twice. Only a seek goes back.
+    if fSeek then
+      CurrentBeatP[I] := Floor(MidBeatP[I])
+    else
+      CurrentBeatP[I] := Max(CurrentBeatP[I], Floor(MidBeatP[I]));
+  end;
+  fSeek := false;
 end;
 
 end.

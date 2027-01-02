@@ -184,7 +184,7 @@ type
     procedure Finish; virtual;
     procedure Pause; // toggle pause
     procedure UpdateMedleyStats(medley_end: boolean);
-    procedure OnSentenceEnd(Track: integer; SentenceIndex: cardinal);     // for linebonus + singbar
+    procedure OnSentenceEnd(Track: integer; SentenceIndex: cardinal; PlayerIndex: integer); // for linebonus + singbar
     procedure OnSentenceChange(Track: integer; SentenceIndex: cardinal);  // for golden notes
     property CountIn: boolean read fCountIn write fCountIn;
     property FirstNote: real read fFirstNote;
@@ -205,6 +205,7 @@ uses
   UDLLManager,
   UDraw,
   UGraphic,
+  UUsdxPhone,
   UHelp,
   ULanguage,
   ULog,
@@ -754,6 +755,14 @@ begin
   Statics[screenSingViewRef.SongNameStatic].Visible := false;
   Text[screenSingViewRef.SongNameText].Visible := false;
 
+  // a microphone that was not connected when the devices were scanned
+  // (e.g. plugged in after the game started) is only found by a new scan
+  // forget a microphone that was missing when the last song ended, otherwise
+  // it would be reported as reconnected now
+  screenSingViewRef.LastDisconnectedPlayers := 0;
+  if AudioInputProcessor.HasMissingDevices(PlayersPlay) then
+    RefreshAudioInputDevices(aimFast);
+
   BadPlayer := AudioInputProcessor.CheckPlayersConfig(PlayersPlay);
   if (BadPlayer <> 0) and CheckPlayerConfigOnNextSong then
   begin
@@ -1277,6 +1286,7 @@ begin
   LyricsState.UpdateBeats();
 
   // prepare and start voice-capture
+  UsdxPhone.LiedBeginnt;
   AudioInput.CaptureStart;
 
   // main text
@@ -1630,6 +1640,7 @@ var
 begin
   Log.LogStatus('TScreenSingController.Finish', 'TScreenSingController.Finish');
   AudioInput.CaptureStop;
+  UsdxPhone.LiedEndet;
   AudioPlayback.Stop;
   AudioPlayback.SetSyncSource(nil);
 
@@ -1767,9 +1778,8 @@ begin
 
 end;
 
-procedure TScreenSingController.OnSentenceEnd(Track: integer; SentenceIndex: cardinal); //ToDo: split and redo
+procedure TScreenSingController.OnSentenceEnd(Track: integer; SentenceIndex: cardinal; PlayerIndex: integer); //ToDo: split and redo
 var
-  PlayerIndex: byte;
   CurrentPlayer: PPLayer;
   CurrentScore: real;
   Line:      PLine;
@@ -1795,7 +1805,7 @@ begin
   // Note: ScoreValue is the sum of all note values of the song
   MaxLineScore := MaxSongScore * (Line.ScoreValue / CurrentSong.Tracks[Track].ScoreValue);
 
-  for PlayerIndex := 0 to High(Player) do
+  if (PlayerIndex <= High(Player)) then
   begin
     if (not CurrentSong.isDuet) or (PlayerIndex mod 2 = Track) or (PlayersPlay = 1)then
     begin
@@ -1832,6 +1842,7 @@ begin
       // spawn rating pop-up
       Rating := Round(LinePerfection * MAX_LINE_RATING);
       Scores.SpawnPopUp(PlayerIndex, Rating, CurrentPlayer.ScoreTotalInt);
+      UsdxPhone.ZeileMelden(PlayerIndex, Rating);
 
       // PerfectLineTwinkle (effect), part 1
       if Ini.EffectSing = 1 then
@@ -1847,11 +1858,8 @@ begin
   begin
     GoldenRec.SpawnPerfectLineTwinkle;
 
-    for PlayerIndex := 0 to High(Player) do
-    begin
-      CurrentPlayer := @Player[PlayerIndex];
-      CurrentPlayer.LastSentencePerfect := false;
-    end;
+    if (PlayerIndex <= High(Player)) then
+      Player[PlayerIndex].LastSentencePerfect := false;
   end;
 
 end;

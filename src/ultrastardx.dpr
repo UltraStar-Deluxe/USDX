@@ -169,6 +169,7 @@ uses
   UMenuBackgroundColor   in 'menu\UMenuBackgroundColor.pas',
   UMenuBackgroundTexture in 'menu\UMenuBackgroundTexture.pas',
   UMenuBackgroundVideo   in 'menu\UMenuBackgroundVideo.pas',
+  UMenuBackgroundStage   in 'menu\UMenuBackgroundStage.pas',
   UMenuBackgroundFade    in 'menu\UMenuBackgroundFade.pas',
 
   //------------------------------
@@ -177,13 +178,22 @@ uses
   UConfig           in 'base\UConfig.pas',
   
   UCommon           in 'base\UCommon.pas',
+  UMaterial         in 'base\UMaterial.pas',
   URenderer         in 'base\URenderer.pas',
+  UStage            in 'base\UStage.pas',
+  UPaint            in 'base\UPaint.pas',
+  UStatPaint        in 'screens\UStatPaint.pas',
+  UPhoto            in 'base\UPhoto.pas',
   URenderer_OpenGL  in 'base\URenderer_OpenGL.pas',
   UGraphic          in 'base\UGraphic.pas',
+  UWindow           in 'base\UWindow.pas',
   ULanguage         in 'base\ULanguage.pas',
   UMain             in 'base\UMain.pas',
   UDraw             in 'base\UDraw.pas',
   URecord           in 'base\URecord.pas',
+  UUsdxPhone       in 'base\UUsdxPhone.pas',
+  UMicGuard        in 'base\UMicGuard.pas',
+  UHandyAnzeige     in 'screens\UHandyAnzeige.pas',
   UTime             in 'base\UTime.pas',
   USong             in 'base\USong.pas',
   USongs            in 'base\USongs.pas',
@@ -265,6 +275,7 @@ uses
   UVisualizer               in 'media\UVisualizer.pas',
 {$ENDIF}
 {$IFDEF UseSDLInput}
+  UPulseSources             in 'media\UPulseSources.pas',
   UAudioInput_SDL           in 'media\UAudioInput_SDL.pas',
 {$ENDIF}
 {$IFDEF UseSDLPlayback}
@@ -346,6 +357,7 @@ uses
   UScreenPartyTournamentWin     in 'screens\UScreenPartyTournamentWin.pas',
   UScreenJukeboxOptions         in 'screens\UScreenJukeboxOptions.pas',
   UScreenJukeboxPlaylist        in 'screens\UScreenJukeboxPlaylist.pas',
+  UScreenSongFolder             in 'screens\UScreenSongFolder.pas',
 
   UAvatars                in 'base\UAvatars.pas',
   UScreenAbout            in 'screens\UScreenAbout.pas',

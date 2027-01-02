@@ -72,6 +72,7 @@ const
 implementation
 
 uses 
+  UCommon,
   UGraphic,
   UHelp,
   ULanguage,
@@ -91,6 +92,16 @@ type
     iColorSlide,
     iBackButton
   );
+
+// the files have plain names
+function SkinNames: TUTF8StringDynArray;
+var
+  I: integer;
+begin
+  SetLength(Result, Length(ISkin));
+  for I := 0 to High(ISkin) do
+    Result[I] := StringReplace(ISkin[I], 'Buehnen', 'Bühnen', []);
+end;
 
 function TScreenOptionsThemes.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
 begin
@@ -174,7 +185,7 @@ begin
   if (SelInteraction = ord(iThemeSlide)) then
   begin
     Skin.OnThemeChange;
-    UpdateSelectSlideOptions(SkinSelect, ISkin, Ini.SkinNo);
+    UpdateSelectSlideOptions(SkinSelect, SkinNames, Ini.SkinNo);
 
     // set skin to themes default skin
     Ini.SkinNo := Theme.Themes[Ini.Theme].DefaultSkin;
@@ -197,7 +208,7 @@ begin
   if (SelInteraction = ord(iThemeSlide) ) then
   begin
     Skin.OnThemeChange;
-    UpdateSelectSlideOptions(SkinSelect, ISkin, Ini.SkinNo);
+    UpdateSelectSlideOptions(SkinSelect, SkinNames, Ini.SkinNo);
 
     // set skin to themes default skin
     Ini.SkinNo := Theme.Themes[Ini.Theme].DefaultSkin;
@@ -273,7 +284,7 @@ procedure TScreenOptionsThemes.LoadWidgets;
 begin
   // when editing this, also update the InteractionID enum declaration
   AddSelectSlide('SING_OPTIONS_THEMES_THEME', Ini.Theme, ITheme);
-  SkinSelect := AddSelectSlide('SING_OPTIONS_THEMES_SKIN', Ini.SkinNo, ISkin);
+  SkinSelect := AddSelectSlide('SING_OPTIONS_THEMES_SKIN', Ini.SkinNo, SkinNames);
   AddSelectSlide('SING_OPTIONS_THEMES_COLOR', Ini.Color, IColorTranslated);
 end;
 

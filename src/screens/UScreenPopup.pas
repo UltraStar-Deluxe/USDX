@@ -273,6 +273,11 @@ type
     procedure   DrawLine(line, index, Y: integer);
     procedure   DrawText(line, index, Y: integer);
     procedure   DrawScroll(X, Y, W, H: integer; pos, len: double);
+
+    procedure   DrawModern;
+    function    DividerOf(Line: integer): integer;
+    procedure   DrawLineModern(Line, Index, Y: integer);
+    procedure   DrawTextModern(Line, Index, Y: integer);
   public
     Visible:    Boolean; //Whether the Menu should be Drawn
 
@@ -294,12 +299,16 @@ uses
   UMain,
   UIni,
   ULanguage,
+  UMaterial,
+  UPaint,
   UParty,
   USong,
   UPlaylist,
   UDisplay,
   UPathUtils,
   UUnicodeUtils;
+
+{$I UScreenPopup_Modern.inc}
 
 { TScreenPopupCheck }
 
@@ -1137,7 +1146,7 @@ begin
   end
   else
   begin
-    for I := 0 to High(CatSongs.Song) do
+    for I := 0 to CatSongs.FolderHigh do
     begin
       if not (CatSongs.Song[I].Main) then
         List_MD5Song := List_MD5Song + CatSongs.Song[I].MD5;
@@ -2132,6 +2141,12 @@ function TScreenPopupHelp.Draw: boolean;
 var
   abs:  real;
 begin
+  if MaterialsActive then
+  begin
+    DrawModern;
+    Exit;
+  end;
+
 //inherited Draw; TODO: FIX
   Renderer.ClearFrameBuffer(CLEAR_DEPTH);
   if step<1 then
@@ -2653,11 +2668,23 @@ end;
 
 procedure TScreenPopupHelp.DrawLine(line, index, Y: integer);
 begin
+  if MaterialsActive then
+  begin
+    DrawLineModern(line, index, Y);
+    Exit;
+  end;
+
   Renderer.DrawLine(TextsGFX[line].lines[index].fX, TextsGFX[line].lines[index].fY - Y, TextsGFX[line].lines[index].tX, TextsGFX[line].lines[index].tY - Y, 0, 2, 1, 1 ,1, 1);
 end;
 
 procedure TScreenPopupHelp.DrawText(line, index, Y: integer);
 begin
+  if MaterialsActive then
+  begin
+    DrawTextModern(line, index, Y);
+    Exit;
+  end;
+
   SetFontFamily(TextsGFX[line].texts[index].Font);
   SetFontStyle(TextsGFX[line].texts[index].Style);
   SetFontItalic(TextsGFX[line].texts[index].Italic);

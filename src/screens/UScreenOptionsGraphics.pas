@@ -51,8 +51,8 @@ type
       IResolutionEmpty:    array of UTF8String;
       ResolutionEmpty:     integer; // not used, only to prevent changing original by-ref passed variable
 
-      OldWindowMode:       integer;
 
+      procedure Leave;
       procedure UpdateWindowMode;
       procedure UpdateResolution;
 
@@ -78,6 +78,7 @@ uses
   ULanguage,
   ULog,
   UUnicodeUtils,
+  UWindow,
   SysUtils;
 
 type
@@ -88,6 +89,7 @@ type
     iVisualizerSlide,
     iOscilloscopeSlide,
     iMoveSizeSlide,
+    iVideoFitSlide,
     iBackButton
   );
 
@@ -110,9 +112,7 @@ begin
       SDLK_ESCAPE,
       SDLK_BACKSPACE :
         begin
-          Ini.Save;
-          AudioPlayback.PlaySound(SoundLib.Back);
-          FadeTo(@ScreenOptions);
+          Leave;
         end;
       SDLK_TAB:
       begin
@@ -121,15 +121,7 @@ begin
       SDLK_RETURN:
         begin
           if SelInteraction = ord(iBackButton) then
-          begin
-            Ini.Save;
-            AudioPlayback.PlaySound(SoundLib.Back);
-
-            if OldWindowMode <> Ini.FullScreen then UGraphic.UpdateVideoMode()
-            else UGraphic.UpdateResolution();
-
-            FadeTo(@ScreenOptions);
-          end;
+            Leave;
         end;
       SDLK_DOWN:
         InteractNext;
@@ -144,9 +136,7 @@ begin
           end;
 
           if (Interaction = SelectWindowMode) then
-          begin
             UpdateResolution;
-          end;
 
         end;
       SDLK_LEFT:
@@ -158,12 +148,19 @@ begin
           end;
 
           if (Interaction = SelectWindowMode) then
-          begin
             UpdateResolution;
-          end;
         end;
     end;
   end;
+end;
+
+// every way out applies the window mode and the resolution
+procedure TScreenOptionsGraphics.Leave;
+begin
+  ApplyWindowOptions;
+  Ini.Save;
+  AudioPlayback.PlaySound(SoundLib.Back);
+  FadeTo(@ScreenOptions);
 end;
 
 constructor TScreenOptionsGraphics.Create;
@@ -181,7 +178,7 @@ procedure TScreenOptionsGraphics.OnShow;
 begin
   inherited;
 
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
+  StoreWindow;
 
   UpdateWindowMode();
   UpdateResolution();
@@ -195,6 +192,8 @@ end;
 procedure TScreenOptionsGraphics.OnHide;
 begin
   inherited;
+  if Assigned(ScreenSing) then
+    ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
   Ini.ClearCustomResolutions();
 end;
 
@@ -204,7 +203,7 @@ begin
 
   UpdateWindowMode;
 
-  if CurrentWindowMode = Mode_Windowed then Ini.SetResolution(ScreenW, ScreenH);
+  StoreWindow;
   UpdateResolution;
 
 end;
@@ -213,7 +212,6 @@ procedure TScreenOptionsGraphics.UpdateWindowMode;
 begin
 
   UpdateSelectSlideOptions(SelectWindowMode, IFullScreenTranslated, Ini.FullScreen);
-  OldWindowMode := integer(Ini.FullScreen);
 end;
 
 procedure TScreenOptionsGraphics.UpdateResolution;
@@ -237,6 +235,7 @@ begin
   AddSelectSlide('SING_OPTIONS_GRAPHICS_VISUALIZER', Ini.VisualizerOption, IVisualizerTranslated);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_OSCILLOSCOPE', Ini.Oscilloscope, IOscilloscopeTranslated);
   AddSelectSlide('SING_OPTIONS_GRAPHICS_MOVIE_SIZE', Ini.MovieSize, IMovieSizeTranslated);
+  AddSelectSlide('SING_OPTIONS_GRAPHICS_VIDEO_FIT', Ini.VideoFit, IVideoFitTranslated);
 end;
 
 end.

@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UPaint,
   IniFiles,
   SysUtils,
   Classes,
@@ -186,6 +187,8 @@ type
     DInt:   real;
     Tex:    string;
     Typ:    TTextureType;
+    Icon:   string;   // symbol above the text, IconY from the top edge, IconH is its height
+    IconY, IconH: integer;
 
     Visible: boolean;
 
@@ -297,11 +300,12 @@ type
     ButtonOptions:    TThemeButton;
     ButtonAbout:      TThemeButton;
     ButtonExit:       TThemeButton;
+    ButtonPhones:     TThemeButton; // optional
 
     TextDescription:      TThemeText;
     TextDescriptionLong:  TThemeText;
-    Description:          array[0..7] of UTF8String;
-    DescriptionLong:      array[0..7] of UTF8String;
+    Description:          array[0..8] of UTF8String;
+    DescriptionLong:      array[0..8] of UTF8String;
   end;
 
   TThemeName = class(TThemeBasic)
@@ -591,6 +595,11 @@ type
     PointerR:           TThemeStatic;
     PointerG:           TThemeStatic;
     PointerB:           TThemeStatic;
+  end;
+
+  TThemeSongFolder = class(TThemeBasic)
+    ButtonFolder: TThemeButton; // first row of the list
+    TextPosition: TThemeText;
   end;
 
   TThemeJukeboxPlaylist = class(TThemeBasic)
@@ -1150,6 +1159,7 @@ type
     LyricBarJukebox:  TThemeLyricBar;
     Jukebox:          TThemeJukebox;
     JukeboxPlaylist:  TThemeJukeboxPlaylist;
+    SongFolder:       TThemeSongFolder;
     Score:            TThemeScore;
     HighScores:       TThemeHighScores;
     Options:          TThemeOptions;
@@ -1246,6 +1256,7 @@ type
 
 function ColorExists(Name: string): integer;
 procedure LoadColor(var R, G, B: real; ColorName: string);
+function AccentColor(Color: integer): TInk;
 function GetSystemColor(Color: integer): TRGB;
 function ColorSqrt(RGB: TRGB): TRGB;
 
@@ -1274,6 +1285,7 @@ uses
   ULanguage,
   USkins,
   UPathUtils,
+  UMaterial,
   UFileSystem,
   UText,
   math,
@@ -1333,6 +1345,7 @@ begin
   StatDetail := TThemeStatDetail.Create;
 
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  SongFolder := TThemeSongFolder.Create;
 
   //LoadTheme(FileName, Color);
   LoadList;
@@ -1489,6 +1502,8 @@ begin
       Skin.SkinPath := 'Skins\' + Skin.SkinName + '\';
       Skin.SkinReg := false; }
       Skin.Color := sColor;
+      MaterialsActive := SameText(ThemeIni.ReadString('Theme', 'Renderer', ''), 'Material');
+      UpdateFontAspect;
 
       Skin.LoadSkin(ISkin[Ini.SkinNo], Themes[ThemeNum].Name);
 
@@ -1515,6 +1530,8 @@ begin
       ThemeLoadButton(Main.ButtonOptions, 'MainButtonOptions');
       ThemeLoadButton(Main.ButtonAbout, 'MainButtonAbout');
       ThemeLoadButton(Main.ButtonExit, 'MainButtonExit');
+      if ThemeIni.SectionExists('MainButtonPhones') then
+        ThemeLoadButton(Main.ButtonPhones, 'MainButtonPhones');
 
       //Main Desc Text Translation Start
 
@@ -1534,6 +1551,8 @@ begin
       Main.DescriptionLong[6] := Language.Translate('SING_ABOUT_DESC');
       Main.Description[7] := Language.Translate('SING_EXIT');
       Main.DescriptionLong[7] := Language.Translate('SING_EXIT_DESC');
+      Main.Description[8] := Language.Translate('SING_PHONES');
+      Main.DescriptionLong[8] := Language.Translate('SING_PHONES_DESC');
 
       //Main Desc Text Translation End
 
@@ -1664,6 +1683,11 @@ begin
       ThemeLoadStatic(Jukebox.TexR,            'JukeboxSongOptionsLyricRed');
       ThemeLoadStatic(Jukebox.TexG,            'JukeboxSongOptionsLyricGreen');
       ThemeLoadStatic(Jukebox.TexB,            'JukeboxSongOptionsLyricBlue');
+
+      // SongFolder
+      ThemeLoadBasic(SongFolder, 'SongFolder');
+      ThemeLoadButton(SongFolder.ButtonFolder, 'SongFolderButtonFolder');
+      ThemeLoadText(SongFolder.TextPosition, 'SongFolderTextPosition');
 
       // JukeboxPlaylist
       ThemeLoadBasic(JukeboxPlaylist, 'JukeboxPlaylist');
@@ -2641,6 +2665,10 @@ begin
   ThemeButton.DColB := ReadFloat(SectionList, 'DColB', 1);
   ThemeButton.DInt :=  ReadFloat(SectionList, 'DInt', 1);
 
+  ThemeButton.Icon := ReadString(SectionList, 'Icon', '');
+  ThemeButton.IconY := ReadInteger(SectionList, 'IconY', 10);
+  ThemeButton.IconH := ReadInteger(SectionList, 'IconH', 60);
+
   ThemeButton.Color := ReadString(SectionList, 'Color', '');
   ThemeButton.DColor := ReadString(SectionList, 'DColor', '');
 
@@ -2889,6 +2917,19 @@ begin
 
   LastC := C;
 
+  // accent of the modern themes: the color that the player has chosen
+  if MaterialsActive then
+  begin
+    INK_ACCENT := AccentColor(Ini.Color);
+    for C := 0 to LastC do
+      if Color[C].Name = 'Akzent' then
+      begin
+        Color[C].RGB.R := INK_ACCENT.R;
+        Color[C].RGB.G := INK_ACCENT.G;
+        Color[C].RGB.B := INK_ACCENT.B;
+      end;
+  end;
+
   // players colors
   SetLength(Color, Length(Color) + IMaxPlayerCount*3);
 
@@ -2989,6 +3030,18 @@ begin
     G := Color[C].RGB.G;
     B := Color[C].RGB.B;
   end;
+end;
+
+// strong enough for white letters, the order is that of IColor
+function AccentColor(Color: integer): TInk;
+const
+  ACCENTS: array[0..8] of array[0..2] of byte = (
+    (30, 120, 240), (28, 158, 84), (236, 72, 152), (224, 44, 48), (146, 76, 238),
+    (255, 104, 28), (214, 158, 10), (164, 100, 48), (92, 104, 116));
+begin
+  if (Color < 0) or (Color > High(ACCENTS)) then
+    Color := 5;
+  Result := Ink(ACCENTS[Color, 0] / 255, ACCENTS[Color, 1] / 255, ACCENTS[Color, 2] / 255);
 end;
 
 function GetSystemColor(Color: integer): TRGB;
@@ -3976,7 +4029,9 @@ begin
   Jukebox := TThemeJukebox.Create;
 
   freeandnil(JukeboxPlaylist);
+  freeandnil(SongFolder);
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  SongFolder := TThemeSongFolder.Create;
 
   freeandnil(AboutMain);
   AboutMain := TThemeAboutMain.Create;

@@ -194,6 +194,7 @@ uses
   UIni,
   UFFT,
   UAudioConverter,
+  UMicGuard,
   UMain;
 
 { TAudioMixerStream }
@@ -1103,6 +1104,8 @@ begin
   OldMask := GetExceptionMask;
   SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);
   MixerStream.ReadData(Buffer, Size);
+  if (FormatInfo.Format = asfS16) or (FormatInfo.Format = asfFloat) then
+    MicGuard.Feed(PByte(Buffer), Size div FormatInfo.FrameSize, FormatInfo.Channels, FormatInfo.Format = asfFloat, FormatInfo.SampleRate);
   SetExceptionMask(OldMask);
 end;
 

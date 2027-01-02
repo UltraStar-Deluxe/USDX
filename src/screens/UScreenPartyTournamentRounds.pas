@@ -183,6 +183,7 @@ begin
 
             freeandnil(ScreenSing);
             ScreenSing  := TScreenSingController.Create;
+            ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
 
             AudioPlayback.PlaySound(SoundLib.Start);
             FadeTo(@ScreenSong);

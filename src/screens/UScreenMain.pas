@@ -52,7 +52,9 @@ type
   public
     TextDescription:     integer;
     TextDescriptionLong: integer;
+    PhonesButton:        integer; // phones as microphones, -1 without plugin
 
+    procedure DrawPhones;
     constructor Create; override;
     function ParseInput(PressedKey: Cardinal; CharCode: UCS4Char;
       PressedDown: boolean): boolean; override;
@@ -72,6 +74,10 @@ implementation
 
 uses
   UGraphic,
+  UHandyAnzeige,
+  UUsdxPhone,
+  UMaterial,
+  UPaint,
   UHelp,
   UIni,
   ULanguage,
@@ -100,13 +106,13 @@ begin
       SDLK_P: begin
         if (Ini.Players >= 1) and (Party.ModesAvailable) then
         begin
-          FadeTo(@ScreenPartyOptions, SoundLib.Start);
+          FadeTo(ScreenSongFolder.Prepare(@ScreenPartyOptions), SoundLib.Start);
           Exit;
         end;
       end;
 
       SDLK_J: begin
-        FadeTo(@ScreenJukeboxPlaylist, SoundLib.Start);
+        FadeTo(ScreenSongFolder.Prepare(@ScreenJukeboxPlaylist), SoundLib.Start);
         Exit;
       end;
 
@@ -182,7 +188,7 @@ begin
               PlayersPlay := 6;
 
             if Ini.OnSongClick = sSelectPlayer then
-              FadeTo(@ScreenSong)
+              FadeTo(ScreenSongFolder.Prepare(@ScreenSong))
             else
             begin
               ScreenName.Goto_SingScreen := false;
@@ -200,7 +206,7 @@ begin
           begin
             Party.bPartyGame := true;
 
-            FadeTo(@ScreenPartyOptions, SoundLib.Start);
+            FadeTo(ScreenSongFolder.Prepare(@ScreenPartyOptions), SoundLib.Start);
           end
           else //show error message, No Songs Loaded
             ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));
@@ -211,7 +217,7 @@ begin
         begin
           if (Songs.SongList.Count >= 1) then
           begin
-            FadeTo(@ScreenJukeboxPlaylist, SoundLib.Start);
+            FadeTo(ScreenSongFolder.Prepare(@ScreenJukeboxPlaylist), SoundLib.Start);
           end
           else //show error message, No Songs Loaded
             ScreenPopupError.ShowPopup(Language.Translate('ERROR_NO_SONGS'));
@@ -250,6 +256,13 @@ begin
         begin
           Result := false;
         end;
+
+        //Phones as microphones
+        if Interaction = PhonesButton then
+        begin
+          AudioPlayback.PlaySound(SoundLib.Start);
+          HandyAnzeige.Umschalten;
+        end;
       end;
       {**
        * Up and Down could be done at the same time,
@@ -277,6 +290,10 @@ begin
 end;
 
 constructor TScreenMain.Create;
+var
+  I, Gain: integer;
+  HasPhones: boolean;
+  Solo, Multi, Jukebox: TThemeButton;
 begin
   inherited Create;
 {**
@@ -292,14 +309,36 @@ begin
 
   LoadFromTheme(Theme.Main);
 
-  AddButton(Theme.Main.ButtonSolo);
-  AddButton(Theme.Main.ButtonMulti);
-  AddButton(Theme.Main.ButtonJukebox);
+  // the tile for the phones stands next to the jukebox, without plugin the first tile takes its place
+  HasPhones := MaterialsActive and (Theme.Main.ButtonPhones.W > 0) and UsdxPhone.Vorhanden();
+  Solo := Theme.Main.ButtonSolo;
+  Multi := Theme.Main.ButtonMulti;
+  Jukebox := Theme.Main.ButtonJukebox;
+  if (Theme.Main.ButtonPhones.W > 0) and not HasPhones then
+  begin
+    Gain := Theme.Main.ButtonPhones.X - Jukebox.X;
+    Solo.W := Solo.W + Gain;
+    Solo.SelectW := Solo.W;
+    Solo.Text := Copy(Solo.Text);
+    for I := 0 to High(Solo.Text) do
+      Solo.Text[I].X := Solo.Text[I].X + Gain div 2;
+    Multi.X := Multi.X + Gain;
+    Jukebox.X := Jukebox.X + Gain;
+  end;
+
+  AddButton(Solo);
+  AddButton(Multi);
+  AddButton(Jukebox);
   AddButton(Theme.Main.ButtonStat);
   AddButton(Theme.Main.ButtonEditor);
   AddButton(Theme.Main.ButtonOptions);
   AddButton(Theme.Main.ButtonAbout);
   AddButton(Theme.Main.ButtonExit);
+
+  // only themes drawn by the program have this button, the others keep their look
+  PhonesButton := -1;
+  if HasPhones then
+    PhonesButton := AddButton(Theme.Main.ButtonPhones);
 
   Interaction := 0;
 
@@ -313,6 +352,7 @@ begin
   SoundLib.StartBgMusic;
 
   ScreenSong.Mode := smNormal;
+  ScreenSong.EnteredFromMain := true;
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenMains');
@@ -324,9 +364,29 @@ begin
   Party.Clear;
 end;
 
+{ Number of the connected phones on the button }
+procedure TScreenMain.DrawPhones;
+var
+  N: integer;
+begin
+  if PhonesButton < 0 then
+    Exit;
+  N := HandyAnzeige.Telefone();
+  if N = 0 then
+    Exit;
+  PaintBegin;
+  with Button[PhonesButton] do
+  begin
+    Glass(X + W - 16 - Square(30), Y + 16, Square(30), 30, INK_GOLD, 1, -1);
+    Write(X + W - 16 - Square(30) / 2, Y + 21, 19, 1, IntToStr(N), Ink(0.08, 0.06, 0.04), 1, true);
+  end;
+  PaintEnd;
+end;
+
 function TScreenMain.Draw: boolean;
 begin
   Result := inherited Draw;
+  DrawPhones;
 
   if not ScreenPopupError.Visible then
   begin

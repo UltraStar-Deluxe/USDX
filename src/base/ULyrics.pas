@@ -80,6 +80,7 @@ type
       QueueLine:      TLyricLine;    // third line (will be displayed when lower line is finished)
 
       BallTex:        TTexture;      // texture of the ball for the lyric effect
+      BallSingTex:    TTexture;      // the same face with open mouth, nil if the skin has its own picture
 
       QueueFull:      boolean;       // set to true if the queue is full and a line will be replaced with the next AddLine
       LCounter:       integer;       // line counter
@@ -89,7 +90,7 @@ type
       procedure UpdateLineMetrics(LyricLine: TLyricLine) overload;
       procedure DrawLyricsWords(LyricLine: TLyricLine; X, Y: real; StartWord, EndWord: integer);
       procedure DrawLyricsLine(X, W, Y, H: real; Line: TLyricLine; Beat: real);
-      procedure DrawBall(XBall, YBall, Alpha: real);
+      procedure DrawBall(XBall, YBall, Alpha: real; Singing: boolean);
 
     public
       // positions, line specific settings
@@ -114,6 +115,7 @@ type
       LineOColor_act:  TRGBA;      // Color of outline the active word
       }
 
+      Fade:            real;       // opacity of the whole lyrics area, 1 = fully visible
       FontFamily:      byte;       // Font family for the lyric text
       FontStyle:       byte;       // Font style for the lyric text
 
@@ -130,6 +132,7 @@ type
       property LineCounter: integer read LCounter;   // lines that were progressed so far (after last clear)
 
       procedure AddLine(Line: PLine);              // adds a line to the queue, if there is space
+      procedure DrawSweep(X, Y, Alpha: real);      // light trail with its head at X
       procedure Draw (Beat: real);                 // draw the current (active at beat) lyrics
 
       // clears all cached song specific information
@@ -148,6 +151,8 @@ type
 implementation
 
 uses
+  UMaterial,
+  UStage,
   SysUtils,
   USkins,
   UText,
@@ -197,6 +202,7 @@ constructor TLyricEngine.Create(ULX, ULY, ULW, ULH, LLX, LLY, LLW, LLH: real);
 begin
   inherited Create();
 
+  Fade := 1;
   BPM := 0;
   LCounter := 0;
   QueueFull := False;
@@ -230,7 +236,29 @@ begin
   LowerLine.Free;
   QueueLine.Free;
   BallTex.Free;
+  BallSingTex.Free;
   inherited;
+end;
+
+{ Color of the sung text. Dark player colors (blue, red) are brightened on the glass
+  panel, otherwise the text is hard to read there. }
+function ActiveColor(const C: TRGBA): TRGBA;
+var
+  L: real;
+begin
+  L := 0;
+  if MaterialsActive then
+    L := EnsureRange(0.55 - (0.3 * C.R + 0.6 * C.G + 0.1 * C.B), 0, 0.5);
+  Result := C;
+  Result.R := C.R + (1 - C.R) * L;
+  Result.G := C.G + (1 - C.G) * L;
+  Result.B := C.B + (1 - C.B) * L;
+end;
+
+procedure SetActiveColor(const C: TRGBA; Alpha: real);
+begin
+  with ActiveColor(C) do
+    SetFontColor(R, G, B, Alpha);
 end;
 
 {**
@@ -258,6 +286,8 @@ begin
   BallTex := Renderer.LoadTexture(Skin.GetTextureFileName('Ball'), TEXTURE_TYPE_TRANSPARENT, 0);
   BallTex.W := 20;
   BallTex.H := 20;
+  if Skin.GetTextureFileName('Ball').GetPath.Equals(Skin.GetTextureFileName('BallSing').GetPath) then
+    BallSingTex := Renderer.LoadTexture(Skin.GetTextureFileName('BallSing'), TEXTURE_TYPE_TRANSPARENT, 0);
 end;
 
 {**
@@ -352,14 +382,50 @@ begin
 end;
 
 
+{ Light trail in the color of the sung text. It starts at the left edge of the lyrics
+  area and gets at most as long as in the lead-in. }
+procedure TLyricEngine.DrawSweep(X, Y, Alpha: real);
+var
+  L: real;
+  C: TRGBA;
+begin
+  if Alpha <= 0 then
+    Exit;
+  L := Min(230, X - UpperLineX + 12);
+  C := ActiveColor(LineColor_act);
+  Stage.Comet(X + 6, Y, L, 46, C.R, C.G, C.B, Alpha);
+end;
+
 {**
  * Draws the Ball over the LyricLine if needed.
  *}
-procedure TLyricEngine.DrawBall(XBall, YBall, Alpha: real);
+procedure TLyricEngine.DrawBall(XBall, YBall, Alpha: real; Singing: boolean);
+var
+  Face: TTexture;
 begin
   BallTex.X := XBall - 10;
   BallTex.Y := YBall;
   BallTex.Alpha := Alpha;
+  if MaterialsActive then
+  begin
+    // round instead of stretched, with a halo
+    Face := BallTex;
+    if Singing and (BallSingTex <> nil) and not BallSingTex.IsEmpty then
+      Face := BallSingTex;
+    Face.H := 30;
+    Face.Y := YBall - 8;
+    if Face.Y < 2 then // duet, line at the top of the screen: smaller to keep the text visible
+    begin
+      Face.H := 17;
+      Face.Y := 2;
+    end;
+    Face.W := Face.H * VertexH / VertexW;
+    Face.X := XBall - Face.W / 2;
+    Face.Alpha := Alpha;
+    Stage.Glow(XBall, YBall + 7, 50, 66, 1, 0.62, 0.2, 0.45 * Alpha);
+    Renderer.DrawTexture(Face);
+    Exit;
+  end;
   Renderer.DrawTexture(BallTex);
 end;
 
@@ -475,6 +541,8 @@ var
   LyricsEffect: TLyricsEffect;
   Alpha: real;    // alphalevel to fade out at end
   FontSize, FontScale: real;
+  Sweep, WithBall: boolean;
+  Head: real;
 
   OutlineColor_act: TRGB;                  // outline color actual line
   OutlineColor_dis: TRGB;                  // outline color next line
@@ -561,6 +629,15 @@ begin
     else
       Alpha := ScreenJukebox.LyricsAlpha;
   end;
+  Alpha := Alpha * Fade;
+
+  // Modern interface while singing: a light trail runs through the line and
+  // colors the text, with the effect "Ball" the smiley jumps along.
+  Sweep := MaterialsActive and (LyricsEffect in [lfxSlide, lfxBall]) and
+    (Display.CurrentScreen <> @ScreenJukebox) and (Display.CurrentScreen <> @ScreenOptionsJukebox);
+  WithBall := LyricsEffect = lfxBall;
+  if Sweep then
+    LyricsEffect := lfxSlide;
 
   // check if this line is active (at least its first note must be active)
   if (Beat >= Line.StartNote) then
@@ -606,6 +683,7 @@ begin
         Alpha := 1 - (Beat - (LastWord.Start + LastWord.Length)) / 15;
         if (Alpha < 0) then
           Alpha := 0;
+        Alpha := Alpha * Fade;
       end
     end
     else
@@ -616,6 +694,14 @@ begin
         Alpha := ScreenJukebox.LyricsAlpha;
     end;
 
+    if Sweep then
+    begin
+      Head := LyricX + CurWord.X + CurWord.Width * Progress;
+      // the trail fades after the last syllable
+      DrawSweep(Head, LyricY + Line.Height / 2, 0.75 * Alpha *
+        EnsureRange(1 - (Beat - LastWord.Start - LastWord.Length) / 4, 0, 1));
+    end;
+
     // outline color
     SetOutlineColor(OutlineColor_act.R, OutlineColor_act.G, OutlineColor_act.B, Alpha);
 
@@ -624,7 +710,7 @@ begin
       // only highlight current word and not that ones before in this line
       SetFontColor(LineColor_en.R, LineColor_en.G ,LineColor_en.B, Alpha)
     else
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
 
     DrawLyricsWords(Line, LyricX, LyricY, 0, Line.CurWord-1);
 
@@ -655,7 +741,7 @@ begin
         WordY := LyricY;
 
       // change the color of the current word
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
 
       DrawLyricsWords(Line, LyricX + CurWord.X, WordY, Line.CurWord, Line.CurWord);
     end
@@ -667,7 +753,7 @@ begin
       FontSize := GetFontSize();
       FontScale := 1.0 + ((1 - Progress) * 0.5);
       SetFontSize(FontSize * FontScale);
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
       DrawLyricsWords(Line,
         LyricX + CurWord.X + ((1 - FontScale) * (CurWord.Width / 2)),
         LyricY + ((1 - FontScale) * (Line.Height / 2)),
@@ -687,7 +773,7 @@ begin
       Renderer.SetTextClipBoundary((LyricX + CurWord.X + (CurWord.Width * Progress)), cdRight);
 
       // and draw active left part
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
       DrawLyricsWords(Line, LyricX + CurWord.X, LyricY, Line.CurWord, Line.CurWord);
 
       // clip active left part of the current word
@@ -701,10 +787,10 @@ begin
     end;
 
     // draw the ball onto the current word
-    if (LyricsEffect = lfxBall) then
+    if WithBall then
     begin
       DrawBall(LyricX + CurWord.X + CurWord.Width * Progress,
-               LyricY - 15 - 15*sin(Progress * Pi), Alpha);
+               LyricY - 15 - 15*sin(Progress * Pi), Alpha, (Progress > 0.2) and (Progress < 0.8));
     end;
 
   end

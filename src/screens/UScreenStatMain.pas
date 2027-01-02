@@ -38,6 +38,7 @@ uses
   UIni,
   UMenu,
   UMusic,
+  UStatPaint,
   UThemes,
   sdl2,
   SysUtils;
@@ -47,6 +48,12 @@ type
     private
       //Some Stat Value that don't need to be calculated 2 times
       SongsWithVid: cardinal;
+      // modern interface
+      Tops:     array[0..2] of TStatEntries; // best singer, highest score, most popular song
+      Numbers:  array[0..3] of cardinal;     // songs, songs sung, singers, performances
+      ShowTick: cardinal;
+      procedure ReadTops;
+      function DrawModern: boolean;
       function FormatOverviewIntro(FormatStr: UTF8String): UTF8String;
       function FormatSongOverview(FormatStr: UTF8String): UTF8String;
       function FormatPlayerOverview(FormatStr: UTF8String): UTF8String;
@@ -55,6 +62,7 @@ type
       constructor Create; override;
       function ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean; override;
       procedure OnShow; override;
+      function Draw: boolean; override;
 
       procedure SetOverview;
   end;
@@ -71,6 +79,8 @@ uses
   UHelp,
   ULanguage,
   ULog,
+  UMaterial,
+  UPaint,
   USong,
   USongs,
   UUnicodeUtils,
@@ -186,6 +196,8 @@ begin
 
   //Set Overview Text:
   SetOverview;
+  if MaterialsActive then
+    ReadTops;
 end;
 
 function TScreenStatMain.FormatOverviewIntro(FormatStr: UTF8String): UTF8String;
@@ -320,6 +332,76 @@ begin
               FormatSongOverview(Language.Translate('STAT_OVERVIEW_SONG')) + '\n \n' + 
               FormatPlayerOverview(Language.Translate('STAT_OVERVIEW_PLAYER'));
   Text[0].Text := Overview;
+end;
+
+procedure TScreenStatMain.ReadTops;
+const
+  TYPES: array[0..2] of TStatType = (stBestSingers, stBestScores, stMostSungSong);
+var
+  I: integer;
+  List: TList;
+begin
+  for I := 0 to 2 do
+  begin
+    List := Database.GetStats(TYPES[I], 1, 0, false);
+    if (I = 2) and (List <> nil) and (List.Count > 0) then
+      Tops[I] := StatEntries(List, 1, 1, TStatResultMostSungSong(List[0]).TimesSung)
+    else
+      Tops[I] := StatEntries(List, 1, 1, 1);
+    Database.FreeStats(List);
+  end;
+  Numbers[0] := Songs.SongList.Count;
+  Numbers[1] := Database.GetTotalEntrys(stMostSungSong);
+  Numbers[2] := Database.GetTotalEntrys(stBestSingers);
+  Numbers[3] := Database.GetTotalEntrys(stBestScores);
+  ShowTick := SDL_GetTicks;
+end;
+
+function TScreenStatMain.DrawModern: boolean;
+const
+  ICONS: array[0..3] of string = ('KTJukebox', 'KTSingen', 'KTParty', 'ScoreIcon');
+  CAPTIONS: array[0..3] of string = ('STAT_NUM_SONGS', 'STAT_NUM_SUNG', 'STAT_NUM_SINGERS', 'STAT_NUM_RUNS');
+  HEADS: array[0..2] of string = ('STAT_TOP_SINGER', 'STAT_TOP_SCORE', 'STAT_TOP_SONG');
+var
+  I: integer;
+  T, A: single;
+  Year, Month, Day: word;
+begin
+  Result := DrawBG;
+  StatFrame;
+  T := (SDL_GetTicks - ShowTick) / 1000;
+  DecodeDate(Database.GetStatReset(), Year, Month, Day);
+  PaintBegin;
+  StatHeader(Language.Translate('STAT_MAIN'), Format(Language.Translate('STAT_SINCE'), [Day, Month, Year]), 1);
+  for I := 0 to 3 do
+  begin
+    A := Ease((T - I * 0.07) / 0.4);
+    StatNumber(ICONS[I], IntToStr(Round(Numbers[I] * A)), Language.Translate(CAPTIONS[I]), 24 + I * 173, 90 + (1 - A) * 16, 165, 84, A);
+  end;
+  for I := 0 to 2 do
+    if Length(Tops[I]) > 0 then
+    begin
+      A := Ease((T - 0.25 - I * 0.1) / 0.45);
+      if A > 0.01 then
+        StatCard(Tops[I][0], 24 + I * 254, 192 + (1 - A) * 20, 244, 164, A, Language.Translate(HEADS[I]));
+    end;
+  PaintEnd;
+
+  for I := 0 to High(Button) do
+    Button[I].Draw;
+  for I := 0 to High(Statics) do
+    if Statics[I].Texture.Y > 545 then
+      Statics[I].Draw;
+  for I := 1 to High(Text) do
+    if Text[I].Y > 545 then
+      Text[I].Draw;
+end;
+
+function TScreenStatMain.Draw: boolean;
+begin
+  if MaterialsActive then
+    Exit(DrawModern);
+  Result := inherited Draw;
 end;
 
 end.

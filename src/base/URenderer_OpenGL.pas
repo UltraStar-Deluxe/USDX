@@ -91,6 +91,20 @@ type
 
       MappedBuffer: PGLfloat; // OpenGL 2.0 doesn't support mapped buffers, so we manage it ourself.
 
+      // surfaces drawn by the program, see URenderer_Material.inc
+      MatProgram, StageProgram, MoodProgram, CopyProgram: GLuint;
+      MatU: array[0..27] of GLint;
+      StageU: array[0..7] of GLint;
+      MoodU: array[0..2] of GLint;
+      BackTexture, MoodTexture, StageTexture: GLuint;
+      MoodFBO, StageFBO: GLuint;
+      BackW, BackH, StageW, StageH: integer;
+      StageTime, StageBeat: single;
+
+      procedure InitMaterials(const Header: string);
+      procedure FreeMaterials();
+      procedure DrawMaterial(Texture: TTexture);
+      procedure DrawFullQuad();
       procedure InitShaderPrograms();
       procedure InitBuffers();
       procedure BindMainVertexAttrib();
@@ -143,6 +157,11 @@ type
       procedure ResetState(); override;
       function GetFrameBufferData(out RowSize: integer): PByte; override;
       function CreateEmptyTexture(const Identifier: IPath): TTexture; override;
+      procedure DrawStage(const State: TStageState); override;
+      procedure DrawStageLight(const State: TStageState); override;
+      procedure CaptureBackdrop(); override;
+      procedure UpdateMood(Cover: TTexture; const House: TMoodColors; Mixing: single); override;
+      procedure SetAdditive(Enabled: boolean); override;
       function CreateYUVTexture(W, H: integer): TTexture; override;
       procedure UpdateYUVTexture(Texture: TTexture; const Planes: array of PByte; const Strides: array of integer;
                                  NV12, BT709, FullRange: boolean); override;
@@ -182,12 +201,14 @@ type
 
 implementation
 
+
 {$IFDEF FPC}
   {$POINTERMATH ON}
 {$ENDIF}
 
 uses
   Math,
+  UMaterial,
   UGraphic,
   ULog,
   SysUtils;
@@ -649,6 +670,7 @@ end;
 
 destructor TRenderer_OpenGLBase.Destroy();
 begin
+  FreeMaterials;
   glDeleteProgram(MainProgram);
   glDeleteProgram(TextProgram);
   glDeleteProgram(LineStripProgram);
@@ -1111,12 +1133,60 @@ begin
   {$ENDIF};
 end;
 
+type
+  TYUVOffset = array[0..2] of GLfloat;
+
+// Converts YUV to RGB with the BT.601 or BT.709 matrix, for limited (TV) or full range input
+procedure GetYUVConversion(Tex: TTextureYUV_OpenGL; out Matrix: Tmatrix3_single; out Offset: TYUVOffset);
+var
+  Kr, Kb, Kg, YScale, CScale: single;
+begin
+  if Tex.BT709 then
+  begin
+    Kr := 0.2126;
+    Kb := 0.0722;
+  end
+  else
+  begin
+    Kr := 0.299;
+    Kb := 0.114;
+  end;
+  Kg := 1 - Kr - Kb;
+  if Tex.FullRange then
+  begin
+    YScale := 1;
+    CScale := 1;
+    Offset[0] := 0;
+  end
+  else
+  begin
+    YScale := 255 / 219;
+    CScale := 255 / 224;
+    Offset[0] := 16 / 255;
+  end;
+  Offset[1] := 128 / 255;
+  Offset[2] := 128 / 255;
+  // rows: R, G, B; columns: Y, U (Cb), V (Cr)
+  Matrix.init(YScale, 0,                                CScale * 2 * (1 - Kr),
+              YScale, -CScale * 2 * Kb * (1 - Kb) / Kg, -CScale * 2 * Kr * (1 - Kr) / Kg,
+              YScale, CScale * 2 * (1 - Kb),            0);
+end;
+
+{$I URenderer_Material.inc}
+
 procedure TRenderer_OpenGLBase.DrawTexture(Texture: TTexture);
 begin
+  if (Texture.Mat.Kind <> mkPlain) and (fSupportsMaterials or (Texture.Mat.Kind = mkHidden)) then
+  begin
+    DrawMaterial(Texture);
+    Exit;
+  end;
   if (Texture is TTextureYUV_OpenGL) then
-    DrawYUVTexture(Texture)
-  else
-    DrawTexture(Texture, MainProgram, UpdateTransformMain, TransformLocationMain);
+  begin
+    DrawYUVTexture(Texture);
+    Exit;
+  end;
+  DrawTexture(Texture, MainProgram, UpdateTransformMain, TransformLocationMain);
 end;
 
 function TRenderer_OpenGLBase.CreateYUVTexture(W, H: integer): TTexture;
@@ -1169,44 +1239,14 @@ begin
   {$ENDIF}
 end;
 
-// Converts YUV to RGB with the BT.601 or BT.709 matrix, for limited (TV) or full range input
 procedure TRenderer_OpenGLBase.DrawYUVTexture(Texture: TTexture);
 var
   Tex: TTextureYUV_OpenGL;
-  Kr, Kb, Kg, YScale, CScale: single;
   Matrix: Tmatrix3_single;
-  Offset: array[0..2] of GLfloat;
+  Offset: TYUVOffset;
 begin
   Tex := TTextureYUV_OpenGL(Texture);
-  if Tex.BT709 then
-  begin
-    Kr := 0.2126;
-    Kb := 0.0722;
-  end
-  else
-  begin
-    Kr := 0.299;
-    Kb := 0.114;
-  end;
-  Kg := 1 - Kr - Kb;
-  if Tex.FullRange then
-  begin
-    YScale := 1;
-    CScale := 1;
-    Offset[0] := 0;
-  end
-  else
-  begin
-    YScale := 255 / 219;
-    CScale := 255 / 224;
-    Offset[0] := 16 / 255;
-  end;
-  Offset[1] := 128 / 255;
-  Offset[2] := 128 / 255;
-  // rows: R, G, B; columns: Y, U (Cb), V (Cr)
-  Matrix.init(YScale, 0,                                CScale * 2 * (1 - Kr),
-              YScale, -CScale * 2 * Kb * (1 - Kb) / Kg, -CScale * 2 * Kr * (1 - Kr) / Kg,
-              YScale, CScale * 2 * (1 - Kb),            0);
+  GetYUVConversion(Tex, Matrix, Offset);
 
   glUseProgram(YUVProgram);
   UploadMatrix(MatrixLocationYUV, Matrix);
@@ -2086,6 +2126,10 @@ end;
 constructor TRenderer_OpenGL3.Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
 begin
   inherited Create(glcontext, MajorVersion, MinorVersion);
+  if ((MajorVersion > 3) or ((MajorVersion = 3) and (MinorVersion >= 2))) then
+    InitMaterials(GLSL_CORE_HEADER)
+  else
+    InitMaterials(GLSL_COMPAT_HEADER);
 end;
 
 procedure TRenderer_OpenGL3.SetDepthRange(NearVal, FarVal: single);

@@ -366,6 +366,25 @@ begin
       Exit
     else
       PlaylistMan.CurPlayList := Playlist2;
+
+    // Playlists keep songs outside of the selected song folder, they have no
+    // valid SongID. Without any other song the song screen would be empty.
+    J := 0;
+    for I := 0 to High(PlaylistMan.Playlists[Playlist2].Items) do
+    begin
+      if (PlaylistMan.Playlists[Playlist2].Items[I].SongID >= 0) then
+        Inc(J);
+    end;
+
+    if (J = 0) then
+    begin
+      PlaylistMan.CurPlayList := -1;
+      if (CatSongs.ActiveFolder <> '') then
+        ScreenPopupError.ShowPopup(Language.Translate('PARTY_PLAYLIST_NOT_IN_FOLDER'))
+      else
+        ScreenPopupError.ShowPopup(Language.Translate('PARTY_MODE_JUKEBOX_NO_SONGS'));
+      Exit;
+    end;
   end;
 
   ScreenSong.PartyPlaylistMode := PlaylistMan.Mode;

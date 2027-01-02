@@ -167,6 +167,7 @@ uses
   UDataBase,
   UGraphic,
   UGraphicClasses,
+  UUsdxPhone,
   UJoystick,
   ULanguage,
   UParty,
@@ -300,8 +301,12 @@ begin
     NewBeatClick(Screen);
 
   // make some operations when detecting new voice pitch
-  if (LyricsState.CurrentBeatD >= 0) and (LyricsState.OldBeatD <> LyricsState.CurrentBeatD) then
-    NewBeatDetect(Screen);
+  for CountGr := 0 to Min(PlayersPlay, IMaxPlayerCount)-1 do
+    if (LyricsState.CurrentBeatP[CountGr] >= 0) and (LyricsState.OldBeatP[CountGr] <> LyricsState.CurrentBeatP[CountGr]) then
+    begin
+      NewBeatDetect(Screen);
+      Break;
+    end;
 end;
 
 procedure SingJukebox(Screen: TScreenJukebox);
@@ -389,6 +394,7 @@ procedure NewBeatDetect(Screen: TScreenSingController);
   var
     MaxCP, CP, SentenceEnd, StartLine, EndLine: integer;
     I, J: cardinal;
+    P: integer;
 begin
   // check for sentence end
   // we check three lines (previous, current, next)
@@ -422,8 +428,9 @@ begin
           begin
             SentenceEnd := Notes[HighNote].StartBeat + Notes[HighNote].Duration;
 
-            if (LyricsState.OldBeatD < SentenceEnd) and (LyricsState.CurrentBeatD >= SentenceEnd) then
-              Screen.OnSentenceEnd(CP, I);
+            for P := 0 to Min(PlayersPlay, IMaxPlayerCount)-1 do
+              if (LyricsState.OldBeatP[P] < SentenceEnd) and (LyricsState.CurrentBeatP[P] >= SentenceEnd) then
+                Screen.OnSentenceEnd(CP, I, P);
           end;
         end;
       end;
@@ -453,8 +460,10 @@ var
   MaxSongPoints:       integer; // max. points for the song (without line bonus)
   CurNotePoints:       real;    // Points for the cur. Note (PointsperNote * ScoreFactor[CurNote])
   CurrentNoteType:     TNoteType;
+  SollTone:            integer; // tone of the note in the song
 begin
   ActualTone := 0;
+  SollTone := 0;
   NoteHit := false;
 
   // TODO: add duet mode support
@@ -467,12 +476,13 @@ begin
     SentenceMin := 0;
   SentenceMax := CurrentSong.Tracks[CP].CurrentLine;
 
-  for ActualBeat := LyricsState.OldBeatD+1 to LyricsState.CurrentBeatD do
+  // analyze player signals
+  for PlayerIndex := 0 to PlayersPlay-1 do
   begin
-    // analyze player signals
-    for PlayerIndex := 0 to PlayersPlay-1 do
+    // each player has his own beats as phones are analyzed later than local mics
+    for ActualBeat := LyricsState.OldBeatP[PlayerIndex]+1 to LyricsState.CurrentBeatP[PlayerIndex] do
     begin
-      if (not CurrentSong.isDuet) or (PlayerIndex mod 2 = CP) then
+      if (ActualBeat >= 0) and ((not CurrentSong.isDuet) or (PlayerIndex mod 2 = CP)) then
       begin
         // check for an active note at the current time defined in the lyrics
         NoteAvailable := false;
@@ -491,6 +501,7 @@ begin
             begin
               SentenceDetected := SentenceIndex;
               NoteAvailable := true;
+              SollTone := CurrentLineFragment.Tone;
               Break;
             end;
           end;
@@ -516,6 +527,9 @@ begin
         // add some noise
         // TODO: do we need this?
         //LyricsState.Tone := LyricsState.Tone + Round(Random(3)) - 1;
+
+        if NoteAvailable and not CurrentSound.ToneValid then
+          UsdxPhone.TonMelden(PlayerIndex, ActualBeat, SollTone, HANDY_KEIN_TON, false);
 
         // add note if possible
         if (CurrentSound.ToneValid and NoteAvailable) then
@@ -581,6 +595,8 @@ begin
             end; // operation
           end; // for
 
+          UsdxPhone.TonMelden(PlayerIndex, ActualBeat, SollTone, ActualTone, NoteHit);
+
           // check if we have to add a new note or extend the note's length
           if (SentenceDetected = SentenceMax) then
           begin
@@ -644,8 +660,8 @@ begin
 
         end; // if Detected
       end;
-    end; // for PlayerIndex
-  end; // for ActualBeat
+    end; // for ActualBeat
+  end; // for PlayerIndex
   //Log.LogStatus('EndBeat', 'NewBeat');
 end;
 
